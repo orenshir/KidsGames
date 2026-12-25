@@ -70,7 +70,6 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .screen { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .eyebrow { color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
 .masthead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.seal { font-size: 28px; color: var(--teal); }
 .subtitle { color: var(--muted); font-size: 14px; }
 .mode-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .mode-picker button { font-size: 14px; }
@@ -140,10 +139,8 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .message p { font-size: var(--sentence); }
 .broken-chunks { flex: 1; display: grid; grid-template-columns: 1fr; gap: 8px; }
 .broken-chunks button { font-size: var(--sentence); text-align: left; }
-.result-mark { font-size: 52px; text-align: center; color: var(--teal); }
 .results .card { text-align: center; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
-.stats strong { display: block; font-size: 25px; color: var(--teal); }
+.result-sentence { font-size: var(--sentence); margin-top: 12px; }
 .peek {
   position: absolute; inset: 58px 12px auto; z-index: 4;
   background: #132c33; color: white; box-shadow: 0 8px 28px #132c3340;

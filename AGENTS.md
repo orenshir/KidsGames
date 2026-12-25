@@ -15,7 +15,7 @@ CDNs, remote fonts/audio, analytics, accounts, or external services.
 - `index.html`: application shell, header, thumb-zone actions, dialogs, and
   accessible live region.
 - `styles.css`: phone frame and responsive layouts.
-- `app.js`: views, seeded sessions, scoring, synthesized sound, and progress.
+- `app.js`: views, seeded practice sessions, synthesized sound, and progress.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
 - `sw.js` and `manifest.json`: offline caching and installation.
 - `tests/app.spec.js` and `tests/helpers.js`: browser behavior and layout checks.
@@ -57,10 +57,12 @@ see [docs/README.md](docs/README.md).
   Delete only old caches with this application's prefix.
 - Preserve French accents, punctuation, elision, agreement, valid repairs, and
   the chapter data constraints in the detailed repository guidance.
-- Preserve nine-step solo sessions, repeatable daily seeds, per-step
-  first-try scoring, two-second peeks, and time-independent scores.
+- Preserve nine-step solo practice sessions, repeatable daily seeds, rule
+  feedback, and two-second anchor reminders. Do not add scores, stars,
+  streaks, or penalties for mistakes or reminders.
 - Keep progress local, allow play when storage is unavailable, and never persist
-  unfinished sessions. Preserve the two-tap reset and Leitner queue semantics.
+  unfinished sessions. Preserve the two-tap reset. Store completions
+  and sound preference only; do not track review schedules or daily history.
 - For behavior changes, run the smallest relevant existing test selection and
   syntax checks; add focused regression cases when needed. For layout or offline
   changes, include the relevant phone-fit or offline-completion tests. Report

@@ -21,6 +21,9 @@ plays the real nine-step sessions, checks that controls fit the phone, and
 writes PNGs into `docs/screenshots/480x854` and `docs/screenshots/320x640`.
 Animations are disabled only during captures. Daily entry images reflect the
 local capture date. Ordinary `npm test` does not rewrite screenshots.
+Older captures may still show retired scores, stars, or review schedules;
+regenerate them to capture the current sentence-focused practice. See the
+[game types and key sentences](../README.md#learning-loop) for the learning guide.
 
 ## All chapter pages
 
@@ -49,11 +52,11 @@ local capture date. Ordinary `npm test` does not rewrite screenshots.
 | Detective message 2 | [View](screenshots/480x854/07-detective.png) | [View](screenshots/320x640/07-detective.png) |
 | Detective message 3 | [View](screenshots/480x854/08-detective.png) | [View](screenshots/320x640/08-detective.png) |
 | Broken chunk selection | [View](screenshots/480x854/broken-chunk.png) | [View](screenshots/320x640/broken-chunk.png) |
-| Boss recall | [View](screenshots/480x854/09-boss.png) | [View](screenshots/320x640/09-boss.png) |
+| Sentence recall | [View](screenshots/480x854/09-boss.png) | [View](screenshots/320x640/09-boss.png) |
 | Anchor peek | [View](screenshots/480x854/anchor-peek.png) | [View](screenshots/320x640/anchor-peek.png) |
 | Rule drawer | [View](screenshots/480x854/rule-drawer.png) | [View](screenshots/320x640/rule-drawer.png) |
 | Results | [View](screenshots/480x854/results.png) | [View](screenshots/320x640/results.png) |
-| Progress / review | [View](screenshots/480x854/progress-drawer.png) | [View](screenshots/320x640/progress-drawer.png) |
+| Completed chapters / progress | [View](screenshots/480x854/progress-drawer.png) | [View](screenshots/320x640/progress-drawer.png) |
 | Daily chapter | [View](screenshots/480x854/daily-entry.png) | [View](screenshots/320x640/daily-entry.png) |
 | Daily results | [View](screenshots/480x854/daily-results.png) | [View](screenshots/320x640/daily-results.png) |
 | Detective introduction | [View](screenshots/480x854/detective-entry.png) | [View](screenshots/320x640/detective-entry.png) |
