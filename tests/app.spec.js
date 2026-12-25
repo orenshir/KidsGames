@@ -1,0 +1,214 @@
+import { expect, test } from '@playwright/test'
+import { chapters, fitsPhone, solveStep, finishSession } from './helpers.js'
+
+test('loads all eight chapters and real PNG manifest icons at a subpath', async ({ page, request }) => {
+  const failures = []
+  page.on('response', (response) => { if (response.status() >= 400) failures.push(response.url()) })
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Petit Ancrage' })).toBeVisible()
+  await expect(page.locator('.chapter')).toHaveCount(8)
+  const manifest = await (await request.get('./manifest.json')).json()
+  expect(manifest).toMatchObject({ start_url: './index.html', scope: './', display: 'standalone', orientation: 'portrait' })
+  for (const icon of manifest.icons) {
+    const response = await request.get(icon.src)
+    expect(response.ok()).toBeTruthy()
+    const png = await response.body()
+    expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+    expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(icon.sizes)
+  }
+  expect(failures).toEqual([])
+  await fitsPhone(page)
+})
+
+test('curriculum has four mutations and exactly one sabotage per chapter', () => {
+  expect(chapters).toHaveLength(8)
+  expect(new Set(chapters.map((chapter) => chapter.id)).size).toBe(8)
+  for (const chapter of chapters) {
+    expect(chapter.micro_rule.split(/\s+/).length).toBeGreaterThanOrEqual(12)
+    expect(chapter.micro_rule.split(/\s+/).length).toBeLessThanOrEqual(18)
+    expect(chapter.anchor_chunks).toHaveLength(4)
+    expect(chapter.mutator_rounds).toHaveLength(4)
+    expect(chapter.busted_cards).toHaveLength(3)
+    expect(chapter.busted_cards.filter((card) => card.valid)).toHaveLength(2)
+    for (const mutation of chapter.mutator_rounds) {
+      expect(chapter.rule_clauses[mutation.rule_tag]).toBeTruthy()
+      mutation.options.forEach((options, index) => {
+        expect(new Set(options).size).toBe(3)
+        expect(options).toContain(mutation.answers[index])
+      })
+    }
+    for (const card of chapter.busted_cards) {
+      expect(chapter.rule_clauses[card.rule_tag]).toBeTruthy()
+      if (!card.valid) {
+        expect(card.chunks[card.broken_index]).toBeTruthy()
+        expect(card.correction).toBeTruthy()
+      }
+    }
+  }
+})
+
+for (const chapter of chapters) {
+  test(`completes ${chapter.id} in nine steps at 320×640`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await fitsPhone(page)
+    await page.locator(`[data-action="chapter"][data-id="${chapter.id}"]`).click()
+    await fitsPhone(page)
+    await page.locator('[data-action="start"]').click()
+    await finishSession(page, chapter)
+    await expect(page.locator('.stats strong').first()).toHaveText('100%')
+    await expect(page.locator('.stats strong').nth(2)).toHaveText('3')
+    await fitsPhone(page)
+    await page.reload()
+    await expect(page.locator(`[data-id="${chapter.id}"] small`)).toHaveText('✓ Completed')
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
+    expect(saved.stars).toBe(3)
+    expect(Object.values(saved.queue).every((item) => item.box === 1)).toBeTruthy()
+  })
+}
+
+test('mistakes isolate a rule clause and peeks last two seconds and cost stars', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="start"]').click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await expect(page.locator('.feedback')).toContainText(chapters[0].rule_clauses.past)
+  await expect(page.locator('.feedback')).not.toContainText(chapters[0].rule_clauses.future)
+  await page.locator('#anchor').click()
+  await expect(page.locator('#peek')).toBeVisible()
+  await expect(page.locator('#peek')).toBeHidden({ timeout: 3500 })
+  await finishSession(page, chapters[0])
+  await expect(page.locator('.stats strong').first()).toHaveText('89%')
+  await expect(page.locator('.stats strong').nth(1)).toHaveText('1')
+  await expect(page.locator('.stats strong').nth(2)).toHaveText('1')
+  const queue = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue)
+  expect(queue['time_frames:past'].box).toBe(1)
+  await page.locator('[data-action="home"]').click()
+  await page.locator('[data-action="progress"]').click()
+  await page.locator('[data-action="reset"]').click()
+  await expect(page.locator('[data-action="reset"]')).toHaveText('Confirm Reset Progress')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).stars)).toBe(1)
+  await page.locator('[data-action="reset"]').click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue)).toEqual({})
+})
+
+test('detective mode has nine decisions and requires the broken chunk', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('[data-action="mode-detective"]').click()
+  await page.locator('[data-id="questions"]').click()
+  await page.locator('[data-action="start"]').click()
+  let triedWrong = false
+  for (let index = 0; index < 9; index++) {
+    await solveStep(page, chapters[4], async () => {
+      if (!triedWrong) {
+        triedWrong = true
+        await page.locator('[data-action="broken"][data-index="0"]').click()
+        await expect(page.locator('[data-action="next"]')).toHaveCount(0)
+      }
+    })
+    await page.locator('[data-action="next"]').click()
+  }
+  await expect(page.locator('.stats strong').first()).toHaveText('89%')
+})
+
+test('storage denial still allows play and synthesized sound toggling', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError') }
+    Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'SecurityError') }
+  })
+  await page.goto('./')
+  await expect(page.getByText('Progress is session-only', { exact: true })).toBeVisible()
+  await page.locator('#sound').click()
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="start"]').click()
+  await solveStep(page, chapters[0])
+})
+
+test('daily seed and pass-and-play provide identical puzzles without leaking scores', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
+  await page.goto('./')
+  await page.locator('[data-action="players"]').click()
+  await page.locator('[data-action="daily"]').click()
+  const title = await page.locator('h1').textContent()
+  const chapter = chapters.find((item) => item.title === title)
+  await page.locator('[data-action="start"]').click()
+  const firstBank = await page.locator('.tile-bank button').allTextContents()
+  await finishSession(page, chapter)
+  await expect(page.getByRole('heading', { name: 'Player 2, your turn' })).toBeVisible()
+  await expect(page.getByText('100%')).toHaveCount(0)
+  await page.locator('[data-action="second-turn"]').click()
+  expect(await page.locator('.tile-bank button').allTextContents()).toEqual(firstBank)
+  await finishSession(page, chapter)
+  await expect(page.getByRole('heading', { name: /it is a tie/ })).toBeVisible()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
+  expect(saved.daily['2026-12-25']).toHaveLength(1)
+  expect(saved.daily['2026-12-25'][0].results).toHaveLength(2)
+  await page.reload()
+  await page.locator('[data-action="daily"]').click()
+  await expect(page.locator('h1')).toHaveText(title)
+})
+
+test('Leitner review advances through three boxes and a mistake returns to box one', async ({ page }) => {
+  await page.goto('./')
+  for (let pass = 1; pass <= 3; pass++) {
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="start"]').click()
+    await finishSession(page, chapters[0])
+    const item = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue['time_frames:past'])
+    expect(item.box).toBe(pass)
+    await page.locator('[data-action="home"]').click()
+  }
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="start"]').click()
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await finishSession(page, chapters[0])
+  const item = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue['time_frames:past'])
+  expect(item.box).toBe(1)
+})
+
+test('caches every chapter, prunes old app caches, and completes a session offline', async ({ page, context }) => {
+  await page.goto('./')
+  await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+  await page.evaluate(async () => {
+    await caches.open('bc-french-anchor-old')
+    await caches.open('another-app-cache')
+    const registration = await navigator.serviceWorker.ready
+    registration.active.postMessage('test')
+  })
+  // Re-register after removing the worker to exercise activation cleanup.
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    await registration.unregister()
+  })
+  await page.reload()
+  await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+  const keys = await page.evaluate(() => caches.keys())
+  expect(keys).toContain('bc-french-anchor-v1')
+  expect(keys).not.toContain('bc-french-anchor-old')
+  expect(keys).toContain('another-app-cache')
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('.chapter')).toHaveCount(8)
+  await page.locator('[data-id="pronoun_order"]').click()
+  await page.locator('[data-action="start"]').click()
+  await finishSession(page, chapters[7])
+  await expect(page.locator('.stats strong').first()).toHaveText('100%')
+})
+
+for (const viewport of [{ width: 360, height: 640 }, { width: 480, height: 854 }, { width: 1280, height: 1000 }]) {
+  test(`fits the phone and drawers at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('./')
+    await fitsPhone(page)
+    await page.locator('[data-id="comparisons"]').click()
+    await fitsPhone(page)
+    await page.locator('#rule').click()
+    await expect(page.locator('#drawer')).toBeVisible()
+    await fitsPhone(page)
+    await page.locator('#close-drawer').click()
+    await page.locator('[data-action="start"]').click()
+    await fitsPhone(page)
+    await finishSession(page, chapters[6])
+  })
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Petit Ancrage · Icon maker</title>
+  <style>
+    body { margin: 24px auto; padding: 0 16px; max-width: 480px; background: #faf9f3; color: #18363d; font-family: system-ui, sans-serif; }
+    canvas { width: 160px; height: 160px; display: block; margin: 20px 0; }
+    a { display: inline-block; padding: 16px; background: #136b60; color: white; border-radius: 12px; margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Make the app icons</h1>
+  <p>Download both PNGs and replace the files at the repository root. The artwork stays inside Android’s maskable safe zone. Bump the service-worker cache version when publishing changed icons.</p>
+  <canvas id="preview" width="512" height="512" aria-label="Anchor icon preview"></canvas>
+  <div id="downloads"></div>
+  <script>
+    function drawIcon(size) {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = size
+      const ctx = canvas.getContext('2d')
+      const scale = size / 512
+      ctx.scale(scale, scale)
+      ctx.fillStyle = '#132c33'
+      ctx.fillRect(0, 0, 512, 512)
+      ctx.strokeStyle = '#f3c985'
+      ctx.lineWidth = 22
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.beginPath()
+      ctx.arc(256, 162, 29, 0, Math.PI * 2)
+      ctx.moveTo(256, 194)
+      ctx.lineTo(256, 355)
+      ctx.moveTo(202, 234)
+      ctx.lineTo(310, 234)
+      ctx.moveTo(164, 301)
+      ctx.bezierCurveTo(177, 379, 335, 379, 348, 301)
+      ctx.moveTo(164, 301)
+      ctx.lineTo(156, 327)
+      ctx.moveTo(348, 301)
+      ctx.lineTo(356, 327)
+      ctx.stroke()
+      return canvas
+    }
+    document.querySelector('#preview').getContext('2d').drawImage(drawIcon(512), 0, 0)
+    for (const size of [192, 512]) {
+      const link = document.createElement('a')
+      link.download = `icon-${size}.png`
+      link.href = drawIcon(size).toDataURL('image/png')
+      link.textContent = `Download ${size} × ${size} PNG`
+      document.querySelector('#downloads').append(link, document.createElement('br'))
+    }
+  </script>
+</body>
+</html>

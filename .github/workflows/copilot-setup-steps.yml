@@ -23,3 +23,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Verify the static app and browser tooling
+        run: npm run lint && npm test -- tests/app.spec.js -g "loads all eight"

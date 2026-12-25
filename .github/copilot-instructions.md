@@ -1,18 +1,73 @@
-# KidsGames development
+# Petit Ancrage repository instructions
 
-- This is a React + TypeScript + Vite progressive web app deployed to GitHub Pages.
-- Use Node from `.nvmrc` and `npm ci`. Run `npm run check` before submitting changes.
-- Browser tests require `npx playwright install --with-deps chromium`. Build before
-  running `npm test` directly; tests serve the production build.
-- Keep TypeScript strict, components accessible, and changes focused.
-- Keep games kid-friendly. Do not add analytics, advertising, personal-data
-  collection, or external services without an explicit requirement.
-- The deployed base path is `/KidsGames/`. Use `import.meta.env.BASE_URL` for public
-  assets; never assume the site is hosted at `/`.
-- Keep the app usable offline after its initial online load. The PWA plugin
-  generates the service worker; do not hand-edit generated files.
-- GitHub Pages is static hosting. Do not introduce server-only APIs or history
-  routing that needs server rewrites; prefer hash routing if routing is needed.
-- Add focused tests for new game behavior and preserve the offline browser test.
-- Never commit credentials, `node_modules`, build output, or test reports.
-- Update the README when development commands or deployment requirements change.
+## Commands and cloud-agent environment
+
+- Runtime is vanilla HTML/CSS/ES modules. There is **no application dependency
+  and no build step**. Do not reintroduce React, Vite, CDNs, remote fonts/audio,
+  or generated bundles.
+- Serve: `node tools/serve.mjs` (or `npm run dev`), then open
+  `http://127.0.0.1:4173/KidsGames/`. The server deliberately tests subpath hosting.
+- Test-only setup: Node 24 from `.nvmrc`, `npm ci`, then
+  `npx playwright install --with-deps chromium`.
+- Syntax checks: `npm run lint`. Full checks: `npm run check`.
+- Browser suite: `npm test`. Single file: `npm test -- tests/app.spec.js`.
+  Single test: `npm test -- tests/app.spec.js -g "completes time_frames"`.
+  Playwright launches the static server; there is no pre-test build.
+- Regenerate documentation screenshots: `npm run screenshots`; see
+  `docs/README.md`. The screenshot suite is opt-in and writes real PNGs.
+- `.github/workflows/copilot-setup-steps.yml` must contain the single
+  `copilot-setup-steps` job and live on default branch `main`. It restores
+  locked test dependencies and Chromium, then checks syntax and runs the
+  manifest/subpath smoke test. Sandbox sessions use the commands above.
+
+## Architecture
+
+- `index.html` defines the four-control header, view host, fixed thumb zone,
+  two-second anchor overlay, accessible rule/progress dialog, and live region.
+  `styles.css` owns the 480 × 854 phone frame and compact layouts.
+- `app.js` renders home, chapter entry, gameplay, handoff, and results. It owns
+  mode selection, deterministic local-date seeds, first-try scoring, Web Audio
+  synth, localStorage progress, and the three-box Leitner queue.
+- `puzzles.json` is the curriculum source of truth. Eight chapters provide
+  four role-tagged anchor chunks, four mutation rounds, and three detective
+  cards. `README.md` maps them to the official B.C. Core French Grades 6–8
+  curriculum; pronoun ordering is labelled as supported extension practice.
+- Anchor sessions have exactly nine steps: lock-in, four mutations, three
+  detective decisions, and boss recall. Detective sessions have three shuffled
+  passes of the same two-valid/one-sabotaged message set. Pass-and-play reuses
+  identical steps and shuffles for both players; scores stay hidden at handoff.
+- `sw.js` owns cache-first offline delivery. The Pages workflow stages only
+  runtime files and `tools/make-icons.html` into `_site`, without compiling.
+  The icon maker generates the real root PNGs using Canvas.
+
+## Coupled invariants
+
+- Treat 320 × 640 through 480 × 854 portrait as the primary screen budget.
+  Use `100dvh`, a header no taller than 48px, tap targets at least 48px, and
+  primary footer actions at least 52px. Never bury a CTA or allow horizontal
+  scrolling. Keep active rounds to four chunks, with rules/culture in drawers.
+  `tests/helpers.js` checks view overflow and button positions.
+- All runtime asset references, manifest start/scope/icon URLs, and service
+  worker precache paths must be relative `./` URLs. Do not hard-code
+  `/KidsGames/` into runtime code; it is only a local/test hosting path.
+- Update `sw.js`'s precache list when adding runtime files. Bump
+  `bc-french-anchor-v1` to a new version whenever cached resources change.
+  Prune only this app's cache prefix; preserve other apps' caches on the origin.
+  Preserve the full offline chapter-completion test.
+- Mutation `answers` and `options` have four matching positions, with exactly
+  three distinct options each and the answer included. `affected` indexes
+  identify initially pulsing bars; unaffected bars begin correct and locked.
+  Every `rule_tag` must exist in that chapter's `rule_clauses`.
+- Each detective set has exactly two valid cards and one invalid card. An
+  invalid card needs a valid `broken_index`, a `correction`, and a rule tag.
+  Its repair must yield grammatical French. Original French punctuation,
+  accents, elision, and agreement are part of the exercise.
+- First-try accuracy is per completed step, not per button press. Wrong
+  attempts reset the streak; successful retries still advance the session.
+  Each two-second peek subtracts one bonus star. Scores never depend on time.
+- Persistence key is `bc-french-anchor-progress-v1`. Queue keys are
+  `chapter_id:rule_tag`; correct patterns advance boxes 1/2/3 with 1/3/7-day
+  intervals, mistakes go to box 1 due today. Reset requires two separate taps.
+  Storage failure must not prevent play. Unfinished sessions are not persisted.
+- Keep content kid-friendly and Canadian Francophone context accurate. Do not
+  add analytics, advertising, personal-data collection, or external services.

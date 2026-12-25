@@ -2,15 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-    <link rel="apple-touch-icon" href="%BASE_URL%icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#4338ca" />
-    <meta name="description" content="A home for playful, kid-friendly games." />
-    <title>KidsGames</title>
+    <meta name="theme-color" content="#132c33" />
+    <meta name="description" content="Nine small steps to stronger French. Offline anchor sentences for B.C. Core French Grades 6–8." />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Petit Ancrage · B.C. French</title>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <label class="debug-toggle"><input id="debug-frame" type="checkbox" /> Frame QA</label>
+    <div id="app" class="phone">
+      <header class="micro-header" aria-label="Session controls">
+        <button id="home" aria-label="Home / Chapters">⌂ Home</button>
+        <button id="rule" aria-haspopup="dialog">Rule</button>
+        <button id="anchor" aria-label="Anchor: peek for two seconds" disabled>☆ Anchor</button>
+        <button id="sound" aria-label="Sound" aria-pressed="false">♪ Off</button>
+      </header>
+      <main id="view" tabindex="-1">
+        <section class="loading"><h1>Petit Ancrage</h1><p>Preparing your French practice…</p></section>
+      </main>
+      <footer id="thumb-zone" class="thumb-zone"></footer>
+      <div id="peek" class="peek" hidden aria-live="polite"></div>
+      <dialog id="drawer" aria-labelledby="drawer-title">
+        <div id="drawer-content"></div>
+        <button id="close-drawer" class="primary">Back to practice</button>
+      </dialog>
+      <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="./app.js"></script>
   </body>
 </html>
