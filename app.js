@@ -215,7 +215,7 @@ function entry(item, daily = false) {
     <div class="anchor-slots" aria-label="Anchor sentence">${item.anchor_chunks.map((chunk, index) =>
       action('role', escape(chunk.text), `role-slot role-${index}`, `data-index="${index}" lang="fr"`)).join('')}</div>
     <p class="role-info" id="role-info">Tap a coloured chunk to discover its role.</p>
-    <small>${mode === 'anchor' ? 'Study these chunks. Rebuild, change four patterns, judge three messages, then recall.' : 'Study the pattern. Judge three messages in each of three passes; find the broken chunk in each sabotage.'} Start hides the anchor. No timer.</small>
+    <small>Study the chunks. Start hides the anchor. No timer.</small>
   </section>`, action('start', 'Start', 'primary'))
 }
 function stepsFor() {
