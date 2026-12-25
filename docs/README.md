@@ -21,8 +21,8 @@ plays the real nine-step sessions, checks that controls fit the phone, and
 writes PNGs into `docs/screenshots/480x854` and `docs/screenshots/320x640`.
 Animations are disabled only during captures. Daily entry images reflect the
 local capture date. Ordinary `npm test` does not rewrite screenshots.
-Older captures may still show retired scores, stars, or review schedules;
-regenerate them to capture the current sentence-focused practice. See the
+The captures show sentence-focused practice without scores, stars, or review
+schedules. See the
 [game types and key sentences](../README.md#learning-loop) for the learning guide.
 
 ## All chapter pages
