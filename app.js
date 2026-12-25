@@ -25,6 +25,37 @@ let resetArmed = false
 let lastRuleTag = null
 let focusAfterRender = false
 let utterance = null
+const navigation = new Map()
+let restoringHistory = false
+
+function rememberNavigation(drawer = null) {
+  if (!chapters.length || restoringHistory) return
+  const previous = navigation.get(history.state?.anchorNavigation)
+  const next = { screen, chapter, session, round, lastRuleTag, drawer }
+  const sameScreen = previous && previous.screen === screen && previous.chapter === chapter &&
+    previous.session === session && Boolean(previous.drawer) === Boolean(drawer)
+  const replace = !previous || sameScreen || (previous.drawer && !drawer)
+  const id = sameScreen ? history.state.anchorNavigation : crypto.randomUUID()
+  navigation.set(id, next)
+  history[replace ? 'replaceState' : 'pushState']({ anchorNavigation: id }, '')
+}
+
+function restoreNavigation(event) {
+  const saved = navigation.get(event.state?.anchorNavigation)
+  if (!saved) return home()
+  restoringHistory = true
+  stopSpeech()
+  hidePeek()
+  $('#drawer').close()
+  ;({ screen, chapter, session, round, lastRuleTag } = saved)
+  focusAfterRender = true
+  if (screen === 'home') renderHome()
+  if (screen === 'entry') renderEntry()
+  if (screen === 'play') renderPlay()
+  if (screen === 'results') renderResults()
+  if (saved.drawer) openDrawer(saved.drawer)
+  restoringHistory = false
+}
 
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -176,6 +207,7 @@ function header() {
   $('#sound').setAttribute('aria-pressed', String(progress.sound))
 }
 function paint(content, footer) {
+  rememberNavigation($('#drawer').open ? $('#drawer-content').innerHTML : null)
   $('#view').innerHTML = content
   $('#thumb-zone').innerHTML = footer
   header()
@@ -214,8 +246,13 @@ function entry(item, daily = false) {
   session = { seed: daily ? today() : `chapter:${item.id}` }
   lastRuleTag = null
   focusAfterRender = true
+  renderEntry()
+}
+function renderEntry() {
+  const item = chapter
+  const daily = session.seed !== `chapter:${item.id}`
   paint(`<section class="screen entry">
-    <p class="eyebrow">${daily ? `DAILY · ${today()}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · STUDY</p>
+    <p class="eyebrow">${daily ? `DAILY · ${escape(session.seed)}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · STUDY</p>
     <div class="masthead"><h1>${escape(item.title)}</h1>${listenButton()}</div>
     <p id="speech-note" class="subtitle" hidden></p>
     <div class="card rule-card">
@@ -289,6 +326,7 @@ function renderResults() {
 }
 function openDrawer(content) {
   hidePeek()
+  rememberNavigation(content)
   $('#drawer-content').innerHTML = content
   if (!$('#drawer').open) $('#drawer').showModal()
 }
@@ -333,7 +371,11 @@ $('#sound').addEventListener('click', () => {
   sound('tap')
 })
 $('#close-drawer').addEventListener('click', () => $('#drawer').close())
-$('#drawer').addEventListener('close', () => { resetArmed = false })
+$('#drawer').addEventListener('close', () => {
+  resetArmed = false
+  if (!$('#drawer').open && navigation.get(history.state?.anchorNavigation)?.drawer) history.back()
+})
+window.addEventListener('popstate', restoreNavigation)
 $('#debug-frame').addEventListener('change', (event) => $('#app').classList.toggle('debug-on', event.target.checked))
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]')
