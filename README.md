@@ -78,7 +78,9 @@ and Victoria's Francophone community.
 The app uses a 480 × 854 maximum phone frame and fits portrait viewports from
 320 × 640 to 480 × 854. Its header is 48px, buttons are at least 48px, and the
 bottom thumb-zone actions are at least 52px with safe-area padding. Gameplay
-uses the remaining height; rules and progress are in drawers. On desktop,
+uses the remaining height for expanding chunk and message cards instead of
+blank space around a centred puzzle. French puzzle text is at least 20px;
+gameplay instructions are 16px. Rules and progress are in drawers. On desktop,
 **Frame QA** toggles the `#debug-frame` outline; it is off by default and hidden
 on mobile-sized and installed-app views. Screenshots and regeneration commands
 are in [docs](./docs/README.md).
@@ -106,7 +108,7 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v1`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v2`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an

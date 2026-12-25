@@ -184,7 +184,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v1')
+  expect(keys).toContain('bc-french-anchor-v2')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
@@ -196,19 +196,43 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await expect(page.locator('.stats strong').first()).toHaveText('100%')
 })
 
-for (const viewport of [{ width: 360, height: 640 }, { width: 480, height: 854 }, { width: 1280, height: 1000 }]) {
+for (const viewport of [{ width: 320, height: 640 }, { width: 360, height: 640 }, { width: 480, height: 854 }, { width: 1280, height: 1000 }]) {
   test(`fits the phone and drawers at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    const readablePuzzle = async () => {
+      await fitsPhone(page)
+      const gaps = await page.evaluate(() => {
+        const puzzle = document.querySelector('.anchor-slots, .play-space')
+        const bounds = puzzle.getBoundingClientRect()
+        const first = puzzle.firstElementChild.getBoundingClientRect()
+        const last = puzzle.lastElementChild.getBoundingClientRect()
+        return [
+          bounds.top - puzzle.previousElementSibling.getBoundingClientRect().bottom,
+          first.top - bounds.top,
+          bounds.bottom - last.bottom,
+          puzzle.nextElementSibling.getBoundingClientRect().top - bounds.bottom,
+        ]
+      })
+      for (const gap of gaps) expect(gap).toBeLessThanOrEqual(12)
+      for (const element of await page.locator('.role-slot, .tile, .bar, .message p').all()) {
+        expect(await element.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(20)
+      }
+    }
     await page.setViewportSize(viewport)
     await page.goto('./')
     await fitsPhone(page)
     await page.locator('[data-id="comparisons"]').click()
-    await fitsPhone(page)
+    await readablePuzzle()
     await page.locator('#rule').click()
     await expect(page.locator('#drawer')).toBeVisible()
     await fitsPhone(page)
     await page.locator('#close-drawer').click()
     await page.locator('[data-action="start"]').click()
+    for (let index = 0; index < 9; index++) {
+      await readablePuzzle()
+      await solveStep(page, chapters[6], readablePuzzle)
+      await readablePuzzle()
+      await page.locator('[data-action="next"]').click()
+    }
     await fitsPhone(page)
-    await finishSession(page, chapters[6])
   })
 }
