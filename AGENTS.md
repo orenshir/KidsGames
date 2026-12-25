@@ -17,7 +17,7 @@ CDNs, remote fonts/audio, analytics, accounts, or external services.
 - `styles.css`: phone frame and responsive layouts.
 - `app.js`: views, seeded practice sessions, synthesized sound, and progress.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
-  Replace sentences and their exercises here; anchor chunks carry local
+  Replace key sentences, English meanings, and concepts here; anchor chunks carry local
   `rule_tag` references, never chapter-specific mappings in game code.
 - `sw.js` and `manifest.json`: offline caching and installation.
 - `tests/app.spec.js` and `tests/helpers.js`: browser behavior and layout checks.
@@ -73,13 +73,16 @@ see [docs/README.md](docs/README.md).
 - When cached runtime resources change, increment the service-worker cache
   version. Add new runtime files to its precache and the Pages staging list.
   Delete only old caches with this application's prefix.
-- Preserve French accents, punctuation, elision, agreement, valid repairs, and
+- Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.
 - Keep beginner-friendly vocabulary and a focused teaching purpose. Sentences
   may use up to fourteen words when context or a grammar contrast needs them;
   verify the smallest phone layout. Keep culture in the Rule drawer.
-- Preserve nine-step solo practice sessions, repeatable daily seeds, rule
-  feedback, and two-second anchor reminders. Do not add scores, stars,
+- Preserve one study → hide → rebuild → reveal loop per chapter, using only
+  the exact key sentence. Show English meanings and concept explanations.
+  Do not add mutations, detective exercises, or extra recall rounds.
+  Preserve repeatable daily seeds and two-second anchor reminders.
+  Do not add scores, stars,
   streaks, or penalties for mistakes or reminders.
 - Keep progress local, allow play when storage is unavailable, and never persist
   unfinished sessions. Preserve the two-tap reset. Store completions

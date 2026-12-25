@@ -29,40 +29,15 @@ export async function fitsPhone(page) {
   expect(problems).toEqual([])
 }
 
-export async function solveStep(page, chapter, onBroken = async () => {}) {
-  const game = page.locator('.gameplay')
-  const type = await game.getAttribute('data-type')
-  const index = Number(await game.getAttribute('data-step'))
-  if (type === 'lock' || type === 'boss') {
-    for (let chunk = 0; chunk < chapter.anchor_chunks.length; chunk++) {
-      await page.locator(`[data-action="place"][data-index="${chunk}"]`).click()
-    }
-    await page.getByRole('button', { name: 'Check', exact: true }).click()
-  } else if (type === 'mutate') {
-    const answers = chapter.mutator_rounds[index - 1].answers
-    for (let bar = 0; bar < answers.length; bar++) {
-      const button = page.locator(`[data-action="cycle"][data-index="${bar}"]`)
-      for (let tries = 0; tries < 3 && !await button.isDisabled(); tries++) await button.click()
-      await expect(button.locator('span')).toHaveText(answers[bar])
-    }
-    await page.getByRole('button', { name: 'Check', exact: true }).click()
-  } else {
-    const message = await page.locator('.message.active p').textContent()
-    const card = chapter.busted_cards.find((item) => item.chunks.join(' ') === message)
-    expect(card).toBeTruthy()
-    await page.getByRole('button', { name: card.valid ? 'VALID' : 'BUSTED', exact: true }).click()
-    if (!card.valid) {
-      await onBroken()
-      await page.locator(`[data-action="broken"][data-index="${card.broken_index}"]`).click()
-    }
+export async function solveStep(page, chapter) {
+  for (let chunk = 0; chunk < chapter.anchor_chunks.length; chunk++) {
+    await page.locator(`[data-action="place"][data-index="${chunk}"]`).click()
   }
-  await expect(page.locator('[data-action="next"]')).toBeVisible()
+  await page.locator('[data-action="check"]').click()
+  await expect(page.locator('.results')).toBeVisible()
 }
 
 export async function finishSession(page, chapter) {
-  for (let index = 0; index < 9; index++) {
-    await solveStep(page, chapter)
-    await fitsPhone(page)
-    await page.locator('[data-action="next"]').click()
-  }
+  await solveStep(page, chapter)
+  await fitsPhone(page)
 }

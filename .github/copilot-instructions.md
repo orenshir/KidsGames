@@ -32,7 +32,7 @@
   `npm run check` for broad runtime changes or an explicit full-check request.
 - Do not regenerate screenshots unless requested or updating documented
   captures. Prefer `npm run screenshots` (six representative images); reserve
-  `npm run screenshots:all` (70 images) for an explicitly requested full gallery.
+  `npm run screenshots:all` for an explicitly requested full gallery.
   Avoid unrelated fixes, and stop after required validation.
 - Routine repository reads/edits, local checks, test-tool installation, and
   working-branch commits/pushes are maintainer-authorized, subject to Copilot's
@@ -45,23 +45,22 @@
   two-second anchor overlay, accessible rule/progress dialog, and live region.
   `styles.css` owns the 480 × 854 phone frame and compact layouts.
 - `app.js` renders home, chapter entry, practice, and the original sentence
-  after completion. It owns mode selection, deterministic local-date seeds,
+  after completion. It owns the single-recall loop, deterministic local-date seeds,
   Web Audio synth, and localStorage chapter completions and sound preference.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
-  a plain-language learning goal for the chapter introduction,
-  four role-tagged anchor chunks, four mutation rounds, and three detective
-  cards. `README.md` maps them to the official B.C. Core French Grades 6–8
+  a plain-language learning goal, English meaning and concept explanation,
+  and four role-tagged anchor chunks. `README.md` maps them to the official B.C. Core French Grades 6–8
   curriculum; single-object-pronoun placement is supported extension practice.
   Chapters are self-contained and replaceable: each anchor chunk includes a
   `rule_tag` pointing to its chapter's `rule_clauses`. Never add chapter-ID
   lookups to the game engine. Chapter totals follow the content file; retired
   completion IDs are preserved in storage but excluded from visible totals.
   Runtime validation rejects invalid content with a specific authoring error.
-- Anchor sessions have exactly nine steps: lock-in, four mutations, three
-  detective decisions, and sentence recall. Detective sessions have three shuffled
-  passes of the same two-valid/one-sabotaged message set. Both modes are solo;
-  daily sessions use a repeatable local-date seed. Chapter introductions show
-  the learning goal, rule, example, and four chunks; culture stays in the drawer.
+- Each chapter has one study → hide → rebuild → reveal loop using only the
+  exact key sentence. No mutations, alternate sentences, detective exercises,
+  or additional rounds. Daily is an optional picker with a repeatable local-date
+  seed. Introductions and results show the English meaning and concept.
+  Detailed rules and culture stay in the drawer.
 - `sw.js` owns cache-first offline delivery. The Pages workflow stages only
   runtime files and `tools/make-icons.html` into `_site`, without compiling.
   The icon maker generates the real root PNGs using Canvas.
@@ -77,21 +76,17 @@
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  the `bc-french-anchor-v8` cache version whenever cached resources change.
+  the `bc-french-anchor-v9` cache version whenever cached resources change.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
-- Mutation `answers` and `options` have four matching positions, with exactly
-  three distinct options each and the answer included. `affected` indexes
-  identify initially pulsing bars; unaffected bars begin correct and locked.
-  Every `rule_tag` must exist in that chapter's `rule_clauses`.
-- Each detective set has exactly two valid cards and one invalid card. An
-  invalid card needs a valid `broken_index`, a `correction`, and a rule tag.
-  Its repair must yield grammatical French. Original French punctuation,
-  accents, elision, and agreement are part of the exercise.
+- Every anchor `rule_tag` must exist in that chapter's `rule_clauses`.
+  Original French punctuation, accents, elision, and agreement are part of
+  the memorized sentence. English meanings must faithfully translate the anchor.
 - Focus on memorizing example sentences, not gamification. Do not track or show
   scores, stars, streaks, first-try accuracy, or reminder counts. Mistakes give
-  rule feedback, retries advance normally, and two-second reminders are free.
-  Show the original sentence after completion, not a scorecard or fanfare.
+  memory-focused feedback, retries are unlimited, and two-second reminders are
+  free. Show the original sentence, English meaning, and concept after recall,
+  not a scorecard or fanfare.
 - Persistence key is `bc-french-anchor-progress-v1`. Save only chapter
   completions and sound preference, not scores, review schedules, or daily history.
   Ignore legacy stars/queue/history fields and drop them on the next save,
@@ -101,12 +96,13 @@
 - Keep content kid-friendly and Canadian Francophone context accurate. Do not
   add analytics, advertising, personal-data collection, or external services.
 - Target beginner learners around age 12: at most fourteen space-separated words
-  in anchors, correct variations, and repaired detective messages (contractions
+  in anchors (contractions
   count as one; standalone punctuation does not count). Reuse familiar
   vocabulary and give each sentence a focused teaching purpose; never pad a
-  sentence to fill four chunks. Use meaningful context and distinct mutations
-  to cover the chapter's core contrasts, not just subject swaps. Teach present,
-  past, and future forms, avoir/être and state agreement, negative elision and
-  articles, question meanings, reasons, comparison agreement, and direct versus
-  indirect pronouns. Use only one object pronoun at a time. Cultural names stay
-  in the Rule drawer. Micro-rules use 12–24 words; details belong in rule clauses.
+  sentence to fill four chunks. Use natural rhythm, repetition, and meaningful
+  contrasts to make each grammar concept memorable. Keep the eight beginner
+  concepts: time frames, liaison, avoir/être states, negation, questions,
+  preferences/reasons, comparisons, and single-object-pronoun placement.
+  Use at most one object pronoun per verb, never a two-pronoun cluster.
+  Cultural names stay in the Rule drawer. English micro-rules use 12–24 words;
+  details belong in rule clauses.
