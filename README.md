@@ -145,6 +145,8 @@ chapters at 320 × 640, desktop and Jelly Star layouts, detective repairs,
 two-second peeks, equal-seed turns, persistence/reset, Leitner advancement,
 manifest icons, old-cache cleanup, and full offline play.
 
+[Agent instructions](./AGENTS.md) provide the repository-wide starting point and
+verified development commands.
 [Copilot instructions](./.github/copilot-instructions.md) document architecture,
 data conventions, tests, and screen constraints.
 [Copilot setup steps](./.github/workflows/copilot-setup-steps.yml) install Node,
