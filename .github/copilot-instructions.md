@@ -25,17 +25,19 @@
 - `index.html` defines the four-control header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
   `styles.css` owns the 480 × 854 phone frame and compact layouts.
-- `app.js` renders home, chapter entry, gameplay, handoff, and results. It owns
+- `app.js` renders home, chapter entry, gameplay, and solo results. It owns
   mode selection, deterministic local-date seeds, first-try scoring, Web Audio
   synth, localStorage progress, and the three-box Leitner queue.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
+  a plain-language learning goal for the chapter introduction,
   four role-tagged anchor chunks, four mutation rounds, and three detective
   cards. `README.md` maps them to the official B.C. Core French Grades 6–8
   curriculum; pronoun ordering is labelled as supported extension practice.
 - Anchor sessions have exactly nine steps: lock-in, four mutations, three
   detective decisions, and boss recall. Detective sessions have three shuffled
-  passes of the same two-valid/one-sabotaged message set. Pass-and-play reuses
-  identical steps and shuffles for both players; scores stay hidden at handoff.
+  passes of the same two-valid/one-sabotaged message set. Both modes are solo;
+  daily sessions use a repeatable local-date seed. Chapter introductions show
+  the learning goal, rule, example, and four chunks; culture stays in the drawer.
 - `sw.js` owns cache-first offline delivery. The Pages workflow stages only
   runtime files and `tools/make-icons.html` into `_site`, without compiling.
   The icon maker generates the real root PNGs using Canvas.
@@ -51,7 +53,7 @@
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  the `bc-french-anchor-v2` cache version whenever cached resources change.
+  the `bc-french-anchor-v3` cache version whenever cached resources change.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
 - Mutation `answers` and `options` have four matching positions, with exactly

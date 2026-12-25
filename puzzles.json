@@ -2,6 +2,7 @@
   {
     "id": "time_frames",
     "title": "Yesterday / tomorrow",
+    "learning_goal": "Talk about past actions and future plans.",
     "bc_strand": "Grade 8: past, present, and future time frames",
     "culture_note": "Les Franco-Colombiens vivent en C.-B.",
     "micro_rule": "Use avoir plus a past participle for completed actions; aller plus an infinitive signals near future.",
@@ -33,6 +34,7 @@
   {
     "id": "phonics_liaison",
     "title": "Link sounds",
+    "learning_goal": "Link French sounds and match endings to who did the action.",
     "bc_strand": "Grades 6–8: French letter patterns and pronunciation",
     "culture_note": "Au Québec, on parle français au parc.",
     "micro_rule": "Link elles and ont with a z sound; with être, the past participle agrees with its subject.",
@@ -64,6 +66,7 @@
   {
     "id": "avoir_vs_etre_states",
     "title": "Feelings & states",
+    "learning_goal": "Choose avoir or être to describe how someone feels.",
     "bc_strand": "Grade 6: emotions and physical states; Grade 8: reasons for states",
     "culture_note": "Le Festival du Bois fête la francophonie.",
     "micro_rule": "Use avoir for cold and fear, but être for adjectives describing how someone feels.",
@@ -95,6 +98,7 @@
   {
     "id": "negation_sandwich",
     "title": "Not a sandwich?",
+    "learning_goal": "Say what did not happen by placing ne and pas correctly.",
     "bc_strand": "Grades 6–8: sentence structures; Grade 8: past time frames",
     "culture_note": "En C.-B., discutons avec respect.",
     "micro_rule": "Wrap ne and pas around the conjugated helper; keep the object pronoun before its infinitive.",
@@ -126,6 +130,7 @@
   {
     "id": "questions",
     "title": "Ask why",
+    "learning_goal": "Ask why, when, and where using a French question frame.",
     "bc_strand": "Grades 6–8: common questions and reciprocal interactions",
     "culture_note": "À Victoria, la francophonie se fête.",
     "micro_rule": "Start with a question word, then est-ce que; use qu' before a vowel sound.",
@@ -157,6 +162,7 @@
   {
     "id": "preferences_reasons",
     "title": "Likes & reasons",
+    "learning_goal": "Say what you prefer and explain why.",
     "bc_strand": "Grades 6–8: reasons for likes, dislikes, and preferences",
     "culture_note": "À vélo, découvrez les Franco-Colombiens.",
     "micro_rule": "Name a preference with préférer, then give a reason with parce que and a complete clause.",
@@ -188,6 +194,7 @@
   {
     "id": "comparisons",
     "title": "Compare trails",
+    "learning_goal": "Describe things as more, less, or equally long.",
     "bc_strand": "Grade 7: simple comparisons; Grade 8: comparisons and contrasts",
     "culture_note": "En C.-B., comparons nos sentiers.",
     "micro_rule": "Compare with plus, moins, or aussi before the adjective, and que before the second item.",
@@ -219,6 +226,7 @@
   {
     "id": "pronoun_order",
     "title": "Little word order",
+    "learning_goal": "Put short object words in order when describing past actions.",
     "bc_strand": "Grade 8: sentence structures in past time frames; supported pronoun extension",
     "culture_note": "Au Québec, les amis se voient au parc.",
     "micro_rule": "Put me before le, la, or les, then the helper; déjà follows the helper in past statements.",

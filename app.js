@@ -18,7 +18,6 @@ try {
 
 let chapters = []
 let mode = 'anchor'
-let players = 1
 let screen = 'home'
 let chapter = null
 let session = null
@@ -126,7 +125,6 @@ function renderHome() {
     <div class="mode-picker" aria-label="Game mode">
       ${action('mode-anchor', 'Anchor', mode === 'anchor' ? 'selected' : '', `aria-pressed="${mode === 'anchor'}"`)}
       ${action('mode-detective', 'Busted!', mode === 'detective' ? 'selected' : '', `aria-pressed="${mode === 'detective'}"`)}
-      ${action('players', '2 players', players === 2 ? 'selected' : '', `aria-pressed="${players === 2}"`)}
     </div>
     <div class="status-line"><span>${progress.completed.length}/8 chapters · ${progress.stars} stars</span>${action('progress', `${due} due · Progress`, '', 'style="min-height:48px;padding:4px 8px;font-size:12px"')}</div>
     <div class="chapter-grid">${chapters.map((item, index) => action('chapter',
@@ -139,20 +137,22 @@ function entry(item, daily = false) {
   hidePeek()
   chapter = item
   screen = 'entry'
-  session = { daily, seed: daily ? today() : `chapter:${item.id}`, mode, players }
+  session = { daily, seed: daily ? today() : `chapter:${item.id}`, mode }
   lastRuleTag = null
   focusAfterRender = true
   paint(`<section class="screen entry">
-    <p class="eyebrow">${daily ? `DAILY · ${today()}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · ${players === 2 ? 'PASS & PLAY' : mode === 'anchor' ? 'ANCHOR LAB' : 'DETECTIVE'}</p>
+    <p class="eyebrow">${daily ? `DAILY · ${today()}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · ${mode === 'anchor' ? 'ANCHOR LAB' : 'DETECTIVE'}</p>
     <h1>${escape(item.title)}</h1>
-    <div class="card rule-card"><p>${escape(item.micro_rule)}</p></div>
-    <p class="contrast" lang="fr">${escape(item.contrast_example)}</p>
-    <p class="subtitle" lang="fr">${escape(item.culture_note)}</p>
+    <p class="entry-goal"><strong>You’ll learn:</strong> ${escape(item.learning_goal)}</p>
+    <div class="card rule-card">
+      <h2>Pattern to notice</h2><p>${escape(item.micro_rule)}</p>
+      <p class="contrast"><strong>Example:</strong> <span lang="fr">${escape(item.contrast_example)}</span></p>
+    </div>
     <div class="anchor-slots" aria-label="Anchor sentence">${item.anchor_chunks.map((chunk, index) =>
       action('role', escape(chunk.text), `role-slot role-${index}`, `data-index="${index}" lang="fr"`)).join('')}</div>
     <p class="role-info" id="role-info">Tap a coloured chunk to discover its role.</p>
-    <small>${mode === 'anchor' ? 'Rebuild → 4 mutations → 3 messages → boss recall.' : 'Three detective passes. Each has 2 valid messages and 1 sabotage.'} Start hides the anchor.</small>
-  </section>`, action('start', players === 2 ? 'Start · Player 1' : 'Start', 'primary'))
+    <small>${mode === 'anchor' ? 'Study these chunks. Rebuild, change four patterns, judge three messages, then recall.' : 'Study the pattern. Judge three messages in each of three passes; find the broken chunk in each sabotage.'} Start hides the anchor. No timer.</small>
+  </section>`, action('start', 'Start', 'primary'))
 }
 function stepsFor() {
   if (session.mode === 'detective') {
@@ -167,7 +167,7 @@ function stepsFor() {
     { type: 'boss' },
   ]
 }
-function beginTurn() {
+function beginSession() {
   Object.assign(session, { step: 0, correct: 0, peeks: 0, streak: 0, tags: {}, steps: stepsFor() })
   screen = 'play'
   setupRound()
@@ -265,7 +265,7 @@ function renderPlay() {
       : action('valid', 'VALID', 'primary') + action('busted', 'BUSTED', 'danger')
       : action('check', 'Check', 'primary')
   paint(`<section class="screen gameplay" data-step="${session.step}" data-type="${step.type}">
-    <div class="round-top"><h2>${title}</h2><small>${session.players === 2 ? `P${session.turn} · ` : ''}${session.step + 1}/9</small></div>
+    <div class="round-top"><h2>${title}</h2><small>${session.step + 1}/9</small></div>
     <div class="progress" aria-label="Step ${session.step + 1} of 9">${session.steps.map((_, index) => `<span class="${index < session.step ? 'done' : index === session.step ? 'current' : ''}"></span>`).join('')}</div>
     ${body}
     <p class="feedback ${round.complete ? 'success' : ''}" role="status">${escape(round.feedback || 'Accuracy first. Anchor peeks cost bonus stars.')}</p>
@@ -306,29 +306,16 @@ function reviewResult(result) {
       due: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}` }
   }
 }
-function finishTurn() {
+function finishSession() {
   const result = {
-    player: session.turn, correct: session.correct, accuracy: Math.round(session.correct / 9 * 100),
+    correct: session.correct, accuracy: Math.round(session.correct / 9 * 100),
     peeks: session.peeks, stars: Math.max(0, 3 - Math.ceil((9 - session.correct) / 3) - session.peeks),
     tags: { ...session.tags },
   }
-  session.results.push(result)
-  if (session.players === 2 && session.turn === 1) {
-    screen = 'handoff'
-    focusAfterRender = true
-    paint(`<section class="screen handoff"><p class="eyebrow">PASS THE PHONE</p><div class="result-mark" aria-hidden="true">⇄</div>
-      <h1>Player 2, your turn</h1><div class="card"><p>Same chapter. Same seed. Fresh start.</p></div>
-      <p class="subtitle">Player 1's score stays hidden. No peeking at each other's rounds.</p>
-    </section>`, action('second-turn', 'Ready · Player 2', 'primary'))
-    return
-  }
+  session.results = [result]
   if (!progress.completed.includes(chapter.id)) progress.completed.push(chapter.id)
-  progress.stars += session.results.reduce((sum, item) => sum + item.stars, 0)
-  const combined = { tags: {} }
-  for (const item of session.results) {
-    for (const [tag, correct] of Object.entries(item.tags)) combined.tags[tag] = (combined.tags[tag] ?? true) && correct
-  }
-  reviewResult(combined)
+  progress.stars += result.stars
+  reviewResult(result)
   if (session.daily) {
     const history = Array.isArray(progress.daily[session.seed]) ? progress.daily[session.seed] : []
     progress.daily[session.seed] = [...history, { chapter_id: chapter.id, mode: session.mode,
@@ -341,19 +328,12 @@ function finishTurn() {
   renderResults()
 }
 function renderResults() {
-  const results = session.results
-  const first = results[0]
-  let outcome = 'An anchor made stronger.'
-  if (results.length === 2) {
-    const second = results[1]
-    const difference = first.correct - second.correct || second.peeks - first.peeks
-    outcome = difference === 0 ? 'A shared victory — it is a tie!' : `Player ${difference > 0 ? 1 : 2} wins!`
-  }
+  const result = session.results[0]
   paint(`<section class="screen results">
-    <p class="eyebrow">NINE STEPS · COMPLETE</p><h1>${escape(outcome)}</h1>
+    <p class="eyebrow">NINE STEPS · COMPLETE</p><h1>An anchor made stronger.</h1>
     <div class="play-space"><div class="result-mark" aria-hidden="true">✳</div>
-    ${results.map((item) => `<div class="card"><h2>${results.length === 2 ? `Player ${item.player}` : escape(chapter.title)}</h2>
-      <div class="stats"><div><strong>${item.accuracy}%</strong><small>first-try accuracy</small></div><div><strong>${item.peeks}</strong><small>anchor peeks</small></div><div><strong>${item.stars}</strong><small>stars earned</small></div></div></div>`).join('')}
+    <div class="card"><h2>${escape(chapter.title)}</h2>
+      <div class="stats"><div><strong>${result.accuracy}%</strong><small>first-try accuracy</small></div><div><strong>${result.peeks}</strong><small>anchor peeks</small></div><div><strong>${result.stars}</strong><small>stars earned</small></div></div></div>
     <p class="subtitle">Patterns join your three-box review queue. Mistakes return today; successful patterns return in 1, 3, or 7 days.</p>
     </div><small>${escape(connectionText())}</small>
   </section>`, action('home', 'Chapters', 'primary'))
@@ -367,7 +347,7 @@ function openRule() {
   if (!chapter) {
     openDrawer(`<h2 id="drawer-title">A small practice loop</h2><p>Study the coloured anchor, then rebuild it. Change the pulsing chunks, spot sabotage, and finish with cold recall.</p>
       <p>Anchor peeks last two seconds and cost one bonus star. Scores count first-try decisions, not speed.</p>
-      <p>Choose Busted! for three shuffled passes of the same three messages. Toggle 2 players for equal-seed turns in either mode.</p>`)
+      <p>Choose Busted! for three shuffled passes of the same three messages. Both modes are solo practice.</p>`)
     return
   }
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
@@ -421,7 +401,6 @@ document.addEventListener('click', (event) => {
     sound('tap')
     return renderHome()
   }
-  if (name === 'players') { players = players === 1 ? 2 : 1; return renderHome() }
   if (name === 'chapter' || name === 'review') {
     $('#drawer').close()
     return entry(chapters.find((item) => item.id === button.dataset.id))
@@ -431,11 +410,7 @@ document.addEventListener('click', (event) => {
     $('#role-info').textContent = chapter.anchor_chunks[index].role
     return sound('tap')
   }
-  if (name === 'start') {
-    Object.assign(session, { turn: 1, results: [] })
-    return beginTurn()
-  }
-  if (name === 'second-turn') { session.turn = 2; return beginTurn() }
+  if (name === 'start') return beginSession()
   if (name === 'progress') return openProgress()
   if (name === 'reset') {
     if (!resetArmed) {
@@ -469,7 +444,7 @@ document.addEventListener('click', (event) => {
     renderPlay()
   }
   if (name === 'next') {
-    if (session.step === session.steps.length - 1) finishTurn()
+    if (session.step === session.steps.length - 1) finishSession()
     else { session.step++; setupRound() }
   }
 })
