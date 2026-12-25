@@ -3,9 +3,10 @@ import { test, expect } from '@playwright/test'
 import { chapters, fitsPhone, solveStep, finishSession } from './helpers.js'
 
 test.skip(!process.env.CAPTURE_SCREENSHOTS, 'Run npm run screenshots to regenerate documentation images.')
+const captureAll = process.env.CAPTURE_ALL_SCREENSHOTS === '1'
 
 for (const viewport of [{ width: 480, height: 854 }, { width: 320, height: 640 }]) {
-  test(`capture every chapter and game view at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+  test(`capture ${captureAll ? 'every chapter and game view' : 'representative views'} at ${viewport.width}×${viewport.height}`, async ({ page }) => {
     test.setTimeout(120000)
     await page.setViewportSize(viewport)
     const directory = `docs/screenshots/${viewport.width}x${viewport.height}`
@@ -17,13 +18,14 @@ for (const viewport of [{ width: 480, height: 854 }, { width: 320, height: 640 }
     await page.goto('./')
     await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
     await capture('chapters')
-    for (const chapter of chapters) {
+    for (const chapter of captureAll ? chapters : chapters.slice(0, 1)) {
       await page.locator(`[data-action="chapter"][data-id="${chapter.id}"]`).click()
       await capture(`chapter-${chapter.id}`)
       await page.locator('[data-action="start"]').click()
       await capture(`play-${chapter.id}`)
       await page.locator('#home').click()
     }
+    if (!captureAll) return
     await page.locator('[data-id="time_frames"]').click()
     await page.locator('[data-action="start"]').click()
     for (let index = 0; index < 9; index++) {

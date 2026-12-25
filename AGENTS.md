@@ -40,6 +40,7 @@ Run commands from the repository root using Node 24, as specified by `.nvmrc`.
 | Run a focused test | `npm test -- tests/app.spec.js -g "completes time_frames"` |
 | Run syntax and browser checks | `npm run check` |
 | Regenerate documentation screenshots | `npm run screenshots` |
+| Regenerate the complete screenshot gallery | `npm run screenshots:all` |
 
 The local URL is <http://127.0.0.1:4173/KidsGames/>. Playwright starts the server
 automatically; no pre-test build is needed. Screenshot generation is opt-in:
@@ -47,6 +48,21 @@ see [docs/README.md](docs/README.md).
 
 ## Change safeguards
 
+- Keep effort proportional to the request. For small fixes, inspect only the
+  relevant files, implement directly, and run the smallest applicable checks.
+  Do not launch subagents, broad audits, or unrelated refactors by default.
+- Reuse installed test tooling; install dependencies or Chromium only when
+  missing. Do not run the full browser suite or regenerate documentation
+  screenshots for every task. Use full checks for broad runtime changes and
+  screenshots only when requested or when updating the documented captures.
+- When screenshots are needed, use the six-image representative run by default;
+  use `npm run screenshots:all` only for an explicitly requested full gallery.
+- The maintainer authorizes routine repository reads and edits, local checks,
+  test-tool installation, and commits/pushes to working branches. Copilot's
+  permission settings still enforce approval; these instructions do not grant
+  tool permissions. Do not extend this scope to merges, force-pushes,
+  destructive operations, secrets, or repository/account settings.
+- Once the requested change and required validation are complete, stop.
 - Keep changes focused and follow the existing plain-JavaScript style. Preserve
   unrelated work and update documentation directly affected by your changes.
 - Preserve portrait layouts from 320 x 640 through 480 x 854, the 48px maximum
