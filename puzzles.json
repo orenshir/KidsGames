@@ -5,7 +5,7 @@
     "learning_goal": "Remember past, present, and near-future forms of jouer.",
     "bc_strand": "Grade 8: past, present, and future time frames",
     "culture_note": "Les Franco-Colombiens vivent en C.-B.",
-    "micro_rule": "Past: avoir plus a participle. Present: conjugate the verb. Near future: aller plus an infinitive. Hear joué, joue, jouer.",
+    "micro_rule": "Use j'ai joué for \"I played,\" je joue for \"I play,\" and je vais jouer for \"I'm going to play.\"",
     "rule_clauses": {
       "past": "Passé composé: conjugate avoir, then add a past participle: j'ai joué, nous avons joué.",
       "present": "For an action now, conjugate the main verb directly: je joue, nous jouons.",
@@ -44,7 +44,7 @@
     "learning_goal": "Remember the /z/ links before vowel sounds.",
     "bc_strand": "Grades 6–8: French letter patterns and pronunciation",
     "culture_note": "Au Québec, on parle français au parc.",
-    "micro_rule": "Before vowel sounds, link les and des to the next word with /z/: les amis, les enfants, des idées, des envies.",
+    "micro_rule": "In les amis and des idées, pronounce the final s as a z sound linked to the next word.",
     "rule_clauses": {
       "liaison": "Say /z/ in les amis, les enfants, des idées, des envies, ils ont, and nous avons.",
       "silent": "In leurs vélos, the plural s is silent before v. In parlent, the ending -ent is silent.",
@@ -83,7 +83,7 @@
     "learning_goal": "Remember avoir for hunger and thirst, être for an adjective.",
     "bc_strand": "Grade 6: emotions and physical states; Grade 8: reasons for states",
     "culture_note": "Le Festival du Bois fête la francophonie.",
-    "micro_rule": "French uses avoir for hunger and thirst, but être with adjectives like content. Mais means but: a contrast between states.",
+    "micro_rule": "J'ai faim and j'ai soif mean \"I'm hungry\" and \"I'm thirsty.\" French uses ai (have) here, but suis (am) for \"I'm happy.\"",
     "rule_clauses": {
       "avoir": "French uses avoir faim, avoir soif, and avoir froid. These state words do not change with the subject.",
       "etre": "Use être with an adjective: il est fatigué, elle est fatiguée, elles sont fatiguées.",
@@ -121,7 +121,7 @@
     "learning_goal": "Remember how to say not and never.",
     "bc_strand": "Grades 6–8: common sentence structures and negation",
     "culture_note": "En C.-B., discutons avec respect.",
-    "micro_rule": "Ne…pas means not; ne…jamais means never. Ne becomes n' before a vowel. After negative avoir, un vélo becomes de vélo.",
+    "micro_rule": "Put ne before the verb and pas (not) or jamais (never) after it. Before ai, shorten ne to n'.",
     "rule_clauses": {
       "negative": "Put ne before the conjugated verb and pas after it: je ne joue pas. Remove both to make it affirmative.",
       "elision": "Ne becomes n' before a vowel sound: je n'ai pas. Do not write je ne ai.",
@@ -160,7 +160,7 @@
     "learning_goal": "Remember how to ask where and when.",
     "bc_strand": "Grades 6–8: common questions and reciprocal interactions",
     "culture_note": "À Victoria, la francophonie se fête.",
-    "micro_rule": "Où asks where; quand asks when. After est-ce que, keep subject then verb. Que becomes qu’ before on.",
+    "micro_rule": "Où means \"where\"; quand means \"when.\" Est-ce qu'on starts a question about \"we\": keep on before va (go) or part (leave).",
     "rule_clauses": {
       "question": "Pourquoi asks why, quand asks when, où asks where, and comment asks how. Choose the word to match the answer.",
       "elision": "Est-ce que becomes est-ce qu' before on, il, elle, ils, or elles. Before tu or vous, keep que.",
@@ -199,7 +199,7 @@
     "learning_goal": "Remember how to express a like, a preference, and a reason.",
     "bc_strand": "Grades 6–8: reasons for likes, dislikes, and preferences",
     "culture_note": "À vélo, découvrez les Franco-Colombiens.",
-    "micro_rule": "Aimer expresses a like; préférer expresses what you like better. Keep marcher and danser as infinitives. Parce que introduces a reason.",
+    "micro_rule": "J'aime means \"I like\"; je préfère means \"I like better.\" Marcher means \"to walk\"; danser means \"to dance.\" Parce que explains why.",
     "rule_clauses": {
       "reason": "Parce que introduces a complete reason: parce que c'est rapide. Pourquoi asks a question instead.",
       "preference": "Aimer says you like something; préférer says you like it better. Name an alternative with à: je préfère la danse à la marche.",
@@ -238,7 +238,7 @@
     "learning_goal": "Remember how to compare and make an adjective feminine.",
     "bc_strand": "Grade 7: simple comparisons; Grade 8: comparisons and contrasts",
     "culture_note": "En C.-B., comparons nos sentiers.",
-    "micro_rule": "Plus…que means more…than. Grand describes Paul; grande describes Marie. The adjective agrees with the person you describe.",
+    "micro_rule": "Plus grande que Paul means \"taller than Paul.\" Add e to grand because grande describes Marie, not Paul.",
     "rule_clauses": {
       "comparison": "Plus / moins / aussi + adjective + que means more / less / as … as. Que introduces the second person.",
       "agreement": "The adjective agrees with the first person or group: Paul est grand, Marie est grande, elles sont grandes.",
@@ -276,7 +276,7 @@
     "learning_goal": "Remember where lui goes with a verb or an infinitive.",
     "bc_strand": "Grades 6–8: sentence structures; supported single-object-pronoun extension",
     "culture_note": "Au Québec, les amis se voient au parc.",
-    "micro_rule": "Lui replaces à plus one person: to him or her. Put it before the conjugated verb, or before the infinitive after vais.",
+    "micro_rule": "Lui means \"to him\" or \"to her.\" Put lui before parle and souris, but after vais and before dire.",
     "rule_clauses": {
       "order": "Before a conjugated verb: je lui parle. With an infinitive, place the pronoun before that infinitive: je vais lui parler.",
       "number": "Parler à Paul / à Marie → lui parler; parler à mes amis → leur parler. Leur has no plural s.",
