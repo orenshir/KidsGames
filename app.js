@@ -14,7 +14,6 @@ try {
 } catch { storageAvailable = false }
 
 let chapters = []
-let mode = 'anchor'
 let screen = 'home'
 let chapter = null
 let session = null
@@ -45,7 +44,7 @@ function validateChapters(items) {
   for (const [index, item] of items.entries()) {
     const path = `puzzles.json[${index}]`
     require(item && typeof item === 'object', path, 'provide a chapter object')
-    for (const key of ['id', 'title', 'learning_goal', 'bc_strand', 'culture_note', 'micro_rule', 'contrast_example']) {
+    for (const key of ['id', 'title', 'learning_goal', 'meaning', 'bc_strand', 'culture_note', 'micro_rule', 'contrast_example']) {
       require(text(item[key]), `${path}.${key}`, 'provide non-empty text')
     }
     require(!ids.has(item.id), `${path}.id`, 'chapter IDs must be unique')
@@ -64,43 +63,6 @@ function validateChapters(items) {
       require(chunk && text(chunk.text) && text(chunk.role), location, 'provide text and role')
       rule(chunk.rule_tag, `${location}.rule_tag`)
     })
-    require(Array.isArray(item.mutator_rounds) && item.mutator_rounds.length === 4,
-      `${path}.mutator_rounds`, 'provide four mutations')
-    item.mutator_rounds.forEach((mutation, slot) => {
-      const location = `${path}.mutator_rounds[${slot}]`
-      require(mutation && text(mutation.prompt), location, 'provide a prompt')
-      rule(mutation.rule_tag, `${location}.rule_tag`)
-      require(Array.isArray(mutation.answers) && mutation.answers.length === 4 && mutation.answers.every(text),
-        `${location}.answers`, 'provide four answers')
-      require(Array.isArray(mutation.options) && mutation.options.length === 4,
-        `${location}.options`, 'provide four option lists')
-      mutation.options.forEach((options, position) => {
-        require(Array.isArray(options) && options.length === 3 && options.every(text) &&
-          new Set(options).size === 3 && options.includes(mutation.answers[position]),
-        `${location}.options[${position}]`, 'provide three distinct options including the answer')
-      })
-      require(Array.isArray(mutation.affected) && mutation.affected.length > 0 &&
-        new Set(mutation.affected).size === mutation.affected.length &&
-        mutation.affected.every((position) => Number.isInteger(position) && position >= 0 && position < 4),
-      `${location}.affected`, 'provide distinct chunk indexes from 0 to 3')
-    })
-    require(Array.isArray(item.busted_cards) && item.busted_cards.length === 3,
-      `${path}.busted_cards`, 'provide three detective cards')
-    item.busted_cards.forEach((card, slot) => {
-      const location = `${path}.busted_cards[${slot}]`
-      require(card && typeof card.valid === 'boolean', location, 'provide a valid boolean')
-      require(Array.isArray(card.chunks) && card.chunks.length > 0 && card.chunks.length <= 4 && card.chunks.every(text),
-        `${location}.chunks`, 'provide one to four message chunks')
-      rule(card.rule_tag, `${location}.rule_tag`)
-      if (!card.valid) {
-        require(Number.isInteger(card.broken_index) && card.broken_index >= 0 &&
-          card.broken_index < card.chunks.length && text(card.correction) &&
-          card.correction !== card.chunks[card.broken_index],
-        location, 'provide a broken_index and a different correction')
-      }
-    })
-    require(item.busted_cards.filter((card) => card.valid).length === 2,
-      `${path}.busted_cards`, 'provide two valid cards and one sabotage')
   }
 }
 const completionCount = () => chapters.filter((item) => progress.completed.includes(item.id)).length
@@ -159,7 +121,7 @@ function hidePeek() {
   $('#peek').hidden = true
 }
 function header() {
-  $('#anchor').disabled = screen !== 'play' || round.complete
+  $('#anchor').disabled = screen !== 'play'
   $('#sound').textContent = progress.sound ? '♪ On' : '♪ Off'
   $('#sound').setAttribute('aria-pressed', String(progress.sound))
 }
@@ -185,14 +147,10 @@ function home() {
 function renderHome() {
   paint(`<section class="screen home-screen">
     <div class="masthead"><div><p class="eyebrow">BC CORE FRENCH · GRADES 6–8</p><h1>Petit Ancrage</h1></div></div>
-    <p class="subtitle">Memorize example sentences.</p>
-    <div class="mode-picker" aria-label="Game mode">
-      ${action('mode-anchor', 'Anchor', mode === 'anchor' ? 'selected' : '', `aria-pressed="${mode === 'anchor'}"`)}
-      ${action('mode-detective', 'Busted!', mode === 'detective' ? 'selected' : '', `aria-pressed="${mode === 'detective'}"`)}
-    </div>
+    <p class="subtitle">One catchy sentence. Study, hide, recall.</p>
     <div class="status-line"><span>${completionCount()}/${chapters.length} chapters completed</span>${action('progress', 'Progress', '', 'style="min-height:48px;padding:4px 8px;font-size:12px"')}</div>
     <div class="chapter-grid">${chapters.map((item, index) => action('chapter',
-      `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : '9 steps · tap to explore'}</small>`,
+      `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : 'Study · recall'}</small>`,
       'chapter', `data-id="${escape(item.id)}"`)).join('')}</div>
     <div class="status-line"><span>${escape(connectionText())}</span><span>Daily seed: ${today()}</span></div>
   </section>`, action('daily', 'Daily · Start', 'primary'))
@@ -201,143 +159,60 @@ function entry(item, daily = false) {
   hidePeek()
   chapter = item
   screen = 'entry'
-  session = { seed: daily ? today() : `chapter:${item.id}`, mode }
+  session = { seed: daily ? today() : `chapter:${item.id}` }
   lastRuleTag = null
   focusAfterRender = true
   paint(`<section class="screen entry">
-    <p class="eyebrow">${daily ? `DAILY · ${today()}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · ${mode === 'anchor' ? 'ANCHOR LAB' : 'DETECTIVE'}</p>
+    <p class="eyebrow">${daily ? `DAILY · ${today()}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · STUDY</p>
     <h1>${escape(item.title)}</h1>
-    <p class="entry-goal"><strong>You’ll learn:</strong> ${escape(item.learning_goal)}</p>
     <div class="card rule-card">
-      <h2>Pattern to notice</h2><p>${escape(item.micro_rule)}</p>
-      <p class="contrast"><strong>Example:</strong> <span lang="fr">${escape(item.contrast_example)}</span></p>
+      <h2>The concept</h2><p>${escape(item.micro_rule)}</p>
     </div>
     <div class="anchor-slots" aria-label="Anchor sentence">${item.anchor_chunks.map((chunk, index) =>
       action('role', escape(chunk.text), `role-slot role-${index}`, `data-index="${index}" lang="fr"`)).join('')}</div>
-    <p class="role-info" id="role-info">Tap a coloured chunk to discover its role.</p>
-    <small>Study the chunks. Start hides the anchor. No timer.</small>
-  </section>`, action('start', 'Start', 'primary'))
-}
-function stepsFor() {
-  if (session.mode === 'detective') {
-    return [0, 1, 2].flatMap((group) => shuffle(chapter.busted_cards, `${session.seed}:case:${group}`)
-      .map((card, index) => ({ type: 'detective', card, group, index })))
-  }
-  return [
-    { type: 'lock' },
-    ...chapter.mutator_rounds.map((mutation) => ({ type: 'mutate', mutation })),
-    ...shuffle(chapter.busted_cards, `${session.seed}:case:0`).map((card, index) =>
-      ({ type: 'detective', card, group: 0, index })),
-    { type: 'boss' },
-  ]
+    <p class="meaning"><strong>Meaning:</strong> ${escape(item.meaning)}</p>
+    <p class="role-info" id="role-info">Say it aloud. Tap a chunk for its role.</p>
+  </section>`, action('start', 'Hide & recall', 'primary'))
 }
 function beginSession() {
-  Object.assign(session, { step: 0, steps: stepsFor() })
   screen = 'play'
-  setupRound()
-}
-function setupRound() {
   hidePeek()
   lastRuleTag = null
-  const step = session.steps[session.step]
-  round = { complete: false, feedback: '', chosen: [], locating: false }
-  if (step.type === 'lock' || step.type === 'boss') {
-    round.bank = shuffle(chapter.anchor_chunks.map((chunk, index) => ({ ...chunk, index })), `${session.seed}:${step.type}`)
-    if (round.bank.every((chunk, index) => chunk.index === index)) round.bank.reverse()
-  }
-  if (step.type === 'mutate') {
-    round.values = step.mutation.answers.map((answer, index) => {
-      const options = step.mutation.options[index]
-      if (!step.mutation.affected.includes(index)) return options.indexOf(answer)
-      const wrong = options.map((option, optionIndex) => option === answer ? -1 : optionIndex).filter((value) => value >= 0)
-      return wrong[hash(`${session.seed}:${session.step}:${index}`) % wrong.length]
-    })
-  }
+  round = { feedback: '', chosen: [], bank: shuffle(chapter.anchor_chunks.map((chunk, index) =>
+    ({ ...chunk, index })), session.seed) }
+  if (round.bank.every((chunk, index) => chunk.index === index)) round.bank.reverse()
   focusAfterRender = true
   renderPlay()
 }
-function miss(tag, text = '') {
-  lastRuleTag = tag
-  round.feedback = `${text ? `${text} ` : ''}${chapter.rule_clauses[tag]}`
-  sound('error')
-  announce(round.feedback)
-}
-function complete() {
-  round.complete = true
-  round.feedback = 'Correct. Continue when you’re ready.'
-  sound('lock')
-  announce(round.feedback)
-}
 function renderPlay() {
-  const step = session.steps[session.step]
-  const title = { lock: 'Rebuild the sentence', mutate: 'Sentence variations', detective: 'Busted! Detective', boss: 'Recall the sentence' }[step.type]
-  let body
-  if (step.type === 'lock' || step.type === 'boss') {
-    body = `<p class="instruction">${step.type === 'boss' ? 'Cold recall. Rebuild the original anchor.' : 'Tap chunks in order. Tap a placed chunk to undo.'}</p>
+  paint(`<section class="screen gameplay" data-type="recall">
+      <div class="round-top"><h2>Recall the sentence</h2></div>
+      <p class="instruction">Tap chunks in the order you studied. Tap a placed chunk to undo.</p>
       <div class="play-space">
         <div class="sentence-well" aria-label="Your sentence">${round.chosen.length ? round.chosen.map((index, position) =>
-          action('unplace', escape(chapter.anchor_chunks[index].text), `tile ${round.complete ? 'locked' : ''}`,
-            `data-index="${position}" lang="fr" ${round.complete ? 'disabled' : ''}`)).join('') : '<p class="placeholder">Your sentence goes here</p>'}</div>
+          action('unplace', escape(chapter.anchor_chunks[index].text), 'tile',
+            `data-index="${position}" lang="fr"`)).join('') : '<p class="placeholder">Your sentence goes here</p>'}</div>
         <div class="tile-bank" aria-label="Scrambled chunks">${round.bank.map((chunk) =>
-          action('place', escape(chunk.text), 'tile', `data-index="${chunk.index}" lang="fr" ${round.chosen.includes(chunk.index) || round.complete ? 'disabled' : ''}`)).join('')}</div>
-      </div>`
-  } else if (step.type === 'mutate') {
-    const mutation = step.mutation
-    body = `<div class="mutation">${escape(mutation.prompt)}</div>
-      <p class="instruction">Pulsing bars change. Tap to cycle; green means locked.</p>
-      <div class="play-space bars">${mutation.answers.map((answer, index) => {
-        const value = mutation.options[index][round.values[index]]
-        const locked = value === answer
-        return action('cycle', `<span lang="fr">${escape(value)}</span><small>${locked ? '✓ locked' : '↻ cycle'}</small>`,
-          `bar ${mutation.affected.includes(index) ? 'affected' : ''} ${locked ? 'locked' : ''} ${lastRuleTag && !locked ? 'wrong' : ''}`,
-          `data-index="${index}" ${locked || round.complete ? 'disabled' : ''}`)
-      }).join('')}</div>`
-  } else {
-    const cards = session.steps.filter((item) => item.type === 'detective' && item.group === step.group)
-    body = `<p class="instruction">${round.locating ? 'Find the sabotage: tap the one broken chunk.' : `Case ${step.group + 1}: 2 valid messages, 1 sabotage. Judge the outlined message.`}</p>
-      <div class="play-space">${round.locating
-        ? `<div class="broken-chunks">${step.card.chunks.map((chunk, index) =>
-          action('broken', escape(chunk), 'tile', `data-index="${index}" lang="fr"`)).join('')}</div>`
-        : `<div class="messages">${cards.map((item, index) => `<div class="message ${index === step.index ? 'active' : ''} ${index < step.index ? 'reviewed' : ''}">
-          <span class="badge">${index < step.index ? '✓' : String(index + 1).padStart(2, '0')}</span><p lang="fr">${escape(item.card.chunks.join(' '))}</p></div>`).join('')}</div>`}
-        ${round.complete && !step.card.valid ? `<p class="subtitle" lang="fr">Repair: ${escape(step.card.correction)}</p>` : ''}
-      </div>`
-  }
-  const footer = round.complete ? action('next', session.step === session.steps.length - 1 ? 'Finish' : 'Next', 'primary')
-    : step.type === 'detective' ? round.locating ? action('locate-hint', 'Tap the broken chunk above', '', 'disabled')
-      : action('valid', 'VALID', 'primary') + action('busted', 'BUSTED', 'danger')
-      : action('check', 'Check', 'primary')
-  paint(`<section class="screen gameplay" data-step="${session.step}" data-type="${step.type}">
-    <div class="round-top"><h2>${title}</h2><small>${session.step + 1}/${session.steps.length}</small></div>
-    <div class="progress" aria-label="Step ${session.step + 1} of ${session.steps.length}">${session.steps.map((_, index) => `<span class="${index < session.step ? 'done' : index === session.step ? 'current' : ''}"></span>`).join('')}</div>
-    ${body}
-    <p class="feedback ${round.complete ? 'success' : ''}" role="status">${escape(round.feedback || 'Take your time. Use Anchor to see the sentence again.')}</p>
-  </section>`, footer)
+          action('place', escape(chunk.text), 'tile', `data-index="${chunk.index}" lang="fr" ${round.chosen.includes(chunk.index) ? 'disabled' : ''}`)).join('')}</div>
+      </div>
+    <p class="feedback" role="status">${escape(round.feedback || 'Take your time. Use Anchor for a two-second reminder.')}</p>
+  </section>`, action('check', 'Check & reveal', 'primary'))
 }
 function check() {
-  const step = session.steps[session.step]
-  if (step.type === 'lock' || step.type === 'boss') {
-    const wrongIndex = chapter.anchor_chunks.findIndex((_, index) => round.chosen[index] !== index)
-    if (wrongIndex < 0) complete()
-    else miss(chapter.anchor_chunks[wrongIndex].rule_tag, round.chosen.length < chapter.anchor_chunks.length ? 'Place all four chunks.' : 'Check this part of the sentence.')
-  } else {
-    const wrongIndex = step.mutation.answers.findIndex((answer, index) => step.mutation.options[index][round.values[index]] !== answer)
-    if (wrongIndex < 0) complete()
-    else miss(step.mutation.rule_tag, 'A pulsing bar still needs changing.')
+  if (chapter.anchor_chunks.every((_, index) => round.chosen[index] === index)) {
+    sound('lock')
+    announce('Sentence recalled.')
+    return finishSession()
   }
-  renderPlay()
-}
-function classify(valid) {
-  const card = session.steps[session.step].card
-  if (card.valid !== valid) miss(card.rule_tag, 'Look again.')
-  else if (!valid) {
-    round.locating = true
-    round.feedback = 'Good detection. Now find the broken chunk.'
-    sound('tap')
-  } else complete()
+  round.feedback = round.chosen.length < chapter.anchor_chunks.length
+    ? 'Place all four chunks before checking.'
+    : 'Not quite. Try the order you studied. Use Anchor for a reminder.'
+  sound('error')
+  announce(round.feedback)
   renderPlay()
 }
 function finishSession() {
+  hidePeek()
   if (!progress.completed.includes(chapter.id)) progress.completed.push(chapter.id)
   persist()
   screen = 'results'
@@ -346,10 +221,12 @@ function finishSession() {
 }
 function renderResults() {
   paint(`<section class="screen results">
-    <p class="eyebrow">PRACTICE COMPLETE</p><h1>Your example sentence</h1>
+    <p class="eyebrow">SENTENCE RECALLED</p><h1>Your key sentence</h1>
     <div class="play-space">
     <div class="card"><h2>${escape(chapter.title)}</h2>
-      <p class="result-sentence" lang="fr">${escape(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))}</p></div>
+      <p class="result-sentence" lang="fr">${escape(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))}</p>
+      <p class="meaning"><strong>Meaning:</strong> ${escape(chapter.meaning)}</p></div>
+    <div class="card rule-card"><h2>The concept</h2><p>${escape(chapter.micro_rule)}</p></div>
     <p class="subtitle">Play any chapter again whenever you feel like it. No schedule, no timer.</p>
     </div><small>${escape(connectionText())}</small>
   </section>`, action('home', 'Chapters', 'primary'))
@@ -361,12 +238,13 @@ function openDrawer(content) {
 }
 function openRule() {
   if (!chapter) {
-    openDrawer(`<h2 id="drawer-title">A small practice loop</h2><p>Study the coloured anchor, then rebuild it. Change the pulsing chunks, spot sabotage, and finish with cold recall.</p>
+    openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
       <p>Use Anchor to see the example sentence for two seconds whenever you need a reminder. There are no scores or penalties.</p>
-      <p>Choose Busted! for three shuffled passes of the same three messages. Both modes are solo practice.</p>`)
+      <p>There are no variations or detective exercises. After recall, see the same sentence, meaning, and concept again.</p>`)
     return
   }
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
+    <p>${escape(chapter.learning_goal)}</p>
     ${Object.entries(chapter.rule_clauses).map(([tag, text]) => `<p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(text)}</p>`).join('')}
     <h3>Francophone connection</h3><p lang="fr">${escape(chapter.culture_note)}</p><small>${escape(chapter.bc_strand)}</small>`)
 }
@@ -380,7 +258,7 @@ function openProgress() {
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
 function peek() {
-  if (screen !== 'play' || round.complete || !$('#peek').hidden) return
+  if (screen !== 'play' || !$('#peek').hidden) return
   $('#peek').textContent = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
   $('#peek').setAttribute('lang', 'fr')
   $('#peek').hidden = false
@@ -407,17 +285,13 @@ document.addEventListener('click', (event) => {
   const name = button.dataset.action
   const index = Number(button.dataset.index)
   if (name === 'home') return home()
-  if (name === 'mode-anchor' || name === 'mode-detective') {
-    mode = name === 'mode-anchor' ? 'anchor' : 'detective'
-    sound('tap')
-    return renderHome()
-  }
   if (name === 'chapter') {
     $('#drawer').close()
     return entry(chapters.find((item) => item.id === button.dataset.id))
   }
   if (name === 'daily') return entry(chapters[hash(today()) % chapters.length], true)
   if (name === 'role') {
+    lastRuleTag = chapter.anchor_chunks[index].rule_tag
     $('#role-info').textContent = chapter.anchor_chunks[index].role
     return sound('tap')
   }
@@ -437,27 +311,10 @@ document.addEventListener('click', (event) => {
     }
     return
   }
-  if (screen !== 'play' || round.complete && name !== 'next') return
+  if (screen !== 'play') return
   if (name === 'place') { round.chosen.push(index); sound('tap'); renderPlay() }
   if (name === 'unplace') { round.chosen.splice(index, 1); sound('tap'); renderPlay() }
-  if (name === 'cycle') {
-    const mutation = session.steps[session.step].mutation
-    round.values[index] = (round.values[index] + 1) % mutation.options[index].length
-    sound(mutation.options[index][round.values[index]] === mutation.answers[index] ? 'lock' : 'tap')
-    renderPlay()
-  }
   if (name === 'check') check()
-  if (name === 'valid' || name === 'busted') classify(name === 'valid')
-  if (name === 'broken') {
-    const card = session.steps[session.step].card
-    if (index === card.broken_index) { round.locating = false; complete() }
-    else miss(card.rule_tag, 'That chunk is not sabotaged.')
-    renderPlay()
-  }
-  if (name === 'next') {
-    if (session.step === session.steps.length - 1) finishSession()
-    else { session.step++; setupRound() }
-  }
 })
 async function boot() {
   let content

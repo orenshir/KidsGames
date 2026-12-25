@@ -7,7 +7,7 @@ test('loads all eight chapters and real PNG manifest icons at a subpath', async 
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Petit Ancrage' })).toBeVisible()
   await expect(page.locator('.chapter')).toHaveCount(8)
-  await expect(page.locator('.mode-picker button')).toHaveCount(2)
+  await expect(page.locator('.mode-picker button')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '2 players', exact: true })).toHaveCount(0)
   const manifest = await (await request.get('./manifest.json')).json()
   expect(manifest).toMatchObject({ start_url: './index.html', scope: './', display: 'standalone', orientation: 'portrait' })
@@ -22,7 +22,7 @@ test('loads all eight chapters and real PNG manifest icons at a subpath', async 
   await fitsPhone(page)
 })
 
-test('curriculum has four mutations and exactly one sabotage per chapter', () => {
+test('curriculum contains only short key sentences and English explanations', () => {
   expect(chapters).toHaveLength(8)
   expect(new Set(chapters.map((chapter) => chapter.id)).size).toBe(8)
   for (const chapter of chapters) {
@@ -30,61 +30,36 @@ test('curriculum has four mutations and exactly one sabotage per chapter', () =>
     expect(chapter.micro_rule.split(/\s+/).length).toBeLessThanOrEqual(24)
     expect(chapter.anchor_chunks).toHaveLength(4)
     for (const chunk of chapter.anchor_chunks) expect(chapter.rule_clauses[chunk.rule_tag]).toBeTruthy()
-    expect(chapter.mutator_rounds).toHaveLength(4)
-    expect(chapter.busted_cards).toHaveLength(3)
-    expect(chapter.busted_cards.filter((card) => card.valid)).toHaveLength(2)
-    for (const mutation of chapter.mutator_rounds) {
-      expect(chapter.rule_clauses[mutation.rule_tag]).toBeTruthy()
-      mutation.answers.forEach((answer, index) => {
-        if (answer !== chapter.anchor_chunks[index].text) expect(mutation.affected).toContain(index)
-      })
-      mutation.options.forEach((options, index) => {
-        expect(new Set(options).size).toBe(3)
-        expect(options).toContain(mutation.answers[index])
-      })
-    }
-    for (const card of chapter.busted_cards) {
-      expect(chapter.rule_clauses[card.rule_tag]).toBeTruthy()
-      if (!card.valid) {
-        expect(card.chunks[card.broken_index]).toBeTruthy()
-        expect(card.correction).toBeTruthy()
-      }
-    }
-  }
-})
-
-test('richer anchors, variations, and repaired messages keep a phone-sized sentence budget', () => {
-  for (const chapter of chapters) {
-    const sentences = [
-      chapter.anchor_chunks.map((chunk) => chunk.text),
-      ...chapter.mutator_rounds.map((mutation) => mutation.answers),
-      ...chapter.busted_cards.map((card) => card.chunks.map((chunk, index) =>
-        !card.valid && index === card.broken_index ? card.correction : chunk)),
-    ]
-    for (const chunks of sentences) {
-      const sentence = chunks.join(' ')
-      const words = sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word))
-      expect(words.length, `${chapter.id}: ${sentence}`).toBeLessThanOrEqual(14)
-    }
+    expect(chapter.meaning).toBeTruthy()
+    expect(chapter).not.toHaveProperty('mutator_rounds')
+    expect(chapter).not.toHaveProperty('busted_cards')
+    const sentence = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
+    const words = sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word))
+    expect(words.length, `${chapter.id}: ${sentence}`).toBeLessThanOrEqual(14)
   }
 })
 
 for (const chapter of chapters) {
-  for (const mode of ['anchor', 'detective']) {
-    test(`completes ${chapter.id} in ${mode} in nine steps at 320×640`, async ({ page }) => {
+    test(`completes ${chapter.id} with one exact recall at 320×640`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 })
       await page.goto('./')
       await fitsPhone(page)
-      await page.locator(`[data-action="mode-${mode}"]`).click()
       await page.locator(`[data-action="chapter"][data-id="${chapter.id}"]`).click()
-      await expect(page.locator('.entry-goal')).toHaveText(`You’ll learn: ${chapter.learning_goal}`)
-      await expect(page.getByRole('heading', { name: 'Pattern to notice' })).toBeVisible()
-      await expect(page.locator('.contrast')).toContainText(chapter.contrast_example)
+      await expect(page.getByRole('heading', { name: 'The concept' })).toBeVisible()
+      await expect(page.locator('.rule-card')).toContainText(chapter.micro_rule)
+      await expect(page.locator('.meaning')).toContainText(chapter.meaning)
       await fitsPhone(page)
       await page.locator('[data-action="start"]').click()
+      await expect(page.locator('.anchor-slots, .meaning, .rule-card')).toHaveCount(0)
+      const bank = await page.locator('.tile-bank button').allTextContents()
+      expect([...bank].sort()).toEqual(chapter.anchor_chunks.map((chunk) => chunk.text).sort())
+      expect(bank).not.toEqual(chapter.anchor_chunks.map((chunk) => chunk.text))
       await finishSession(page, chapter)
       await expect(page.locator('.result-sentence')).toHaveText(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
       await expect(page.locator('.results')).not.toContainText(/stars|streak|accuracy|score|peeks/i)
+      await expect(page.locator('.meaning')).toContainText(chapter.meaning)
+      await expect(page.locator('.rule-card')).toContainText(chapter.micro_rule)
+      await expect(page.locator('[data-action="next"], [data-action="cycle"], [data-action="busted"]')).toHaveCount(0)
       await fitsPhone(page)
       await page.reload()
       await expect(page.locator(`[data-id="${chapter.id}"] small`)).toHaveText('✓ Completed')
@@ -93,16 +68,20 @@ for (const chapter of chapters) {
       expect(saved).not.toHaveProperty('queue')
       expect(saved).not.toHaveProperty('daily')
     })
-  }
 }
 
-test('mistakes explain the rule and repeated anchor reminders have no penalties', async ({ page }) => {
+test('recall retries and reminders have no penalties, and reset requires two taps', async ({ page }) => {
   await page.goto('./')
   await page.locator('[data-id="time_frames"]').click()
   await page.locator('[data-action="start"]').click()
-  await page.getByRole('button', { name: 'Check', exact: true }).click()
-  await expect(page.locator('.feedback')).toContainText(chapters[0].rule_clauses.past)
-  await expect(page.locator('.feedback')).not.toContainText(chapters[0].rule_clauses.future)
+  await page.locator('[data-action="check"]').click()
+  await expect(page.locator('.feedback')).toContainText('Place all four chunks')
+  for (const index of [1, 0, 2, 3]) await page.locator(`[data-action="place"][data-index="${index}"]`).click()
+  await page.locator('[data-action="check"]').click()
+  await expect(page.locator('.feedback')).toContainText('Try the order you studied')
+  await expect(page.locator('.results')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+  for (let index = 3; index >= 0; index--) await page.locator(`[data-action="unplace"][data-index="${index}"]`).click()
   for (let reminder = 0; reminder < 2; reminder++) {
     await page.locator('#anchor').click()
     await expect(page.locator('#peek')).toBeVisible()
@@ -122,29 +101,15 @@ test('mistakes explain the rule and repeated anchor reminders have no penalties'
     .toEqual({ completed: [], sound: false })
 })
 
-test('detective mode has nine decisions and requires the broken chunk', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 })
+test('leaving an unfinished recall does not complete or persist it', async ({ page }) => {
   await page.goto('./')
-  await page.locator('[data-action="mode-detective"]').click()
   await page.locator('[data-id="questions"]').click()
-  await expect(page.locator('.entry-goal')).toContainText(chapters[4].learning_goal)
-  await fitsPhone(page)
   await page.locator('[data-action="start"]').click()
-  let triedWrong = false
-  for (let index = 0; index < 9; index++) {
-    await solveStep(page, chapters[4], async () => {
-      await fitsPhone(page)
-      if (!triedWrong) {
-        triedWrong = true
-        await page.locator('[data-action="broken"][data-index="0"]').click()
-        await expect(page.locator('[data-action="next"]')).toHaveCount(0)
-      }
-    })
-    await fitsPhone(page)
-    await expect(page.locator('.feedback')).toHaveText('Correct. Continue when you’re ready.')
-    await page.locator('[data-action="next"]').click()
-  }
-  await expect(page.locator('.result-sentence')).toHaveText(chapters[4].anchor_chunks.map((chunk) => chunk.text).join(' '))
+  await page.locator('[data-action="place"][data-index="0"]').click()
+  await page.locator('#home').click()
+  await page.reload()
+  await expect(page.locator('[data-id="questions"] small')).toHaveText('Study · recall')
+  expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
 })
 
 test('storage denial still allows play and synthesized sound toggling', async ({ page }) => {
@@ -204,7 +169,7 @@ test('legacy saves preserve completed chapters and sound but discard gamificatio
   await fitsPhone(page)
   await page.locator('#drawer-content [data-id="time_frames"]').click()
   await page.locator('[data-action="start"]').click()
-  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await page.locator('[data-action="check"]').click()
   await finishSession(page, chapters[0])
   await expect(page.locator('.results')).toContainText('No schedule, no timer.')
   await page.reload()
@@ -231,7 +196,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v8')
+  expect(keys).toContain('bc-french-anchor-v9')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
@@ -254,8 +219,7 @@ test.describe('replaceable sentence content', () => {
     learning_goal: 'Talk about dancing at the park.',
   })
 
-  for (const mode of ['anchor', 'detective']) {
-    test(`plays replacement content in ${mode} without chapter-specific code`, async ({ page }) => {
+    test('plays replacement content without chapter-specific code', async ({ page }) => {
       const chapter = replacement()
       await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
       await page.addInitScript(() => {
@@ -267,25 +231,20 @@ test.describe('replaceable sentence content', () => {
       await page.goto('./')
       await expect(page.locator('.chapter')).toHaveCount(1)
       await expect(page.locator('.home-screen')).toContainText('0/1 chapters completed')
-      await page.locator(`[data-action="mode-${mode}"]`).click()
       await page.locator('[data-action="daily"]').click()
       await expect(page.locator('h1')).toHaveText(chapter.title)
-      await expect(page.locator('.entry-goal')).toContainText(chapter.learning_goal)
+      await expect(page.locator('.rule-card')).toContainText(chapter.micro_rule)
       await page.locator('[data-action="role"][data-index="0"]').click()
       await expect(page.locator('#role-info')).toHaveText(chapter.anchor_chunks[0].role)
+      await page.locator('#rule').click()
+      await expect(page.locator('.rule-clause.highlight')).toHaveText(chapter.rule_clauses.completed_action)
+      await page.locator('#close-drawer').click()
       await fitsPhone(page)
       await page.locator('[data-action="start"]').click()
       await page.locator('#anchor').click()
       const sentence = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
       await expect(page.locator('#peek')).toHaveText(sentence)
       await expect(page.locator('#peek')).toBeHidden({ timeout: 3500 })
-      if (mode === 'anchor') {
-        await page.locator('[data-action="check"]').click()
-        await expect(page.locator('.feedback')).toContainText(chapter.rule_clauses.completed_action)
-        await page.locator('#rule').click()
-        await expect(page.locator('.rule-clause.highlight')).toHaveText(chapter.rule_clauses.completed_action)
-        await page.locator('#close-drawer').click()
-      }
       await finishSession(page, chapter)
       await expect(page.locator('.result-sentence')).toHaveText(sentence)
       await page.locator('[data-action="home"]').click()
@@ -296,7 +255,6 @@ test.describe('replaceable sentence content', () => {
       await page.locator('.review-list [data-id="new_sentence"]').click()
       await expect(page.locator('h1')).toHaveText(chapter.title)
     })
-  }
 
   const invalidContent = [
     { name: 'empty curriculum', content: () => [], message: 'provide at least one chapter' },
@@ -306,21 +264,21 @@ test.describe('replaceable sentence content', () => {
       delete chapter.anchor_chunks[0].rule_tag
       return [chapter]
     }, message: 'anchor_chunks[0].rule_tag: rule_tag must name a rule_clauses entry' },
-    { name: 'unreachable mutation answer', content: () => {
+    { name: 'missing English meaning', content: () => {
       const chapter = replacement()
-      chapter.mutator_rounds[0].options[0][0] = 'Invalid'
+      delete chapter.meaning
       return [chapter]
-    }, message: 'options[0]: provide three distinct options including the answer' },
-    { name: 'out-of-range mutation index', content: () => {
+    }, message: 'meaning: provide non-empty text' },
+    { name: 'missing English concept', content: () => {
       const chapter = replacement()
-      chapter.mutator_rounds[0].affected = [4]
+      chapter.micro_rule = ''
       return [chapter]
-    }, message: 'affected: provide distinct chunk indexes from 0 to 3' },
-    { name: 'missing sabotage', content: () => {
+    }, message: 'micro_rule: provide non-empty text' },
+    { name: 'missing anchor chunk', content: () => {
       const chapter = replacement()
-      chapter.busted_cards[2].valid = true
+      chapter.anchor_chunks.pop()
       return [chapter]
-    }, message: 'provide two valid cards and one sabotage' },
+    }, message: 'anchor_chunks: provide four chunks' },
   ]
   for (const { name, content, message } of invalidContent) {
     test(`reports ${name} as a content error`, async ({ page }) => {
@@ -350,7 +308,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 360, height: 640 }
         ]
       })
       for (const gap of gaps) expect(gap).toBeLessThanOrEqual(12)
-      for (const element of await page.locator('.role-slot, .tile, .bar, .message p').all()) {
+      for (const element of await page.locator('.role-slot, .tile').all()) {
         expect(await element.evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(20)
       }
     }
@@ -364,12 +322,12 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 360, height: 640 }
     await fitsPhone(page)
     await page.locator('#close-drawer').click()
     await page.locator('[data-action="start"]').click()
-    for (let index = 0; index < 9; index++) {
+    await readablePuzzle()
+    for (let index = 0; index < 4; index++) {
+      await page.locator(`[data-action="place"][data-index="${index}"]`).click()
       await readablePuzzle()
-      await solveStep(page, chapters[6], readablePuzzle)
-      await readablePuzzle()
-      await page.locator('[data-action="next"]').click()
     }
+    await page.locator('[data-action="check"]').click()
     await fitsPhone(page)
   })
 }
