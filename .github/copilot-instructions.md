@@ -25,16 +25,16 @@
 - `index.html` defines the four-control header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
   `styles.css` owns the 480 × 854 phone frame and compact layouts.
-- `app.js` renders home, chapter entry, gameplay, and solo results. It owns
-  mode selection, deterministic local-date seeds, first-try scoring, Web Audio
-  synth, localStorage progress, and the three-box Leitner queue.
+- `app.js` renders home, chapter entry, practice, and the original sentence
+  after completion. It owns mode selection, deterministic local-date seeds,
+  Web Audio synth, and localStorage chapter completions and sound preference.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
   a plain-language learning goal for the chapter introduction,
   four role-tagged anchor chunks, four mutation rounds, and three detective
   cards. `README.md` maps them to the official B.C. Core French Grades 6–8
   curriculum; pronoun ordering is labelled as supported extension practice.
 - Anchor sessions have exactly nine steps: lock-in, four mutations, three
-  detective decisions, and boss recall. Detective sessions have three shuffled
+  detective decisions, and sentence recall. Detective sessions have three shuffled
   passes of the same two-valid/one-sabotaged message set. Both modes are solo;
   daily sessions use a repeatable local-date seed. Chapter introductions show
   the learning goal, rule, example, and four chunks; culture stays in the drawer.
@@ -53,7 +53,7 @@
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  the `bc-french-anchor-v3` cache version whenever cached resources change.
+  the `bc-french-anchor-v5` cache version whenever cached resources change.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
 - Mutation `answers` and `options` have four matching positions, with exactly
@@ -64,12 +64,15 @@
   invalid card needs a valid `broken_index`, a `correction`, and a rule tag.
   Its repair must yield grammatical French. Original French punctuation,
   accents, elision, and agreement are part of the exercise.
-- First-try accuracy is per completed step, not per button press. Wrong
-  attempts reset the streak; successful retries still advance the session.
-  Each two-second peek subtracts one bonus star. Scores never depend on time.
-- Persistence key is `bc-french-anchor-progress-v1`. Queue keys are
-  `chapter_id:rule_tag`; correct patterns advance boxes 1/2/3 with 1/3/7-day
-  intervals, mistakes go to box 1 due today. Reset requires two separate taps.
+- Focus on memorizing example sentences, not gamification. Do not track or show
+  scores, stars, streaks, first-try accuracy, or reminder counts. Mistakes give
+  rule feedback, retries advance normally, and two-second reminders are free.
+  Show the original sentence after completion, not a scorecard or fanfare.
+- Persistence key is `bc-french-anchor-progress-v1`. Save only chapter
+  completions and sound preference, not scores, review schedules, or daily history.
+  Ignore legacy stars/queue/history fields and drop them on the next save,
+  preserving completions and sound. Daily is an optional seeded puzzle picker,
+  not a play schedule. Reset requires two separate taps.
   Storage failure must not prevent play. Unfinished sessions are not persisted.
 - Keep content kid-friendly and Canadian Francophone context accurate. Do not
   add analytics, advertising, personal-data collection, or external services.

@@ -1,16 +1,13 @@
 const $ = (selector) => document.querySelector(selector)
 const STORAGE_KEY = 'bc-french-anchor-progress-v1'
-const emptyProgress = () => ({ completed: [], stars: 0, daily: {}, queue: {}, sound: false })
+const emptyProgress = () => ({ completed: [], sound: false })
 let progress = emptyProgress()
 let storageAvailable = true
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-  if (saved && Array.isArray(saved.completed) && Number.isFinite(saved.stars)) {
+  if (saved && Array.isArray(saved.completed)) {
     progress = {
       completed: saved.completed.filter((id) => typeof id === 'string'),
-      stars: Math.max(0, Math.floor(saved.stars)),
-      daily: saved.daily && typeof saved.daily === 'object' && !Array.isArray(saved.daily) ? saved.daily : {},
-      queue: saved.queue && typeof saved.queue === 'object' && !Array.isArray(saved.queue) ? saved.queue : {},
       sound: saved.sound === true,
     }
   }
@@ -67,7 +64,6 @@ function sound(kind) {
       tap: [[440, 0, .05]],
       lock: [[523, 0, .12], [659, .1, .14]],
       error: [[155, 0, .14], [130, .12, .12]],
-      victory: [[523, 0, .14], [659, .13, .14], [784, .26, .14], [1047, .4, .28]],
     }[kind]
     for (const [frequency, delay, duration] of notes) {
       const oscillator = audio.createOscillator()
@@ -118,15 +114,14 @@ function home() {
   renderHome()
 }
 function renderHome() {
-  const due = Object.values(progress.queue).filter((item) => item && item.due <= today()).length
   paint(`<section class="screen home-screen">
-    <div class="masthead"><div><p class="eyebrow">BC CORE FRENCH · GRADES 6–8</p><h1>Petit Ancrage</h1></div><span class="seal" aria-hidden="true">✳</span></div>
-    <p class="subtitle">One anchor. Nine small steps. No timer.</p>
+    <div class="masthead"><div><p class="eyebrow">BC CORE FRENCH · GRADES 6–8</p><h1>Petit Ancrage</h1></div></div>
+    <p class="subtitle">Memorize example sentences.</p>
     <div class="mode-picker" aria-label="Game mode">
       ${action('mode-anchor', 'Anchor', mode === 'anchor' ? 'selected' : '', `aria-pressed="${mode === 'anchor'}"`)}
       ${action('mode-detective', 'Busted!', mode === 'detective' ? 'selected' : '', `aria-pressed="${mode === 'detective'}"`)}
     </div>
-    <div class="status-line"><span>${progress.completed.length}/8 chapters · ${progress.stars} stars</span>${action('progress', `${due} due · Progress`, '', 'style="min-height:48px;padding:4px 8px;font-size:12px"')}</div>
+    <div class="status-line"><span>${progress.completed.length}/8 chapters completed</span>${action('progress', 'Progress', '', 'style="min-height:48px;padding:4px 8px;font-size:12px"')}</div>
     <div class="chapter-grid">${chapters.map((item, index) => action('chapter',
       `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : '9 steps · tap to explore'}</small>`,
       'chapter', `data-id="${item.id}"`)).join('')}</div>
@@ -137,7 +132,7 @@ function entry(item, daily = false) {
   hidePeek()
   chapter = item
   screen = 'entry'
-  session = { daily, seed: daily ? today() : `chapter:${item.id}`, mode }
+  session = { seed: daily ? today() : `chapter:${item.id}`, mode }
   lastRuleTag = null
   focusAfterRender = true
   paint(`<section class="screen entry">
@@ -168,7 +163,7 @@ function stepsFor() {
   ]
 }
 function beginSession() {
-  Object.assign(session, { step: 0, correct: 0, peeks: 0, streak: 0, tags: {}, steps: stepsFor() })
+  Object.assign(session, { step: 0, steps: stepsFor() })
   screen = 'play'
   setupRound()
 }
@@ -176,7 +171,7 @@ function setupRound() {
   hidePeek()
   lastRuleTag = null
   const step = session.steps[session.step]
-  round = { complete: false, firstTry: true, feedback: '', chosen: [], locating: false }
+  round = { complete: false, feedback: '', chosen: [], locating: false }
   if (step.type === 'lock' || step.type === 'boss') {
     round.bank = shuffle(chapter.anchor_chunks.map((chunk, index) => ({ ...chunk, index })), `${session.seed}:${step.type}`)
     if (round.bank.every((chunk, index) => chunk.index === index)) round.bank.reverse()
@@ -206,28 +201,20 @@ function ruleTagForSlot(index) {
   return tags[chapter.id][index]
 }
 function miss(tag, text = '') {
-  round.firstTry = false
-  session.streak = 0
-  session.tags[tag] = false
   lastRuleTag = tag
   round.feedback = `${text ? `${text} ` : ''}${chapter.rule_clauses[tag]}`
   sound('error')
   announce(round.feedback)
 }
-function complete(tag) {
+function complete() {
   round.complete = true
-  if (round.firstTry) {
-    session.correct++
-    session.streak++
-  }
-  if (!(tag in session.tags)) session.tags[tag] = round.firstTry
-  round.feedback = round.firstTry ? `Locked in. Streak ${session.streak}!` : 'Recovered. This pattern will return in review.'
+  round.feedback = 'Correct. Continue when you’re ready.'
   sound('lock')
   announce(round.feedback)
 }
 function renderPlay() {
   const step = session.steps[session.step]
-  const title = { lock: 'Anchor lock-in', mutate: 'Pattern mutator', detective: 'Busted! Detective', boss: 'Boss recall' }[step.type]
+  const title = { lock: 'Rebuild the sentence', mutate: 'Sentence variations', detective: 'Busted! Detective', boss: 'Recall the sentence' }[step.type]
   let body
   if (step.type === 'lock' || step.type === 'boss') {
     body = `<p class="instruction">${step.type === 'boss' ? 'Cold recall. Rebuild the original anchor.' : 'Tap chunks in order. Tap a placed chunk to undo.'}</p>
@@ -268,18 +255,18 @@ function renderPlay() {
     <div class="round-top"><h2>${title}</h2><small>${session.step + 1}/9</small></div>
     <div class="progress" aria-label="Step ${session.step + 1} of 9">${session.steps.map((_, index) => `<span class="${index < session.step ? 'done' : index === session.step ? 'current' : ''}"></span>`).join('')}</div>
     ${body}
-    <p class="feedback ${round.complete ? 'success' : ''}" role="status">${escape(round.feedback || 'Accuracy first. Anchor peeks cost bonus stars.')}</p>
+    <p class="feedback ${round.complete ? 'success' : ''}" role="status">${escape(round.feedback || 'Take your time. Use Anchor to see the sentence again.')}</p>
   </section>`, footer)
 }
 function check() {
   const step = session.steps[session.step]
   if (step.type === 'lock' || step.type === 'boss') {
     const wrongIndex = chapter.anchor_chunks.findIndex((_, index) => round.chosen[index] !== index)
-    if (wrongIndex < 0) complete(ruleTagForSlot(0))
+    if (wrongIndex < 0) complete()
     else miss(ruleTagForSlot(wrongIndex), round.chosen.length < chapter.anchor_chunks.length ? 'Place all four chunks.' : 'Check this part of the sentence.')
   } else {
     const wrongIndex = step.mutation.answers.findIndex((answer, index) => step.mutation.options[index][round.values[index]] !== answer)
-    if (wrongIndex < 0) complete(step.mutation.rule_tag)
+    if (wrongIndex < 0) complete()
     else miss(step.mutation.rule_tag, 'A pulsing bar still needs changing.')
   }
   renderPlay()
@@ -291,50 +278,23 @@ function classify(valid) {
     round.locating = true
     round.feedback = 'Good detection. Now find the broken chunk.'
     sound('tap')
-  } else complete(card.rule_tag)
+  } else complete()
   renderPlay()
 }
-function reviewResult(result) {
-  for (const [tag, correct] of Object.entries(result.tags)) {
-    const key = `${chapter.id}:${tag}`
-    const previous = progress.queue[key]
-    const oldBox = Number.isInteger(previous?.box) ? previous.box : 0
-    const box = correct ? Math.min(3, Math.max(1, oldBox + 1)) : 1
-    const next = new Date(`${today()}T12:00:00`)
-    next.setDate(next.getDate() + (correct ? [0, 1, 3, 7][box] : 0))
-    progress.queue[key] = { chapter_id: chapter.id, rule_tag: tag, box,
-      due: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}` }
-  }
-}
 function finishSession() {
-  const result = {
-    correct: session.correct, accuracy: Math.round(session.correct / 9 * 100),
-    peeks: session.peeks, stars: Math.max(0, 3 - Math.ceil((9 - session.correct) / 3) - session.peeks),
-    tags: { ...session.tags },
-  }
-  session.results = [result]
   if (!progress.completed.includes(chapter.id)) progress.completed.push(chapter.id)
-  progress.stars += result.stars
-  reviewResult(result)
-  if (session.daily) {
-    const history = Array.isArray(progress.daily[session.seed]) ? progress.daily[session.seed] : []
-    progress.daily[session.seed] = [...history, { chapter_id: chapter.id, mode: session.mode,
-      results: session.results.map(({ tags: _tags, ...item }) => item) }].slice(-20)
-  }
   persist()
   screen = 'results'
-  sound('victory')
   focusAfterRender = true
   renderResults()
 }
 function renderResults() {
-  const result = session.results[0]
   paint(`<section class="screen results">
-    <p class="eyebrow">NINE STEPS · COMPLETE</p><h1>An anchor made stronger.</h1>
-    <div class="play-space"><div class="result-mark" aria-hidden="true">✳</div>
+    <p class="eyebrow">PRACTICE COMPLETE</p><h1>Your example sentence</h1>
+    <div class="play-space">
     <div class="card"><h2>${escape(chapter.title)}</h2>
-      <div class="stats"><div><strong>${result.accuracy}%</strong><small>first-try accuracy</small></div><div><strong>${result.peeks}</strong><small>anchor peeks</small></div><div><strong>${result.stars}</strong><small>stars earned</small></div></div></div>
-    <p class="subtitle">Patterns join your three-box review queue. Mistakes return today; successful patterns return in 1, 3, or 7 days.</p>
+      <p class="result-sentence" lang="fr">${escape(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))}</p></div>
+    <p class="subtitle">Play any chapter again whenever you feel like it. No schedule, no timer.</p>
     </div><small>${escape(connectionText())}</small>
   </section>`, action('home', 'Chapters', 'primary'))
 }
@@ -346,7 +306,7 @@ function openDrawer(content) {
 function openRule() {
   if (!chapter) {
     openDrawer(`<h2 id="drawer-title">A small practice loop</h2><p>Study the coloured anchor, then rebuild it. Change the pulsing chunks, spot sabotage, and finish with cold recall.</p>
-      <p>Anchor peeks last two seconds and cost one bonus star. Scores count first-try decisions, not speed.</p>
+      <p>Use Anchor to see the example sentence for two seconds whenever you need a reminder. There are no scores or penalties.</p>
       <p>Choose Busted! for three shuffled passes of the same three messages. Both modes are solo practice.</p>`)
     return
   }
@@ -356,24 +316,19 @@ function openRule() {
 }
 function openProgress() {
   resetArmed = false
-  const items = Object.entries(progress.queue).filter(([, item]) =>
-    item && chapters.some((chapterItem) => chapterItem.id === item.chapter_id) && [1, 2, 3].includes(item.box))
-  openDrawer(`<h2 id="drawer-title">Your pattern garden</h2>
-    <p>${progress.completed.length}/8 chapters · ${progress.stars} stars · ${Object.keys(progress.daily).length} daily seeds</p>
-    <p class="subtitle">Box 1: 1 day · Box 2: 3 days · Box 3: 7 days. A mistake returns to Box 1, due today.</p>
-    <div class="review-list">${items.length ? items.map(([, item]) => action('review',
-      `${escape(chapters.find((chapterItem) => chapterItem.id === item.chapter_id).title)} · ${escape(item.rule_tag)}<br><small>Box ${item.box} · ${item.due <= today() ? 'Due now' : `Due ${escape(item.due)}`}</small>`,
-      '', `data-id="${item.chapter_id}"`)).join('') : '<p>No patterns yet. Finish a chapter to plant some.</p>'}</div>
-    ${Object.entries(progress.daily).slice(-7).map(([date, history]) => `<small>Daily ${escape(date)} · ${Array.isArray(history) ? history.length : 0} session(s)</small>`).join('')}
+  openDrawer(`<h2 id="drawer-title">Your chapters</h2>
+    <p>${progress.completed.length}/8 chapters completed</p>
+    <p class="subtitle">Play at your own pace. Replay any completed chapter whenever you like.</p>
+    <div class="review-list">${chapters.filter((item) => progress.completed.includes(item.id)).map((item) =>
+      action('chapter', escape(item.title), '', `data-id="${item.id}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
 function peek() {
   if (screen !== 'play' || round.complete || !$('#peek').hidden) return
-  session.peeks++
   $('#peek').textContent = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
   $('#peek').setAttribute('lang', 'fr')
   $('#peek').hidden = false
-  announce(`Anchor peek ${session.peeks}. One bonus star spent.`)
+  announce('Example sentence shown for two seconds.')
   sound('tap')
   peekTimer = setTimeout(hidePeek, 2000)
 }
@@ -401,7 +356,7 @@ document.addEventListener('click', (event) => {
     sound('tap')
     return renderHome()
   }
-  if (name === 'chapter' || name === 'review') {
+  if (name === 'chapter') {
     $('#drawer').close()
     return entry(chapters.find((item) => item.id === button.dataset.id))
   }
@@ -416,7 +371,7 @@ document.addEventListener('click', (event) => {
     if (!resetArmed) {
       resetArmed = true
       button.textContent = 'Confirm Reset Progress'
-      $('#reset-note').textContent = 'This removes chapters, stars, daily history, and every review box. Close this drawer to cancel.'
+      $('#reset-note').textContent = 'This removes completed chapters and your sound preference. Close this drawer to cancel.'
     } else {
       progress = emptyProgress()
       persist()
@@ -439,7 +394,7 @@ document.addEventListener('click', (event) => {
   if (name === 'valid' || name === 'busted') classify(name === 'valid')
   if (name === 'broken') {
     const card = session.steps[session.step].card
-    if (index === card.broken_index) { round.locating = false; complete(card.rule_tag) }
+    if (index === card.broken_index) { round.locating = false; complete() }
     else miss(card.rule_tag, 'That chunk is not sabotaged.')
     renderPlay()
   }

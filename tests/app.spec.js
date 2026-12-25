@@ -61,40 +61,42 @@ for (const chapter of chapters) {
     await fitsPhone(page)
     await page.locator('[data-action="start"]').click()
     await finishSession(page, chapter)
-    await expect(page.locator('.stats strong').first()).toHaveText('100%')
-    await expect(page.locator('.stats strong').nth(2)).toHaveText('3')
+    await expect(page.locator('.result-sentence')).toHaveText(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
+    await expect(page.locator('.results')).not.toContainText(/stars|streak|accuracy|score|peeks/i)
     await fitsPhone(page)
     await page.reload()
     await expect(page.locator(`[data-id="${chapter.id}"] small`)).toHaveText('✓ Completed')
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
-    expect(saved.stars).toBe(3)
-    expect(Object.values(saved.queue).every((item) => item.box === 1)).toBeTruthy()
+    expect(saved).not.toHaveProperty('stars')
+    expect(saved).not.toHaveProperty('queue')
+    expect(saved).not.toHaveProperty('daily')
   })
 }
 
-test('mistakes isolate a rule clause and peeks last two seconds and cost stars', async ({ page }) => {
+test('mistakes explain the rule and repeated anchor reminders have no penalties', async ({ page }) => {
   await page.goto('./')
   await page.locator('[data-id="time_frames"]').click()
   await page.locator('[data-action="start"]').click()
   await page.getByRole('button', { name: 'Check', exact: true }).click()
   await expect(page.locator('.feedback')).toContainText(chapters[0].rule_clauses.past)
   await expect(page.locator('.feedback')).not.toContainText(chapters[0].rule_clauses.future)
-  await page.locator('#anchor').click()
-  await expect(page.locator('#peek')).toBeVisible()
-  await expect(page.locator('#peek')).toBeHidden({ timeout: 3500 })
+  for (let reminder = 0; reminder < 2; reminder++) {
+    await page.locator('#anchor').click()
+    await expect(page.locator('#peek')).toBeVisible()
+    await expect(page.locator('#announcement')).toHaveText('Example sentence shown for two seconds.')
+    await expect(page.locator('#peek')).toBeHidden({ timeout: 3500 })
+  }
   await finishSession(page, chapters[0])
-  await expect(page.locator('.stats strong').first()).toHaveText('89%')
-  await expect(page.locator('.stats strong').nth(1)).toHaveText('1')
-  await expect(page.locator('.stats strong').nth(2)).toHaveText('1')
-  const queue = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue)
-  expect(queue['time_frames:past'].box).toBe(1)
+  await expect(page.locator('.result-sentence')).toHaveText(chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '))
+  await expect(page.locator('.results')).not.toContainText(/stars|streak|accuracy|score|penalt/i)
   await page.locator('[data-action="home"]').click()
   await page.locator('[data-action="progress"]').click()
   await page.locator('[data-action="reset"]').click()
   await expect(page.locator('[data-action="reset"]')).toHaveText('Confirm Reset Progress')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).stars)).toBe(1)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).completed)).toEqual(['time_frames'])
   await page.locator('[data-action="reset"]').click()
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue)).toEqual({})
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1'))))
+    .toEqual({ completed: [], sound: false })
 })
 
 test('detective mode has nine decisions and requires the broken chunk', async ({ page }) => {
@@ -116,9 +118,10 @@ test('detective mode has nine decisions and requires the broken chunk', async ({
       }
     })
     await fitsPhone(page)
+    await expect(page.locator('.feedback')).toHaveText('Correct. Continue when you’re ready.')
     await page.locator('[data-action="next"]').click()
   }
-  await expect(page.locator('.stats strong').first()).toHaveText('89%')
+  await expect(page.locator('.result-sentence')).toHaveText(chapters[4].anchor_chunks.map((chunk) => chunk.text).join(' '))
 })
 
 test('storage denial still allows play and synthesized sound toggling', async ({ page }) => {
@@ -135,7 +138,7 @@ test('storage denial still allows play and synthesized sound toggling', async ({
   await solveStep(page, chapters[0])
 })
 
-test('daily seed repeats solo puzzles and saves one result per completed session', async ({ page }) => {
+test('daily seed repeats solo puzzles without tracking daily history', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
   await page.goto('./')
   await page.locator('[data-action="daily"]').click()
@@ -145,13 +148,13 @@ test('daily seed repeats solo puzzles and saves one result per completed session
   const firstBank = await page.locator('.tile-bank button').allTextContents()
   await finishSession(page, chapter)
   await expect(page.locator('.results')).toBeVisible()
-  await expect(page.locator('.stats strong').first()).toHaveText('100%')
+  await expect(page.locator('.result-sentence')).toHaveText(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
   await expect(page.locator('[data-action="second-turn"]')).toHaveCount(0)
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
-  expect(saved.daily['2026-12-25']).toHaveLength(1)
-  expect(saved.daily['2026-12-25'][0].results).toHaveLength(1)
-  expect(saved.daily['2026-12-25'][0].results[0]).not.toHaveProperty('player')
-  expect(saved.stars).toBe(3)
+  expect(saved).not.toHaveProperty('daily')
+  expect(saved).not.toHaveProperty('queue')
+  expect(saved.completed).toContain(chapter.id)
+  expect(saved).not.toHaveProperty('stars')
   await page.reload()
   await page.locator('[data-action="daily"]').click()
   await expect(page.locator('h1')).toHaveText(title)
@@ -159,22 +162,33 @@ test('daily seed repeats solo puzzles and saves one result per completed session
   expect(await page.locator('.tile-bank button').allTextContents()).toEqual(firstBank)
 })
 
-test('Leitner review advances through three boxes and a mistake returns to box one', async ({ page }) => {
+test('legacy saves preserve completed chapters and sound but discard gamification', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bc-french-anchor-progress-v1')) {
+      localStorage.setItem('bc-french-anchor-progress-v1', JSON.stringify({
+        completed: ['time_frames'], stars: 5, sound: true,
+        queue: { 'time_frames:past': { chapter_id: 'time_frames', rule_tag: 'past', box: 2, due: '2020-01-01' } },
+        daily: { '2020-01-01': [{ chapter_id: 'time_frames' }] },
+      }))
+    }
+  })
   await page.goto('./')
-  for (let pass = 1; pass <= 3; pass++) {
-    await page.locator('[data-id="time_frames"]').click()
-    await page.locator('[data-action="start"]').click()
-    await finishSession(page, chapters[0])
-    const item = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue['time_frames:past'])
-    expect(item.box).toBe(pass)
-    await page.locator('[data-action="home"]').click()
-  }
-  await page.locator('[data-id="time_frames"]').click()
+  await expect(page.getByRole('button', { name: 'Progress', exact: true })).toBeVisible()
+  await expect(page.locator('.home-screen')).not.toContainText(/due|stars|streak|score/i)
+  await page.locator('[data-action="progress"]').click()
+  await expect(page.locator('#drawer-content')).toContainText('1/8 chapters completed')
+  await expect(page.locator('#drawer-content')).not.toContainText(/Box|Due|daily seeds|stars|streak|score/)
+  await fitsPhone(page)
+  await page.locator('#drawer-content [data-id="time_frames"]').click()
   await page.locator('[data-action="start"]').click()
   await page.getByRole('button', { name: 'Check', exact: true }).click()
   await finishSession(page, chapters[0])
-  const item = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).queue['time_frames:past'])
-  expect(item.box).toBe(1)
+  await expect(page.locator('.results')).toContainText('No schedule, no timer.')
+  await page.reload()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
+  expect(saved).toEqual({ completed: ['time_frames'], sound: true })
+  await expect(page.locator('[data-id="time_frames"] small')).toHaveText('✓ Completed')
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('caches every chapter, prunes old app caches, and completes a session offline', async ({ page, context }) => {
@@ -194,7 +208,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v3')
+  expect(keys).toContain('bc-french-anchor-v5')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
@@ -203,7 +217,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.locator('[data-id="pronoun_order"]').click()
   await page.locator('[data-action="start"]').click()
   await finishSession(page, chapters[7])
-  await expect(page.locator('.stats strong').first()).toHaveText('100%')
+  await expect(page.locator('.result-sentence')).toHaveText(chapters[7].anchor_chunks.map((chunk) => chunk.text).join(' '))
 })
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 360, height: 640 }, { width: 480, height: 854 }, { width: 1280, height: 1000 }]) {

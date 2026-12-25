@@ -25,7 +25,9 @@ beside four coloured anchor slots. Tap a slot to see its role; **Rule** opens
 the detailed rules and cultural connection. **Start** hides the anchor.
 Both game modes are solo practice.
 
-- **Anchor:** rebuild → four mutations → three detective messages → boss
+### Game types
+
+- **Anchor:** rebuild → four mutations → three detective messages → sentence
   recall, for exactly nine steps. Tap pulsing mutation bars to cycle three
   options; correct bars lock in green. Check errors explain only the relevant
   rule clause.
@@ -33,22 +35,48 @@ Both game modes are solo practice.
   two valid messages and one sabotage. Judge the outlined message with
   **VALID** or **BUSTED**; a sabotage also requires identifying its broken chunk.
 - **Daily:** the local `YYYY-MM-DD` selects a deterministic chapter and puzzle
-  order. Replaying on the same day uses the same shuffle.
+  order in your selected mode. This is an optional puzzle picker, not a third
+  game mode or a schedule. Replaying on the same day uses the same shuffle.
+
+Anchor includes four activity types: **lock-in** (reorder the four memorized
+chunks), **mutator** (change the sentence to match a prompt), **detective**
+(judge a message and locate its sabotage), and **sentence recall** (rebuild the
+original sentence from memory). Busted! uses only the detective activity.
 
 The header has only Home, Rule, Anchor, and Sound. Anchor reveals the original
-sentence for two seconds, costing one bonus star. Sound synthesizes taps,
-chimes, a soft buzz, and a fanfare using Web Audio. There are no countdowns.
-Accuracy is the percentage of the nine steps completed without a mistake.
-Stars are `max(0, 3 - ceil(mistaken steps / 3) - peeks)`.
+sentence for two seconds whenever you need a reminder, without counting or
+penalizing reminders. Sound synthesizes taps, chimes, and a soft buzz using Web
+Audio. There are no scores, stars, streaks, or countdowns. Mistakes show a
+relevant explanation; retry as often as you like. At the end, the original
+sentence is shown again instead of a scorecard.
 
-Completed chapters, earned stars, daily history, sound preference, and a
-three-box Leitner queue are stored in `localStorage` under
-`bc-french-anchor-progress-v1`. Patterns are keyed by `chapter_id:rule_tag`.
-Success advances to boxes 1/2/3, due in 1/3/7 days; mistakes return to box 1,
-due today. **Progress** opens review chapters. **Reset Progress** requires a
+Completed chapters and sound preference are stored in
+`localStorage` under `bc-french-anchor-progress-v1`. This is a casual game:
+there are no review schedules, due dates, or daily-history tracking. Replay
+any chapter whenever you like. **Progress** shows completed chapters you can
+replay. Older saves keep their completions and sound preference;
+legacy stars, review queues, and daily history are ignored and removed on the next
+save. **Reset Progress** requires a
 second confirmation; closing the drawer cancels it. If browser storage is
 unavailable, play still works and the home status reports session-only progress.
 An unfinished session is not saved.
+
+### Key sentences to memorize
+
+These are the exact original anchors from `puzzles.json`. Study their four
+coloured chunks before playing; rebuilding and sentence recall use the same
+sentence, while mutations practise variations.
+
+| Chapter | French anchor | Meaning |
+| --- | --- | --- |
+| Yesterday / tomorrow | Hier, j'ai étudié; demain, je vais jouer. | Yesterday I studied; tomorrow I’m going to play. |
+| Link sounds | Elles sont allées chez lui hier soir. | They went to his place last night. |
+| Feelings & states | J'ai froid et peur, mais elle est prête. | I’m cold and afraid, but she is ready. |
+| Not a sandwich? | Je n'ai pas voulu lui mentir. | I didn’t want to lie to him or her. |
+| Ask why | Pourquoi est-ce qu'il part si tôt ? | Why is he leaving so early? |
+| Likes & reasons | Je préfère le vélo parce que c'est rapide. | I prefer cycling because it’s fast. |
+| Compare trails | Ce sentier en Colombie-Britannique est plus long que l'autre. | This trail in British Columbia is longer than the other one. |
+| Little word order | Les amis me l'ont déjà donné au parc. | The friends have already given it to me at the park. |
 
 ## Curriculum
 
@@ -104,11 +132,11 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 3. Reopen the installed app; all eight chapters should be present.
 4. Complete a chapter, open Rule, peek at the anchor, and toggle Sound.
 5. Play Busted! and Daily, and reload after completing a session.
-6. Verify completion, stars, and review patterns survive the reload.
+6. Verify completed chapters survive the reload.
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v3`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v5`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an
@@ -144,7 +172,7 @@ npm run screenshots
 
 Tests launch the static server automatically. They cover all eight nine-step
 chapters at 320 × 640, desktop and Jelly Star layouts, detective repairs,
-two-second peeks, repeatable daily seeds, persistence/reset, Leitner advancement,
+two-second peeks, repeatable daily seeds, persistence/reset, legacy-save compatibility,
 manifest icons, old-cache cleanup, and full offline play.
 
 [Agent instructions](./AGENTS.md) provide the repository-wide starting point and
