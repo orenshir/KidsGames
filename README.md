@@ -25,6 +25,14 @@ concept in English and gives the sentence's English meaning. Say the French
 sentence aloud and study its four coloured chunks. Tap a chunk to see its role;
 **Rule** opens the detailed English explanations and cultural connection.
 
+Tap the small **speaker icon** beside the chapter heading to hear its exact
+key sentence using your phone's built-in text-to-speech. It is also available
+after recall, independently of the Sound effects toggle. Only on-device French
+voices are used (Canadian French when available), with no external audio or
+speech service. If no voice is ready, the app explains how to enable or download
+a French voice in your phone's speech settings. Offline speech requires that
+voice to be installed. Speech stops when you hide the sentence or leave the chapter.
+
 **Hide & recall** hides the sentence and explanations. Tap the shuffled chunks
 to rebuild that exact sentence; tap a placed chunk to undo it. **Check & reveal**
 checks the order and, when correct, reveals the same sentence, English meaning,
@@ -111,7 +119,8 @@ The Rule drawer can explain related forms, but never tests them:
 
 The Rule drawer also explains question-answer matching and the limits of the
 pronoun lesson. Link sounds invites learners to say the sentence aloud; recall
-checks chunk order, not pronunciation. Sound provides effects, not speech.
+checks chunk order, not pronunciation. Sound provides effects; the speaker icon
+reads the key sentence aloud.
 
 ### Replace a sentence without changing the game
 
