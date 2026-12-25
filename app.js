@@ -24,6 +24,7 @@ let offlineReady = false
 let resetArmed = false
 let lastRuleTag = null
 let focusAfterRender = false
+let utterance = null
 const navigation = new Map()
 let restoringHistory = false
 
@@ -43,6 +44,7 @@ function restoreNavigation(event) {
   const saved = navigation.get(event.state?.anchorNavigation)
   if (!saved) return home()
   restoringHistory = true
+  stopSpeech()
   hidePeek()
   $('#drawer').close()
   ;({ screen, chapter, session, round, lastRuleTag } = saved)
@@ -116,6 +118,55 @@ function persist() {
   catch { storageAvailable = false }
 }
 function announce(text) { $('#announcement').textContent = text }
+const keySentence = () => chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
+const listenButton = () => action('listen',
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  'listen', 'aria-label="Hear the chapter sentence" title="Hear the chapter sentence"')
+function stopSpeech() {
+  if (!utterance) return
+  utterance = null
+  window.speechSynthesis.cancel()
+}
+function speechNotice(message) {
+  const note = $('#speech-note')
+  if (note) {
+    note.textContent = message
+    note.hidden = false
+  }
+  announce(message)
+}
+function listen() {
+  if (!chapter || !['entry', 'results'].includes(screen)) return
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    speechNotice('Text-to-speech is unavailable on this device. You can still say the sentence aloud.')
+    return
+  }
+  stopSpeech()
+  try {
+    const voices = window.speechSynthesis.getVoices().filter((voice) =>
+      voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
+    const voice = voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
+    if (!voice) {
+      speechNotice('No on-device French voice is ready. Enable or download a French voice in your phone’s speech settings, then try again.')
+      return
+    }
+    const sentence = new SpeechSynthesisUtterance(keySentence())
+    sentence.voice = voice
+    sentence.lang = voice.lang
+    sentence.onend = () => { if (utterance === sentence) utterance = null }
+    sentence.onerror = () => {
+      if (utterance !== sentence) return
+      utterance = null
+      speechNotice('The sentence could not be spoken. Check your phone’s speech settings and try again.')
+    }
+    $('#speech-note').hidden = true
+    utterance = sentence
+    window.speechSynthesis.speak(sentence)
+  } catch {
+    stopSpeech()
+    speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.')
+  }
+}
 function sound(kind) {
   if (!progress.sound) return
   try {
@@ -166,6 +217,7 @@ function paint(content, footer) {
   }
 }
 function home() {
+  stopSpeech()
   hidePeek()
   screen = 'home'
   chapter = null
@@ -187,6 +239,7 @@ function renderHome() {
   </section>`, action('daily', 'Daily · Start', 'primary'))
 }
 function entry(item, daily = false) {
+  stopSpeech()
   hidePeek()
   chapter = item
   screen = 'entry'
@@ -200,7 +253,8 @@ function renderEntry() {
   const daily = session.seed !== `chapter:${item.id}`
   paint(`<section class="screen entry">
     <p class="eyebrow">${daily ? `DAILY · ${escape(session.seed)}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · STUDY</p>
-    <h1>${escape(item.title)}</h1>
+    <div class="masthead"><h1>${escape(item.title)}</h1>${listenButton()}</div>
+    <p id="speech-note" class="subtitle" hidden></p>
     <div class="card rule-card">
       <h2>The concept</h2><p>${escape(item.micro_rule)}</p>
     </div>
@@ -211,6 +265,7 @@ function renderEntry() {
   </section>`, action('start', 'Hide & recall', 'primary'))
 }
 function beginSession() {
+  stopSpeech()
   screen = 'play'
   hidePeek()
   lastRuleTag = null
@@ -257,10 +312,12 @@ function finishSession() {
 }
 function renderResults() {
   paint(`<section class="screen results">
-    <p class="eyebrow">SENTENCE RECALLED</p><h1>Your key sentence</h1>
+    <p class="eyebrow">SENTENCE RECALLED</p>
+    <div class="masthead"><h1>Your key sentence</h1>${listenButton()}</div>
+    <p id="speech-note" class="subtitle" hidden></p>
     <div class="play-space">
     <div class="card"><h2>${escape(chapter.title)}</h2>
-      <p class="result-sentence" lang="fr">${escape(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))}</p>
+      <p class="result-sentence" lang="fr">${escape(keySentence())}</p>
       <p class="meaning"><strong>Meaning:</strong> ${escape(chapter.meaning)}</p></div>
     <div class="card rule-card"><h2>The concept</h2><p>${escape(chapter.micro_rule)}</p></div>
     <p class="subtitle">Play any chapter again whenever you feel like it. No schedule, no timer.</p>
@@ -296,7 +353,7 @@ function openProgress() {
 }
 function peek() {
   if (screen !== 'play' || !$('#peek').hidden) return
-  $('#peek').textContent = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
+  $('#peek').textContent = keySentence()
   $('#peek').setAttribute('lang', 'fr')
   $('#peek').hidden = false
   announce('Example sentence shown for two seconds.')
@@ -331,6 +388,7 @@ document.addEventListener('click', (event) => {
     return entry(chapters.find((item) => item.id === button.dataset.id))
   }
   if (name === 'daily') return entry(chapters[hash(today()) % chapters.length], true)
+  if (name === 'listen') return listen()
   if (name === 'role') {
     lastRuleTag = chapter.anchor_chunks[index].rule_tag
     $('#role-info').textContent = chapter.anchor_chunks[index].role
@@ -394,4 +452,6 @@ async function boot() {
 }
 window.addEventListener('online', () => { if (screen === 'home') renderHome() })
 window.addEventListener('offline', () => { if (screen === 'home') renderHome() })
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech() })
+window.addEventListener('pagehide', stopSpeech)
 void boot()

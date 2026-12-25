@@ -39,6 +39,124 @@ test('curriculum contains only short key sentences and English explanations', ()
   }
 })
 
+test.describe('native sentence speech', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.speechTest = {
+        voices: [
+          { name: 'Remote French', lang: 'fr-CA', localService: false },
+          { name: 'French', lang: 'fr-FR', localService: true },
+          { name: 'Canadian French', lang: 'fr-CA', localService: true },
+        ],
+        spoken: [],
+        cancellations: 0,
+      }
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        value: class { constructor(text) { this.text = text } },
+        configurable: true,
+      })
+      Object.defineProperty(window, 'speechSynthesis', {
+        value: {
+          getVoices: () => window.speechTest.voices,
+          speak: (sentence) => {
+            window.speechTest.last = sentence
+            window.speechTest.spoken.push({ text: sentence.text, lang: sentence.lang, voice: sentence.voice.name })
+          },
+          cancel: () => { window.speechTest.cancellations++ },
+        },
+        configurable: true,
+      })
+    })
+  })
+
+  test('speaks the exact sentence on tap, prefers local Canadian French, and stops before recall', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await expect(page.getByRole('button', { name: 'Hear the chapter sentence' })).toHaveCount(0)
+    await page.locator('[data-id="time_frames"]').click()
+    const speaker = page.getByRole('button', { name: 'Hear the chapter sentence' })
+    await fitsPhone(page)
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+    await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false')
+    await speaker.click()
+    const expected = {
+      text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '),
+      lang: 'fr-CA', voice: 'Canadian French',
+    }
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([expected])
+    await speaker.click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+    await page.locator('[data-action="start"]').click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+    await expect(speaker).toHaveCount(0)
+    await finishSession(page, chapters[0])
+    await speaker.click()
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([expected, expected, expected])
+    await page.locator('[data-action="home"]').click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
+  })
+
+  test('stops sentence speech when browser navigation leaves study or results', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'Petit Ancrage' })).toBeVisible()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+    await page.goForward()
+    await page.locator('[data-action="start"]').click()
+    await finishSession(page, chapters[0])
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    await page.goBack()
+    await expect(page.locator('[data-action="check"]')).toBeVisible()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+  })
+
+  test('reports missing local voices, retries when ready, and reports speech failures', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('[data-id="questions"]').click()
+    await page.evaluate(() => {
+      window.speechTest.voices = [
+        { name: 'Remote French', lang: 'fr-CA', localService: false },
+        { name: 'English', lang: 'en-CA', localService: true },
+      ]
+    })
+    const speaker = page.getByRole('button', { name: 'Hear the chapter sentence' })
+    await speaker.click()
+    await expect(page.locator('#speech-note')).toContainText('No on-device French voice is ready')
+    await fitsPhone(page)
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'French', lang: 'fr-FR', localService: true })
+    })
+    await speaker.click()
+    await expect(page.locator('#speech-note')).toBeHidden()
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
+      text: chapters[4].anchor_chunks.map((chunk) => chunk.text).join(' '),
+      lang: 'fr-FR', voice: 'French',
+    }])
+    await page.evaluate(() => window.speechTest.last.onerror({ error: 'synthesis-failed' }))
+    await expect(page.locator('#speech-note')).toContainText('The sentence could not be spoken')
+    await expect(page.locator('#announcement')).toContainText('The sentence could not be spoken')
+    await fitsPhone(page)
+    await page.locator('[data-action="start"]').click()
+    await finishSession(page, chapters[4])
+    await speaker.click()
+    await page.evaluate(() => window.speechTest.last.onerror({ error: 'synthesis-failed' }))
+    await fitsPhone(page)
+  })
+
+  test('unsupported devices show a notice and still allow recall', async ({ page }) => {
+    await page.goto('./')
+    await page.evaluate(() => Object.defineProperty(window, 'speechSynthesis', { value: undefined }))
+    await page.locator('[data-id="time_frames"]').click()
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    await expect(page.locator('#speech-note')).toContainText('Text-to-speech is unavailable on this device')
+    await page.locator('[data-action="start"]').click()
+    await finishSession(page, chapters[0])
+  })
+})
+
 for (const chapter of chapters) {
     test(`completes ${chapter.id} with one exact recall at 320×640`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 })
@@ -271,7 +389,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v11')
+  expect(keys).toContain('bc-french-anchor-v12')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
