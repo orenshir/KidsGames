@@ -19,9 +19,11 @@ URL cannot install the service worker.
 
 ## Learning loop
 
-Select one of eight chapters, study its short rule, contrast, cultural note,
-and four coloured anchor slots. Tap a slot to see its role. **Start** hides the
-anchor.
+Select one of eight chapters from the grid. Each introduction explains what
+you will learn, highlights the pattern to notice, and gives a French example
+beside four coloured anchor slots. Tap a slot to see its role; **Rule** opens
+the detailed rules and cultural connection. **Start** hides the anchor.
+Both game modes are solo practice.
 
 - **Anchor:** rebuild → four mutations → three detective messages → boss
   recall, for exactly nine steps. Tap pulsing mutation bars to cycle three
@@ -30,11 +32,8 @@ anchor.
 - **Busted!:** three shuffled passes of a three-message set, each containing
   two valid messages and one sabotage. Judge the outlined message with
   **VALID** or **BUSTED**; a sabotage also requires identifying its broken chunk.
-- **Pass-and-play:** toggle **2 players** with either mode. Players complete
-  identical seeded puzzles on the same device, separated by a handoff screen.
-  First-try accuracy decides the winner; fewer peeks breaks a tie.
 - **Daily:** the local `YYYY-MM-DD` selects a deterministic chapter and puzzle
-  order. Neither player gets a different shuffle.
+  order. Replaying on the same day uses the same shuffle.
 
 The header has only Home, Rule, Anchor, and Sound. Anchor reveals the original
 sentence for two seconds, costing one bonus star. Sound synthesizes taps,
@@ -54,7 +53,8 @@ An unfinished session is not saved.
 ## Curriculum
 
 `puzzles.json` contains eight original chapters and all requested anchor
-sentences. Each has curriculum alignment, a 12–18-word micro-rule, keyed rule
+sentences. Each has a plain-language learning goal, curriculum alignment,
+a 12–18-word micro-rule, keyed rule
 clauses, four colour-role chunks, four mutation rounds, and three detective
 cards. `phonics_liaison` uses the *Elles sont allées* anchor; the remaining IDs
 cover time frames, avoir/être states, negation, questions, preferences/reasons,
@@ -103,12 +103,12 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 2. Enable Airplane mode and turn Wi-Fi off.
 3. Reopen the installed app; all eight chapters should be present.
 4. Complete a chapter, open Rule, peek at the anchor, and toggle Sound.
-5. Play Busted!, try two-player turns, and reload after completing a session.
+5. Play Busted! and Daily, and reload after completing a session.
 6. Verify completion, stars, and review patterns survive the reload.
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v2`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v3`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an
@@ -144,7 +144,7 @@ npm run screenshots
 
 Tests launch the static server automatically. They cover all eight nine-step
 chapters at 320 × 640, desktop and Jelly Star layouts, detective repairs,
-two-second peeks, equal-seed turns, persistence/reset, Leitner advancement,
+two-second peeks, repeatable daily seeds, persistence/reset, Leitner advancement,
 manifest icons, old-cache cleanup, and full offline play.
 
 [Agent instructions](./AGENTS.md) provide the repository-wide starting point and

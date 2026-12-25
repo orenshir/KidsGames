@@ -55,8 +55,8 @@ local capture date. Ordinary `npm test` does not rewrite screenshots.
 | Results | [View](screenshots/480x854/results.png) | [View](screenshots/320x640/results.png) |
 | Progress / review | [View](screenshots/480x854/progress-drawer.png) | [View](screenshots/320x640/progress-drawer.png) |
 | Daily chapter | [View](screenshots/480x854/daily-entry.png) | [View](screenshots/320x640/daily-entry.png) |
-| Pass the phone | [View](screenshots/480x854/pass-the-phone.png) | [View](screenshots/320x640/pass-the-phone.png) |
-| Two-player results | [View](screenshots/480x854/two-player-results.png) | [View](screenshots/320x640/two-player-results.png) |
+| Daily results | [View](screenshots/480x854/daily-results.png) | [View](screenshots/320x640/daily-results.png) |
+| Detective introduction | [View](screenshots/480x854/detective-entry.png) | [View](screenshots/320x640/detective-entry.png) |
 | Detective-only mode | [View](screenshots/480x854/detective-mode.png) | [View](screenshots/320x640/detective-mode.png) |
 
 ### Jelly Star gameplay

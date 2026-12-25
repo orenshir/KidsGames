@@ -7,6 +7,8 @@ test('loads all eight chapters and real PNG manifest icons at a subpath', async 
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Petit Ancrage' })).toBeVisible()
   await expect(page.locator('.chapter')).toHaveCount(8)
+  await expect(page.locator('.mode-picker button')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: '2 players', exact: true })).toHaveCount(0)
   const manifest = await (await request.get('./manifest.json')).json()
   expect(manifest).toMatchObject({ start_url: './index.html', scope: './', display: 'standalone', orientation: 'portrait' })
   for (const icon of manifest.icons) {
@@ -53,6 +55,9 @@ for (const chapter of chapters) {
     await page.goto('./')
     await fitsPhone(page)
     await page.locator(`[data-action="chapter"][data-id="${chapter.id}"]`).click()
+    await expect(page.locator('.entry-goal')).toHaveText(`You’ll learn: ${chapter.learning_goal}`)
+    await expect(page.getByRole('heading', { name: 'Pattern to notice' })).toBeVisible()
+    await expect(page.locator('.contrast')).toContainText(chapter.contrast_example)
     await fitsPhone(page)
     await page.locator('[data-action="start"]').click()
     await finishSession(page, chapter)
@@ -93,19 +98,24 @@ test('mistakes isolate a rule clause and peeks last two seconds and cost stars',
 })
 
 test('detective mode has nine decisions and requires the broken chunk', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('./')
   await page.locator('[data-action="mode-detective"]').click()
   await page.locator('[data-id="questions"]').click()
+  await expect(page.locator('.entry-goal')).toContainText(chapters[4].learning_goal)
+  await fitsPhone(page)
   await page.locator('[data-action="start"]').click()
   let triedWrong = false
   for (let index = 0; index < 9; index++) {
     await solveStep(page, chapters[4], async () => {
+      await fitsPhone(page)
       if (!triedWrong) {
         triedWrong = true
         await page.locator('[data-action="broken"][data-index="0"]').click()
         await expect(page.locator('[data-action="next"]')).toHaveCount(0)
       }
     })
+    await fitsPhone(page)
     await page.locator('[data-action="next"]').click()
   }
   await expect(page.locator('.stats strong').first()).toHaveText('89%')
@@ -125,28 +135,28 @@ test('storage denial still allows play and synthesized sound toggling', async ({
   await solveStep(page, chapters[0])
 })
 
-test('daily seed and pass-and-play provide identical puzzles without leaking scores', async ({ page }) => {
+test('daily seed repeats solo puzzles and saves one result per completed session', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
   await page.goto('./')
-  await page.locator('[data-action="players"]').click()
   await page.locator('[data-action="daily"]').click()
   const title = await page.locator('h1').textContent()
   const chapter = chapters.find((item) => item.title === title)
   await page.locator('[data-action="start"]').click()
   const firstBank = await page.locator('.tile-bank button').allTextContents()
   await finishSession(page, chapter)
-  await expect(page.getByRole('heading', { name: 'Player 2, your turn' })).toBeVisible()
-  await expect(page.getByText('100%')).toHaveCount(0)
-  await page.locator('[data-action="second-turn"]').click()
-  expect(await page.locator('.tile-bank button').allTextContents()).toEqual(firstBank)
-  await finishSession(page, chapter)
-  await expect(page.getByRole('heading', { name: /it is a tie/ })).toBeVisible()
+  await expect(page.locator('.results')).toBeVisible()
+  await expect(page.locator('.stats strong').first()).toHaveText('100%')
+  await expect(page.locator('[data-action="second-turn"]')).toHaveCount(0)
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
   expect(saved.daily['2026-12-25']).toHaveLength(1)
-  expect(saved.daily['2026-12-25'][0].results).toHaveLength(2)
+  expect(saved.daily['2026-12-25'][0].results).toHaveLength(1)
+  expect(saved.daily['2026-12-25'][0].results[0]).not.toHaveProperty('player')
+  expect(saved.stars).toBe(3)
   await page.reload()
   await page.locator('[data-action="daily"]').click()
   await expect(page.locator('h1')).toHaveText(title)
+  await page.locator('[data-action="start"]').click()
+  expect(await page.locator('.tile-bank button').allTextContents()).toEqual(firstBank)
 })
 
 test('Leitner review advances through three boxes and a mistake returns to box one', async ({ page }) => {
@@ -184,7 +194,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v2')
+  expect(keys).toContain('bc-french-anchor-v3')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)

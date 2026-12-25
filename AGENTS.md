@@ -57,7 +57,7 @@ see [docs/README.md](docs/README.md).
   Delete only old caches with this application's prefix.
 - Preserve French accents, punctuation, elision, agreement, valid repairs, and
   the chapter data constraints in the detailed repository guidance.
-- Preserve nine-step sessions, identical seeded two-player puzzles, per-step
+- Preserve nine-step solo sessions, repeatable daily seeds, per-step
   first-try scoring, two-second peeks, and time-independent scores.
 - Keep progress local, allow play when storage is unavailable, and never persist
   unfinished sessions. Preserve the two-tap reset and Leitner queue semantics.
