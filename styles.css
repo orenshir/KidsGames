@@ -69,6 +69,8 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .screen { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .eyebrow { color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
 .masthead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.listen { flex: 0 0 48px; width: 48px; padding: 8px; display: grid; place-items: center; }
+.listen svg { fill: currentColor; }
 .subtitle { color: var(--muted); font-size: 14px; }
 .chapter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; min-height: 0; }
 .chapter {
