@@ -22,7 +22,8 @@ writes PNGs into `docs/screenshots/480x854` and `docs/screenshots/320x640`.
 Animations are disabled only during captures. Daily entry images reflect the
 local capture date. Ordinary `npm test` does not rewrite screenshots.
 The captures show sentence-focused practice without scores, stars, or review
-schedules. See the
+schedules. Existing captures may predate the simplified beginner sentences;
+regenerate them to show the current content. See the
 [game types and key sentences](../README.md#learning-loop) for the learning guide.
 
 ## All chapter pages
@@ -36,7 +37,7 @@ schedules. See the
 | Questions | [Entry](screenshots/480x854/chapter-questions.png) / [Play](screenshots/480x854/play-questions.png) | [Entry](screenshots/320x640/chapter-questions.png) / [Play](screenshots/320x640/play-questions.png) |
 | Preferences & reasons | [Entry](screenshots/480x854/chapter-preferences_reasons.png) / [Play](screenshots/480x854/play-preferences_reasons.png) | [Entry](screenshots/320x640/chapter-preferences_reasons.png) / [Play](screenshots/320x640/play-preferences_reasons.png) |
 | Comparisons | [Entry](screenshots/480x854/chapter-comparisons.png) / [Play](screenshots/480x854/play-comparisons.png) | [Entry](screenshots/320x640/chapter-comparisons.png) / [Play](screenshots/320x640/play-comparisons.png) |
-| Pronoun order | [Entry](screenshots/480x854/chapter-pronoun_order.png) / [Play](screenshots/480x854/play-pronoun_order.png) | [Entry](screenshots/320x640/chapter-pronoun_order.png) / [Play](screenshots/320x640/play-pronoun_order.png) |
+| Single object pronoun | [Entry](screenshots/480x854/chapter-pronoun_order.png) / [Play](screenshots/480x854/play-pronoun_order.png) | [Entry](screenshots/320x640/chapter-pronoun_order.png) / [Play](screenshots/320x640/play-pronoun_order.png) |
 
 ## Game views
 

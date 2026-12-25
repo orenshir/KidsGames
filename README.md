@@ -63,30 +63,83 @@ An unfinished session is not saved.
 
 ### Key sentences to memorize
 
-These are the exact original anchors from `puzzles.json`. Study their four
-coloured chunks before playing; rebuilding and sentence recall use the same
-sentence, while mutations practise variations.
+These are the bundled example anchors from `puzzles.json`, not fixed game
+requirements. Study their four coloured chunks before playing; rebuilding and
+sentence recall use the same sentence, while mutations practise variations.
 
 | Chapter | French anchor | Meaning |
 | --- | --- | --- |
-| Yesterday / tomorrow | Hier, j'ai étudié; demain, je vais jouer. | Yesterday I studied; tomorrow I’m going to play. |
-| Link sounds | Elles sont allées chez lui hier soir. | They went to his place last night. |
-| Feelings & states | J'ai froid et peur, mais elle est prête. | I’m cold and afraid, but she is ready. |
-| Not a sandwich? | Je n'ai pas voulu lui mentir. | I didn’t want to lie to him or her. |
-| Ask why | Pourquoi est-ce qu'il part si tôt ? | Why is he leaving so early? |
+| Yesterday / tomorrow | Hier, j'ai joué au parc. | Yesterday I played at the park. |
+| Link sounds | Les amis ont un vélo. | The friends have a bicycle. |
+| Feelings & states | J'ai froid au parc. | I’m cold at the park. |
+| Say no | Je ne joue pas au parc. | I don’t play at the park. |
+| Ask a question | Pourquoi est-ce qu'il joue au parc ? | Why does he play at the park? |
 | Likes & reasons | Je préfère le vélo parce que c'est rapide. | I prefer cycling because it’s fast. |
-| Compare trails | Ce sentier en Colombie-Britannique est plus long que l'autre. | This trail in British Columbia is longer than the other one. |
-| Little word order | Les amis me l'ont déjà donné au parc. | The friends have already given it to me at the park. |
+| Compare people | Paul est plus grand que Marc. | Paul is taller than Marc. |
+| One little word | Je lui parle après l'école. | I speak to him or her after school. |
+
+The examples are designed for beginner learners around age 12, with **grammar
+as the main task, not vocabulary memorization**. Anchors contain 4–8
+space-separated words; contractions such as `j'ai` count as one, and standalone
+punctuation does not count. Correct variations and repaired detective messages
+also stay within eight words. This is an authoring budget, not an official
+age-based standard; shorter sentences are welcome.
+
+Use one main grammar pattern per sentence and repeat familiar words such as
+`jouer`, `parc`, and `vélo` across chapters. Introduce only a small amount of
+additional vocabulary in variations, such as `faim`, `prêt`, or `amusant`.
+Past and future use separate sentences, negation uses the present tense, and
+pronoun practice uses just one object pronoun. Cultural names and background
+remain in the Rule drawer rather than the memorized sentences.
 
 ## Curriculum
 
-`puzzles.json` contains eight original chapters and all requested anchor
+`puzzles.json` contains eight beginner-friendly chapters and their anchor
 sentences. Each has a plain-language learning goal, curriculum alignment,
 a 12–18-word micro-rule, keyed rule
 clauses, four colour-role chunks, four mutation rounds, and three detective
-cards. `phonics_liaison` uses the *Elles sont allées* anchor; the remaining IDs
+cards. `phonics_liaison` uses the *Les amis ont un vélo* anchor; the remaining IDs
 cover time frames, avoir/être states, negation, questions, preferences/reasons,
-comparisons, and pronoun order.
+comparisons, and single-object-pronoun placement.
+
+### Replace a sentence without changing the game
+
+Each object in `puzzles.json` is a self-contained chapter. Both game modes,
+Daily, reminders, feedback, and final recall read that object; the engine has
+no chapter-ID or French-sentence lookup. The home and progress totals follow
+the content file, so you can add, remove, or reorder chapters.
+
+To replace an example, edit its chapter in one place:
+
+1. Update `title`, `learning_goal`, `micro_rule`, `contrast_example`,
+   `bc_strand`, and `culture_note` to describe the new example accurately.
+2. Write four `anchor_chunks`, each with `text`, `role`, and `rule_tag`.
+   For example: `{"text": "Hier,", "role": "past time", "rule_tag": "past"}`.
+   Define each tag's explanation in that chapter's `rule_clauses`; tags are
+   arbitrary local keys, used for feedback and the highlighted rule drawer.
+3. Rewrite the four `mutator_rounds` for the new sentence. Each has a `prompt`,
+   `rule_tag`, four `answers`, four `options` lists with three distinct choices
+   including the answer, and non-empty `affected` indexes (0–3). Other positions
+   start correct and locked.
+4. Rewrite the three `busted_cards`: exactly two valid messages and one sabotage.
+   Each has one to four `chunks`, a boolean `valid`, and a `rule_tag`. The
+   sabotage also needs a `broken_index` and a different `correction` that repairs
+   that chunk into grammatical French.
+5. Keep `id` to preserve an existing chapter completion, or give a substantially
+   different chapter a new unique ID so it starts uncompleted. Retired IDs do
+   not count toward current progress. Update the example table above when
+   changing the bundled curriculum, and increment the cache version in `sw.js`.
+
+Keep correct practice sentences within eight words, reuse familiar vocabulary,
+and focus each sentence on one main grammar pattern. Do not pad short sentences
+to fill the four chunks. Keep the four-chunk, four-mutation, three-card
+structure: it preserves the nine-step loop and small-phone layout. Sentence
+text is never used to generate grammar or distractors automatically; author
+coherent variations and repairs
+alongside the anchor. Content validation reports a specific file location for
+invalid structure or missing rule references before allowing play. Run
+`npm run check` after editing and check the new text at 320 × 640; structural
+validation cannot assess French grammar or guarantee that longer text fits.
 
 The alignment draws on the official B.C. Core French curriculum:
 
@@ -96,8 +149,9 @@ The alignment draws on the official B.C. Core French curriculum:
 | 7 | Variety of questions; preferences; simple comparisons; letter patterns; Francophone culture | [Core French 7](https://curriculum.gov.bc.ca/curriculum/languages/7/core-french) |
 | 8 | Past/present/future time frames; comparisons; reasons for states and preferences; letter patterns | [Core French 8](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french) |
 
-Pronoun ordering and preceding-object agreement are supported extension
-practice, not a claim that the province prescribes this exact grammar sequence.
+Single-object-pronoun placement is supported extension practice, not a claim
+that the province prescribes this exact grammar sequence. Double-object-pronoun
+ordering and preceding-object agreement are not part of this beginner set.
 Culture notes refer to les Franco-Colombiens, le Québec, the Festival du Bois,
 and Victoria's Francophone community.
 
@@ -136,7 +190,7 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v5`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v7`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an

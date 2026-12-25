@@ -29,6 +29,7 @@ test('curriculum has four mutations and exactly one sabotage per chapter', () =>
     expect(chapter.micro_rule.split(/\s+/).length).toBeGreaterThanOrEqual(12)
     expect(chapter.micro_rule.split(/\s+/).length).toBeLessThanOrEqual(18)
     expect(chapter.anchor_chunks).toHaveLength(4)
+    for (const chunk of chapter.anchor_chunks) expect(chapter.rule_clauses[chunk.rule_tag]).toBeTruthy()
     expect(chapter.mutator_rounds).toHaveLength(4)
     expect(chapter.busted_cards).toHaveLength(3)
     expect(chapter.busted_cards.filter((card) => card.valid)).toHaveLength(2)
@@ -45,6 +46,22 @@ test('curriculum has four mutations and exactly one sabotage per chapter', () =>
         expect(card.chunks[card.broken_index]).toBeTruthy()
         expect(card.correction).toBeTruthy()
       }
+    }
+  }
+})
+
+test('anchors, variations, and repaired messages keep a short sentence budget', () => {
+  for (const chapter of chapters) {
+    const sentences = [
+      chapter.anchor_chunks.map((chunk) => chunk.text),
+      ...chapter.mutator_rounds.map((mutation) => mutation.answers),
+      ...chapter.busted_cards.map((card) => card.chunks.map((chunk, index) =>
+        !card.valid && index === card.broken_index ? card.correction : chunk)),
+    ]
+    for (const chunks of sentences) {
+      const sentence = chunks.join(' ')
+      const words = sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word))
+      expect(words.length, `${chapter.id}: ${sentence}`).toBeLessThanOrEqual(8)
     }
   }
 })
@@ -208,7 +225,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v5')
+  expect(keys).toContain('bc-french-anchor-v7')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
@@ -218,6 +235,96 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.locator('[data-action="start"]').click()
   await finishSession(page, chapters[7])
   await expect(page.locator('.result-sentence')).toHaveText(chapters[7].anchor_chunks.map((chunk) => chunk.text).join(' '))
+})
+
+test.describe('replaceable sentence content', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  const replacement = () => ({
+    ...JSON.parse(JSON.stringify(chapters[0])
+      .replaceAll('jou', 'dans').replaceAll('"past"', '"completed_action"')),
+    id: 'new_sentence',
+    title: 'Dance at the park',
+    learning_goal: 'Talk about dancing at the park.',
+  })
+
+  for (const mode of ['anchor', 'detective']) {
+    test(`plays replacement content in ${mode} without chapter-specific code`, async ({ page }) => {
+      const chapter = replacement()
+      await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+      await page.addInitScript(() => {
+        localStorage.setItem('bc-french-anchor-progress-v1', JSON.stringify({
+          completed: ['time_frames', 'time_frames'], sound: false,
+        }))
+      })
+      await page.setViewportSize({ width: 320, height: 640 })
+      await page.goto('./')
+      await expect(page.locator('.chapter')).toHaveCount(1)
+      await expect(page.locator('.home-screen')).toContainText('0/1 chapters completed')
+      await page.locator(`[data-action="mode-${mode}"]`).click()
+      await page.locator('[data-action="daily"]').click()
+      await expect(page.locator('h1')).toHaveText(chapter.title)
+      await expect(page.locator('.entry-goal')).toContainText(chapter.learning_goal)
+      await page.locator('[data-action="role"][data-index="0"]').click()
+      await expect(page.locator('#role-info')).toHaveText(chapter.anchor_chunks[0].role)
+      await fitsPhone(page)
+      await page.locator('[data-action="start"]').click()
+      await page.locator('#anchor').click()
+      const sentence = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
+      await expect(page.locator('#peek')).toHaveText(sentence)
+      await expect(page.locator('#peek')).toBeHidden({ timeout: 3500 })
+      if (mode === 'anchor') {
+        await page.locator('[data-action="check"]').click()
+        await expect(page.locator('.feedback')).toContainText(chapter.rule_clauses.completed_action)
+        await page.locator('#rule').click()
+        await expect(page.locator('.rule-clause.highlight')).toHaveText(chapter.rule_clauses.completed_action)
+        await page.locator('#close-drawer').click()
+      }
+      await finishSession(page, chapter)
+      await expect(page.locator('.result-sentence')).toHaveText(sentence)
+      await page.locator('[data-action="home"]').click()
+      await expect(page.locator('.home-screen')).toContainText('1/1 chapters completed')
+      await page.locator('[data-action="progress"]').click()
+      await expect(page.locator('#drawer-content')).toContainText('1/1 chapters completed')
+      await expect(page.locator('.review-list button')).toHaveCount(1)
+      await page.locator('.review-list [data-id="new_sentence"]').click()
+      await expect(page.locator('h1')).toHaveText(chapter.title)
+    })
+  }
+
+  const invalidContent = [
+    { name: 'empty curriculum', content: () => [], message: 'provide at least one chapter' },
+    { name: 'duplicate IDs', content: () => [replacement(), replacement()], message: 'chapter IDs must be unique' },
+    { name: 'missing chunk rule', content: () => {
+      const chapter = replacement()
+      delete chapter.anchor_chunks[0].rule_tag
+      return [chapter]
+    }, message: 'anchor_chunks[0].rule_tag: rule_tag must name a rule_clauses entry' },
+    { name: 'unreachable mutation answer', content: () => {
+      const chapter = replacement()
+      chapter.mutator_rounds[0].options[0][0] = 'Invalid'
+      return [chapter]
+    }, message: 'options[0]: provide three distinct options including the answer' },
+    { name: 'out-of-range mutation index', content: () => {
+      const chapter = replacement()
+      chapter.mutator_rounds[0].affected = [4]
+      return [chapter]
+    }, message: 'affected: provide distinct chunk indexes from 0 to 3' },
+    { name: 'missing sabotage', content: () => {
+      const chapter = replacement()
+      chapter.busted_cards[2].valid = true
+      return [chapter]
+    }, message: 'provide two valid cards and one sabotage' },
+  ]
+  for (const { name, content, message } of invalidContent) {
+    test(`reports ${name} as a content error`, async ({ page }) => {
+      await page.route('**/puzzles.json', (route) => route.fulfill({ json: content() }))
+      await page.goto('./')
+      await expect(page.getByRole('heading', { name: 'Practice content needs fixing' })).toBeVisible()
+      await expect(page.locator('#view')).toContainText(message)
+      await expect(page.locator('[data-action="start"]')).toHaveCount(0)
+    })
+  }
 })
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 360, height: 640 }, { width: 480, height: 854 }, { width: 1280, height: 1000 }]) {
