@@ -1,0 +1,33 @@
+.welcome {
+  width: min(100%, 42rem);
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+  text-align: center;
+}
+
+.app-icon {
+  border-radius: 1.5rem;
+}
+
+.eyebrow {
+  margin-top: 1.5rem;
+  font-weight: 700;
+  color: #4338ca;
+}
+
+h1 {
+  margin: 0.5rem 0;
+  font-size: clamp(2.5rem, 10vw, 4rem);
+}
+
+.welcome-card {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: white;
+  box-shadow: 0 0.5rem 2rem #4338ca14;
+}
+
+.welcome-card p {
+  line-height: 1.7;
+}
