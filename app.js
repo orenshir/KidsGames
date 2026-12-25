@@ -35,6 +35,75 @@ const today = () => {
   const date = new Date()
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
+function validateChapters(items) {
+  const require = (valid, path, message) => {
+    if (!valid) throw new Error(`${path}: ${message}`)
+  }
+  const text = (value) => typeof value === 'string' && value.trim().length > 0
+  const ids = new Set()
+  require(Array.isArray(items) && items.length > 0, 'puzzles.json', 'provide at least one chapter')
+  for (const [index, item] of items.entries()) {
+    const path = `puzzles.json[${index}]`
+    require(item && typeof item === 'object', path, 'provide a chapter object')
+    for (const key of ['id', 'title', 'learning_goal', 'bc_strand', 'culture_note', 'micro_rule', 'contrast_example']) {
+      require(text(item[key]), `${path}.${key}`, 'provide non-empty text')
+    }
+    require(!ids.has(item.id), `${path}.id`, 'chapter IDs must be unique')
+    ids.add(item.id)
+    require(item.rule_clauses && typeof item.rule_clauses === 'object' && !Array.isArray(item.rule_clauses),
+      `${path}.rule_clauses`, 'provide keyed rule explanations')
+    for (const [tag, clause] of Object.entries(item.rule_clauses)) {
+      require(text(tag) && text(clause), `${path}.rule_clauses`, 'provide non-empty tags and explanations')
+    }
+    const rule = (value, location) => require(text(value) && Object.hasOwn(item.rule_clauses, value),
+      location, 'rule_tag must name a rule_clauses entry')
+    require(Array.isArray(item.anchor_chunks) && item.anchor_chunks.length === 4,
+      `${path}.anchor_chunks`, 'provide four chunks')
+    item.anchor_chunks.forEach((chunk, slot) => {
+      const location = `${path}.anchor_chunks[${slot}]`
+      require(chunk && text(chunk.text) && text(chunk.role), location, 'provide text and role')
+      rule(chunk.rule_tag, `${location}.rule_tag`)
+    })
+    require(Array.isArray(item.mutator_rounds) && item.mutator_rounds.length === 4,
+      `${path}.mutator_rounds`, 'provide four mutations')
+    item.mutator_rounds.forEach((mutation, slot) => {
+      const location = `${path}.mutator_rounds[${slot}]`
+      require(mutation && text(mutation.prompt), location, 'provide a prompt')
+      rule(mutation.rule_tag, `${location}.rule_tag`)
+      require(Array.isArray(mutation.answers) && mutation.answers.length === 4 && mutation.answers.every(text),
+        `${location}.answers`, 'provide four answers')
+      require(Array.isArray(mutation.options) && mutation.options.length === 4,
+        `${location}.options`, 'provide four option lists')
+      mutation.options.forEach((options, position) => {
+        require(Array.isArray(options) && options.length === 3 && options.every(text) &&
+          new Set(options).size === 3 && options.includes(mutation.answers[position]),
+        `${location}.options[${position}]`, 'provide three distinct options including the answer')
+      })
+      require(Array.isArray(mutation.affected) && mutation.affected.length > 0 &&
+        new Set(mutation.affected).size === mutation.affected.length &&
+        mutation.affected.every((position) => Number.isInteger(position) && position >= 0 && position < 4),
+      `${location}.affected`, 'provide distinct chunk indexes from 0 to 3')
+    })
+    require(Array.isArray(item.busted_cards) && item.busted_cards.length === 3,
+      `${path}.busted_cards`, 'provide three detective cards')
+    item.busted_cards.forEach((card, slot) => {
+      const location = `${path}.busted_cards[${slot}]`
+      require(card && typeof card.valid === 'boolean', location, 'provide a valid boolean')
+      require(Array.isArray(card.chunks) && card.chunks.length > 0 && card.chunks.length <= 4 && card.chunks.every(text),
+        `${location}.chunks`, 'provide one to four message chunks')
+      rule(card.rule_tag, `${location}.rule_tag`)
+      if (!card.valid) {
+        require(Number.isInteger(card.broken_index) && card.broken_index >= 0 &&
+          card.broken_index < card.chunks.length && text(card.correction) &&
+          card.correction !== card.chunks[card.broken_index],
+        location, 'provide a broken_index and a different correction')
+      }
+    })
+    require(item.busted_cards.filter((card) => card.valid).length === 2,
+      `${path}.busted_cards`, 'provide two valid cards and one sabotage')
+  }
+}
+const completionCount = () => chapters.filter((item) => progress.completed.includes(item.id)).length
 function hash(text) {
   let seed = 2166136261
   for (const char of text) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619)
@@ -121,10 +190,10 @@ function renderHome() {
       ${action('mode-anchor', 'Anchor', mode === 'anchor' ? 'selected' : '', `aria-pressed="${mode === 'anchor'}"`)}
       ${action('mode-detective', 'Busted!', mode === 'detective' ? 'selected' : '', `aria-pressed="${mode === 'detective'}"`)}
     </div>
-    <div class="status-line"><span>${progress.completed.length}/8 chapters completed</span>${action('progress', 'Progress', '', 'style="min-height:48px;padding:4px 8px;font-size:12px"')}</div>
+    <div class="status-line"><span>${completionCount()}/${chapters.length} chapters completed</span>${action('progress', 'Progress', '', 'style="min-height:48px;padding:4px 8px;font-size:12px"')}</div>
     <div class="chapter-grid">${chapters.map((item, index) => action('chapter',
       `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : '9 steps · tap to explore'}</small>`,
-      'chapter', `data-id="${item.id}"`)).join('')}</div>
+      'chapter', `data-id="${escape(item.id)}"`)).join('')}</div>
     <div class="status-line"><span>${escape(connectionText())}</span><span>Daily seed: ${today()}</span></div>
   </section>`, action('daily', 'Daily · Start', 'primary'))
 }
@@ -187,19 +256,6 @@ function setupRound() {
   focusAfterRender = true
   renderPlay()
 }
-function ruleTagForSlot(index) {
-  const tags = {
-    time_frames: ['past', 'past', 'future', 'future'],
-    phonics_liaison: ['subject', 'agreement', 'liaison', 'agreement'],
-    avoir_vs_etre_states: ['avoir', 'avoir', 'subject', 'etre'],
-    negation_sandwich: ['negative', 'past', 'pronoun', 'pronoun'],
-    questions: ['question', 'elision', 'subject', 'question'],
-    preferences_reasons: ['preference', 'preference', 'reason', 'reason'],
-    comparisons: ['subject', 'place', 'comparison', 'comparison'],
-    pronoun_order: ['order', 'helper', 'adverb', 'helper'],
-  }
-  return tags[chapter.id][index]
-}
 function miss(tag, text = '') {
   lastRuleTag = tag
   round.feedback = `${text ? `${text} ` : ''}${chapter.rule_clauses[tag]}`
@@ -247,13 +303,13 @@ function renderPlay() {
         ${round.complete && !step.card.valid ? `<p class="subtitle" lang="fr">Repair: ${escape(step.card.correction)}</p>` : ''}
       </div>`
   }
-  const footer = round.complete ? action('next', session.step === 8 ? 'Finish' : 'Next', 'primary')
+  const footer = round.complete ? action('next', session.step === session.steps.length - 1 ? 'Finish' : 'Next', 'primary')
     : step.type === 'detective' ? round.locating ? action('locate-hint', 'Tap the broken chunk above', '', 'disabled')
       : action('valid', 'VALID', 'primary') + action('busted', 'BUSTED', 'danger')
       : action('check', 'Check', 'primary')
   paint(`<section class="screen gameplay" data-step="${session.step}" data-type="${step.type}">
-    <div class="round-top"><h2>${title}</h2><small>${session.step + 1}/9</small></div>
-    <div class="progress" aria-label="Step ${session.step + 1} of 9">${session.steps.map((_, index) => `<span class="${index < session.step ? 'done' : index === session.step ? 'current' : ''}"></span>`).join('')}</div>
+    <div class="round-top"><h2>${title}</h2><small>${session.step + 1}/${session.steps.length}</small></div>
+    <div class="progress" aria-label="Step ${session.step + 1} of ${session.steps.length}">${session.steps.map((_, index) => `<span class="${index < session.step ? 'done' : index === session.step ? 'current' : ''}"></span>`).join('')}</div>
     ${body}
     <p class="feedback ${round.complete ? 'success' : ''}" role="status">${escape(round.feedback || 'Take your time. Use Anchor to see the sentence again.')}</p>
   </section>`, footer)
@@ -263,7 +319,7 @@ function check() {
   if (step.type === 'lock' || step.type === 'boss') {
     const wrongIndex = chapter.anchor_chunks.findIndex((_, index) => round.chosen[index] !== index)
     if (wrongIndex < 0) complete()
-    else miss(ruleTagForSlot(wrongIndex), round.chosen.length < chapter.anchor_chunks.length ? 'Place all four chunks.' : 'Check this part of the sentence.')
+    else miss(chapter.anchor_chunks[wrongIndex].rule_tag, round.chosen.length < chapter.anchor_chunks.length ? 'Place all four chunks.' : 'Check this part of the sentence.')
   } else {
     const wrongIndex = step.mutation.answers.findIndex((answer, index) => step.mutation.options[index][round.values[index]] !== answer)
     if (wrongIndex < 0) complete()
@@ -317,10 +373,10 @@ function openRule() {
 function openProgress() {
   resetArmed = false
   openDrawer(`<h2 id="drawer-title">Your chapters</h2>
-    <p>${progress.completed.length}/8 chapters completed</p>
+    <p>${completionCount()}/${chapters.length} chapters completed</p>
     <p class="subtitle">Play at your own pace. Replay any completed chapter whenever you like.</p>
     <div class="review-list">${chapters.filter((item) => progress.completed.includes(item.id)).map((item) =>
-      action('chapter', escape(item.title), '', `data-id="${item.id}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
+      action('chapter', escape(item.title), '', `data-id="${escape(item.id)}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
 function peek() {
@@ -404,17 +460,28 @@ document.addEventListener('click', (event) => {
   }
 })
 async function boot() {
+  let content
   try {
     const response = await fetch('./puzzles.json')
     if (!response.ok) throw new Error('Puzzles unavailable')
-    chapters = await response.json()
-    home()
+    content = await response.text()
   } catch {
     paint('<section class="loading"><h1>Let’s reconnect</h1><p>The first visit needs a connection to save your French chapters.</p></section>',
       action('reload', 'Try again', 'primary'))
     $('#thumb-zone').addEventListener('click', () => location.reload(), { once: true })
     return
   }
+  try {
+    content = JSON.parse(content)
+    validateChapters(content)
+  } catch (error) {
+    paint(`<section class="loading"><h1>Practice content needs fixing</h1><p>${escape(error.message)}</p></section>`,
+      action('reload', 'Try again', 'primary'))
+    $('#thumb-zone').addEventListener('click', () => location.reload(), { once: true })
+    return
+  }
+  chapters = content
+  home()
   if ('serviceWorker' in navigator) {
     try {
       await navigator.serviceWorker.register('./sw.js')
