@@ -41,6 +41,10 @@ Audio. There are no scores, stars, streaks, or countdowns. Mistakes show a
 memory-focused reminder; retry as often as you like. At the end, the original
 sentence is shown again instead of a scorecard.
 
+Android's back gesture and browser Back return to the previous screen, or close
+an open Rule or Progress drawer first. Forward restores that view. Recall state
+is kept only in memory for navigation and is discarded on reload.
+
 Completed chapters and sound preference are stored in
 `localStorage` under `bc-french-anchor-progress-v1`. This is a casual game:
 there are no review schedules, due dates, or daily-history tracking. Replay
@@ -193,7 +197,7 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v10`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v11`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an
