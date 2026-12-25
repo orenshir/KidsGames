@@ -222,6 +222,7 @@ npm test
 npm test -- tests/app.spec.js -g "completes time_frames"
 npm run check
 npm run screenshots
+npm run screenshots:all # Only for a complete gallery refresh
 ```
 
 Tests launch the static server automatically. They cover all eight nine-step
@@ -234,7 +235,14 @@ verified development commands.
 [Copilot instructions](./.github/copilot-instructions.md) document architecture,
 data conventions, tests, and screen constraints.
 [Copilot setup steps](./.github/workflows/copilot-setup-steps.yml) install Node,
-locked test dependencies, Chromium, and run a focused smoke test. This workflow
+locked test dependencies, cached headless Chromium and its system dependencies,
+and run a focused smoke test. Small agent tasks use targeted checks rather than
+the full suite; documentation-only edits need no browser tests, and screenshot
+regeneration is not part of routine validation. This workflow
 must be merged into the default branch (`main`) for GitHub Actions cloud-agent
 sessions to use it. Enable the repository's cloud-agent access in your Copilot
 settings; repository permissions and entitlement are managed by GitHub.
+When captures are needed, the default screenshot command writes six
+representative images; the explicit full-gallery command writes 70.
+Auto-approval must be configured in your Copilot tool-permission settings;
+repository instructions document the allowed scope but cannot enable it.

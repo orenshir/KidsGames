@@ -1,7 +1,9 @@
 # Game screenshots
 
-Playwright captures every chapter entry and every game-view type at **480 ×
-854** (Jelly Star target) and **320 × 640** (smallest supported portrait).
+By default, Playwright captures the home screen and the first chapter's entry
+and play views at **480 × 854** (Jelly Star target) and **320 × 640** (smallest
+supported portrait): six images. The optional full run captures every chapter
+entry and every game-view type: 70 images.
 These are actual browser screenshots of the vanilla PWA, not mockups.
 Chunk and message cards expand into the available height, keeping French puzzle
 text at least 20px without large blank gaps between prompts, puzzles, and feedback.
@@ -14,11 +16,15 @@ Run from the repository root with Node 24:
 npm ci
 npx playwright install --with-deps chromium
 npm run screenshots
+# Only when the complete gallery needs refreshing:
+npm run screenshots:all
 ```
 
 The opt-in `tests/screenshots.spec.js` starts the static server automatically,
-plays the real nine-step sessions, checks that controls fit the phone, and
+checks that controls fit the phone, and
 writes PNGs into `docs/screenshots/480x854` and `docs/screenshots/320x640`.
+The full run also plays the real nine-step sessions. The default run updates
+only the six representative images and leaves the rest of the gallery unchanged.
 Animations are disabled only during captures. Daily entry images reflect the
 local capture date. Ordinary `npm test` does not rewrite screenshots.
 The captures show sentence-focused practice without scores, stars, or review

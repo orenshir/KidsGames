@@ -17,8 +17,27 @@
   `docs/README.md`. The screenshot suite is opt-in and writes real PNGs.
 - `.github/workflows/copilot-setup-steps.yml` must contain the single
   `copilot-setup-steps` job and live on default branch `main`. It restores
-  locked test dependencies and Chromium, then checks syntax and runs the
+  locked test dependencies and cached headless Chromium (including system
+  dependencies on every run), then checks syntax and runs the
   manifest/subpath smoke test. Sandbox sessions use the commands above.
+
+## Proportional task execution
+
+- Small requests need focused investigation, a direct change, and the smallest
+  relevant validation, not a repository-wide audit or delegated work.
+- Reuse available dependencies and browsers instead of reinstalling them.
+- Documentation-only changes need no browser tests. For behavior changes, run
+  syntax checks and the relevant tests together; include phone-fit tests for
+  layout changes and offline completion for caching changes. Reserve
+  `npm run check` for broad runtime changes or an explicit full-check request.
+- Do not regenerate screenshots unless requested or updating documented
+  captures. Prefer `npm run screenshots` (six representative images); reserve
+  `npm run screenshots:all` (70 images) for an explicitly requested full gallery.
+  Avoid unrelated fixes, and stop after required validation.
+- Routine repository reads/edits, local checks, test-tool installation, and
+  working-branch commits/pushes are maintainer-authorized, subject to Copilot's
+  actual permission settings. This is not authorization for merges,
+  force-pushes, destructive operations, secrets, or repository/account settings.
 
 ## Architecture
 

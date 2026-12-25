@@ -8,6 +8,7 @@
     "lint": "node --check app.js && node --check sw.js && node --check tools/serve.mjs",
     "test": "playwright test",
     "screenshots": "CAPTURE_SCREENSHOTS=1 playwright test tests/screenshots.spec.js --workers=1",
+    "screenshots:all": "CAPTURE_ALL_SCREENSHOTS=1 npm run screenshots",
     "check": "npm run lint && npm test"
   },
   "devDependencies": {
