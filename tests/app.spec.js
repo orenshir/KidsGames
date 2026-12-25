@@ -196,7 +196,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v9')
+  expect(keys).toContain('bc-french-anchor-v10')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)

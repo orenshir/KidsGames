@@ -91,6 +91,10 @@ colour-role chunks. `phonics_liaison` uses the *Les amis ont des idées, les enf
 cover time frames, avoir/être states, negation, questions, preferences/reasons,
 comparisons, and single-object-pronoun placement.
 
+Concept cards explain the actual words in each anchor with English meanings
+and concrete placement cues, rather than unexplained grammar terms. Keep
+technical definitions and additional forms in the Rule drawer.
+
 The sentences illustrate these concepts; recalling them is the only exercise.
 The Rule drawer can explain related forms, but never tests them:
 
@@ -189,7 +193,7 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v9`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v10`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an
