@@ -11,7 +11,7 @@
   --teal: #136b60;
   --line: #d8e0d6;
   --chip: clamp(14px, 3.6vw, 18px);
-  --sentence: clamp(19px, 4.6vw, 22px);
+  --sentence: clamp(20px, 5vw, 24px);
 }
 
 * { box-sizing: border-box; }
@@ -93,9 +93,9 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .card { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: #fffefa; }
 .rule-card { background: #eaf1e8; }
 .contrast { font-size: 14px; color: #536469; }
-.entry .anchor-slots { margin-top: auto; margin-bottom: auto; }
+.entry .anchor-slots { flex: 1; }
 .anchor-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.role-slot { min-height: 64px; font-size: var(--chip); }
+.role-slot { min-height: 64px; font-size: var(--sentence); }
 .role-0 { background: #e3eef8; border-color: #b0cadd; }
 .role-1 { background: #e8e6f8; border-color: #c7bde5; }
 .role-2 { background: #fff0d4; border-color: #e8cc94; }
@@ -107,20 +107,21 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .progress span { height: 4px; flex: 1; background: #e1e6dd; border-radius: 4px; }
 .progress .done { background: var(--teal); }
 .progress .current { background: #d79e52; }
-.instruction { font-size: 14px; color: var(--muted); }
-.play-space { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.instruction { font-size: 16px; color: var(--muted); }
+.play-space { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .sentence-well {
   display: flex; flex-wrap: wrap; gap: 6px; align-content: center;
-  min-height: 124px; padding: 12px; border: 2px dashed #b8cbbc; border-radius: 16px;
+  flex: 1; min-height: 124px; padding: 12px; border: 2px dashed #b8cbbc; border-radius: 16px;
   background: #eff4ec;
 }
 .sentence-well .tile { font-size: var(--sentence); flex: 1 1 calc(50% - 6px); }
 .placeholder { color: var(--muted); font-size: 14px; text-align: center; margin: auto; }
-.tile-bank { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile-bank { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile-bank .tile { font-size: var(--sentence); }
 .tile { min-width: 0; }
 .mutation { border-left: 4px solid #bf7c2f; background: #fbefd8; padding: 12px; border-radius: 10px; font-size: var(--chip); }
 .bars { display: flex; flex-direction: column; gap: 8px; }
-.bar { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-size: var(--sentence); text-align: left; gap: 8px; }
+.bar { flex: 1; display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-size: var(--sentence); text-align: left; gap: 8px; }
 .bar span { min-width: 0; overflow-wrap: anywhere; }
 .bar small { flex: 0 0 auto; font-size: 12px; }
 .affected:not(.locked) { animation: pulse 1.6s ease-in-out infinite; border-color: #bc8b38; }
@@ -128,13 +129,13 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .wrong { background: #ffe7de; border-color: #b84b32; }
 .feedback { min-height: 40px; font-size: 14px; line-height: 1.35; color: #8b3829; display: flex; align-items: center; }
 .feedback.success { color: var(--teal); }
-.messages { display: flex; flex-direction: column; gap: 8px; }
-.message { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #eeefe8; }
+.messages { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.message { flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #eeefe8; }
 .message.active { border: 2px solid var(--teal); background: #fffefa; }
 .message.reviewed { opacity: .65; }
 .message .badge { font-size: 11px; color: var(--muted); flex-shrink: 0; }
-.message p { font-size: var(--chip); }
-.broken-chunks { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.message p { font-size: var(--sentence); }
+.broken-chunks { flex: 1; display: grid; grid-template-columns: 1fr; gap: 8px; }
 .broken-chunks button { font-size: var(--sentence); text-align: left; }
 .result-mark { font-size: 52px; text-align: center; color: var(--teal); }
 .results .card { text-align: center; }

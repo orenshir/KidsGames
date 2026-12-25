@@ -51,7 +51,7 @@
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  `bc-french-anchor-v1` to a new version whenever cached resources change.
+  the `bc-french-anchor-v2` cache version whenever cached resources change.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
 - Mutation `answers` and `options` have four matching positions, with exactly

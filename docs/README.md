@@ -3,6 +3,8 @@
 Playwright captures every chapter entry and every game-view type at **480 ×
 854** (Jelly Star target) and **320 × 640** (smallest supported portrait).
 These are actual browser screenshots of the vanilla PWA, not mockups.
+Chunk and message cards expand into the available height, keeping French puzzle
+text at least 20px without large blank gaps between prompts, puzzles, and feedback.
 
 ## Regenerate
 
