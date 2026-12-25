@@ -27,7 +27,7 @@ test('curriculum has four mutations and exactly one sabotage per chapter', () =>
   expect(new Set(chapters.map((chapter) => chapter.id)).size).toBe(8)
   for (const chapter of chapters) {
     expect(chapter.micro_rule.split(/\s+/).length).toBeGreaterThanOrEqual(12)
-    expect(chapter.micro_rule.split(/\s+/).length).toBeLessThanOrEqual(18)
+    expect(chapter.micro_rule.split(/\s+/).length).toBeLessThanOrEqual(24)
     expect(chapter.anchor_chunks).toHaveLength(4)
     for (const chunk of chapter.anchor_chunks) expect(chapter.rule_clauses[chunk.rule_tag]).toBeTruthy()
     expect(chapter.mutator_rounds).toHaveLength(4)
@@ -35,6 +35,9 @@ test('curriculum has four mutations and exactly one sabotage per chapter', () =>
     expect(chapter.busted_cards.filter((card) => card.valid)).toHaveLength(2)
     for (const mutation of chapter.mutator_rounds) {
       expect(chapter.rule_clauses[mutation.rule_tag]).toBeTruthy()
+      mutation.answers.forEach((answer, index) => {
+        if (answer !== chapter.anchor_chunks[index].text) expect(mutation.affected).toContain(index)
+      })
       mutation.options.forEach((options, index) => {
         expect(new Set(options).size).toBe(3)
         expect(options).toContain(mutation.answers[index])
@@ -50,7 +53,7 @@ test('curriculum has four mutations and exactly one sabotage per chapter', () =>
   }
 })
 
-test('anchors, variations, and repaired messages keep a short sentence budget', () => {
+test('richer anchors, variations, and repaired messages keep a phone-sized sentence budget', () => {
   for (const chapter of chapters) {
     const sentences = [
       chapter.anchor_chunks.map((chunk) => chunk.text),
@@ -61,33 +64,36 @@ test('anchors, variations, and repaired messages keep a short sentence budget', 
     for (const chunks of sentences) {
       const sentence = chunks.join(' ')
       const words = sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word))
-      expect(words.length, `${chapter.id}: ${sentence}`).toBeLessThanOrEqual(8)
+      expect(words.length, `${chapter.id}: ${sentence}`).toBeLessThanOrEqual(14)
     }
   }
 })
 
 for (const chapter of chapters) {
-  test(`completes ${chapter.id} in nine steps at 320×640`, async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 })
-    await page.goto('./')
-    await fitsPhone(page)
-    await page.locator(`[data-action="chapter"][data-id="${chapter.id}"]`).click()
-    await expect(page.locator('.entry-goal')).toHaveText(`You’ll learn: ${chapter.learning_goal}`)
-    await expect(page.getByRole('heading', { name: 'Pattern to notice' })).toBeVisible()
-    await expect(page.locator('.contrast')).toContainText(chapter.contrast_example)
-    await fitsPhone(page)
-    await page.locator('[data-action="start"]').click()
-    await finishSession(page, chapter)
-    await expect(page.locator('.result-sentence')).toHaveText(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
-    await expect(page.locator('.results')).not.toContainText(/stars|streak|accuracy|score|peeks/i)
-    await fitsPhone(page)
-    await page.reload()
-    await expect(page.locator(`[data-id="${chapter.id}"] small`)).toHaveText('✓ Completed')
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
-    expect(saved).not.toHaveProperty('stars')
-    expect(saved).not.toHaveProperty('queue')
-    expect(saved).not.toHaveProperty('daily')
-  })
+  for (const mode of ['anchor', 'detective']) {
+    test(`completes ${chapter.id} in ${mode} in nine steps at 320×640`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 })
+      await page.goto('./')
+      await fitsPhone(page)
+      await page.locator(`[data-action="mode-${mode}"]`).click()
+      await page.locator(`[data-action="chapter"][data-id="${chapter.id}"]`).click()
+      await expect(page.locator('.entry-goal')).toHaveText(`You’ll learn: ${chapter.learning_goal}`)
+      await expect(page.getByRole('heading', { name: 'Pattern to notice' })).toBeVisible()
+      await expect(page.locator('.contrast')).toContainText(chapter.contrast_example)
+      await fitsPhone(page)
+      await page.locator('[data-action="start"]').click()
+      await finishSession(page, chapter)
+      await expect(page.locator('.result-sentence')).toHaveText(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
+      await expect(page.locator('.results')).not.toContainText(/stars|streak|accuracy|score|peeks/i)
+      await fitsPhone(page)
+      await page.reload()
+      await expect(page.locator(`[data-id="${chapter.id}"] small`)).toHaveText('✓ Completed')
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
+      expect(saved).not.toHaveProperty('stars')
+      expect(saved).not.toHaveProperty('queue')
+      expect(saved).not.toHaveProperty('daily')
+    })
+  }
 }
 
 test('mistakes explain the rule and repeated anchor reminders have no penalties', async ({ page }) => {
@@ -225,7 +231,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v7')
+  expect(keys).toContain('bc-french-anchor-v8')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)

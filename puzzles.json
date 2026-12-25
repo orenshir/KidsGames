@@ -2,250 +2,265 @@
   {
     "id": "time_frames",
     "title": "Yesterday / tomorrow",
-    "learning_goal": "Say you played yesterday, then practise a future plan separately.",
+    "learning_goal": "Describe present actions, past actions, and plans.",
     "bc_strand": "Grade 8: past, present, and future time frames",
     "culture_note": "Les Franco-Colombiens vivent en C.-B.",
-    "micro_rule": "For past actions, use avoir plus joué; for future plans, use aller plus jouer instead.",
+    "micro_rule": "Use the present for now, a helper plus participle for completed actions, and aller plus infinitive for plans.",
     "rule_clauses": {
-      "past": "Completed action: avoir + past participle.",
-      "future": "Near future: aller + infinitive.",
-      "subject": "Je uses ai or vais; nous uses avons or allons; ils uses ont."
+      "past": "Passé composé: conjugate avoir, then add a past participle: j'ai joué, nous avons joué.",
+      "present": "For an action now, conjugate the main verb directly: je joue, nous jouons.",
+      "future": "Near future: conjugate aller, then keep the main verb in the infinitive: je vais jouer.",
+      "etre": "Some verbs, including aller, use être in the passé composé. Paul est allé; Marie est allée.",
+      "subject": "The helper agrees with the subject: j'ai / nous avons, je vais / nous allons."
     },
-    "contrast_example": "Hier, j'ai joué. / Demain, je vais jouer.",
+    "contrast_example": "Je joue. / J'ai joué. / Je vais jouer.",
     "anchor_chunks": [
-      {"text": "Hier,", "role": "past time", "rule_tag": "past"},
-      {"text": "j'ai", "role": "past helper", "rule_tag": "past"},
-      {"text": "joué", "role": "past participle", "rule_tag": "past"},
-      {"text": "au parc.", "role": "place", "rule_tag": "past"}
+      {"text": "Hier après l'école,", "role": "completed-action time", "rule_tag": "past"},
+      {"text": "j'ai", "role": "conjugated helper", "rule_tag": "past"},
+      {"text": "joué au football", "role": "past participle + activity", "rule_tag": "past"},
+      {"text": "avec mes amis.", "role": "who joined me", "rule_tag": "past"}
     ],
     "mutator_rounds": [
-      {"prompt": "Swap je → nous; keep the past", "rule_tag": "subject", "affected": [1], "answers": ["Hier,", "nous avons", "joué", "au parc."], "options": [["Hier,", "Demain,", "hier,"], ["nous a", "nous avons", "nous ont"], ["joué", "jouer", "jouons"], ["au parc.", "à le parc.", "au parcs."]]},
-      {"prompt": "Swap je → ils; keep the past", "rule_tag": "subject", "affected": [1], "answers": ["Hier,", "ils ont", "joué", "au parc."], "options": [["Hier,", "Demain,", "hier,"], ["ils avons", "ils a", "ils ont"], ["joué", "jouer", "jouent"], ["au parc.", "à le parc.", "au parcs."]]},
-      {"prompt": "Make a plan for tomorrow", "rule_tag": "future", "affected": [0,1,2], "answers": ["Demain,", "je vais", "jouer", "au parc."], "options": [["Hier,", "Demain,", "demain,"], ["je va", "je vais", "je allons"], ["joué", "jouer", "joue"], ["au parc.", "à le parc.", "au parcs."]]},
-      {"prompt": "Say we will play tomorrow", "rule_tag": "future", "affected": [0,1,2], "answers": ["Demain,", "nous allons", "jouer", "au parc."], "options": [["Hier,", "Demain,", "demain,"], ["nous va", "nous vais", "nous allons"], ["joué", "jouer", "jouons"], ["au parc.", "à le parc.", "au parcs."]]}
+      {"prompt": "Say we played yesterday: je → nous", "rule_tag": "subject", "affected": [1], "answers": ["Hier après l'école,", "nous avons", "joué au football", "avec mes amis."], "options": [["Hier après l'école,", "Demain après l'école,", "Après l'école hier,"], ["nous a", "nous avons", "nous ont"], ["joué au football", "jouer au football", "jouons au football"], ["avec mes amis.", "avec mon amis.", "avec mes ami."]]},
+      {"prompt": "Say you are playing now: Aujourd'hui", "rule_tag": "present", "affected": [0,1,2], "answers": ["Aujourd'hui après l'école,", "je", "joue au football", "avec mes amis."], "options": [["Hier après l'école,", "Aujourd'hui après l'école,", "Demain après l'école,"], ["j'ai", "je vais", "je"], ["joué au football", "joue au football", "jouer au football"], ["avec mes amis.", "avec mon amis.", "avec mes ami."]]},
+      {"prompt": "Make a plan for tomorrow: Demain", "rule_tag": "future", "affected": [0,1,2], "answers": ["Demain après l'école,", "je vais", "jouer au football", "avec mes amis."], "options": [["Hier après l'école,", "Demain après l'école,", "Aujourd'hui après l'école,"], ["je va", "je vais", "je allons"], ["joué au football", "jouer au football", "joue au football"], ["avec mes amis.", "avec mon amis.", "avec mes ami."]]},
+      {"prompt": "Marie went to the park yesterday: use aller", "rule_tag": "etre", "affected": [1,2], "answers": ["Hier après l'école,", "Marie est", "allée au parc", "avec mes amis."], "options": [["Hier après l'école,", "Demain après l'école,", "Aujourd'hui après l'école,"], ["Marie a", "Marie est", "Marie sont"], ["allé au parc", "allée au parc", "aller au parc"], ["avec mes amis.", "avec mon amis.", "avec mes ami."]]}
     ],
     "busted_cards": [
-      {"chunks": ["Hier,", "j'ai joué", "au parc."], "valid": true, "rule_tag": "past"},
-      {"chunks": ["Demain,", "nous allons jouer", "au parc."], "valid": true, "rule_tag": "future"},
-      {"chunks": ["Demain,", "je vais joué", "au parc."], "valid": false, "broken_index": 1, "correction": "je vais jouer", "rule_tag": "future"}
+      {"chunks": ["Aujourd'hui après l'école,", "nous jouons au football", "avec nos amis."], "valid": true, "rule_tag": "present"},
+      {"chunks": ["Hier après l'école,", "Marie est allée au parc", "avec ses amis."], "valid": true, "rule_tag": "etre"},
+      {"chunks": ["Demain après l'école,", "je vais joué au football", "avec mes amis."], "valid": false, "broken_index": 1, "correction": "je vais jouer au football", "rule_tag": "future"}
     ]
   },
   {
     "id": "phonics_liaison",
     "title": "Link sounds",
-    "learning_goal": "Notice the /z/ link in les amis ont and ils ont.",
+    "learning_goal": "Notice /z/ links and silent plural endings.",
     "bc_strand": "Grades 6–8: French letter patterns and pronunciation",
     "culture_note": "Au Québec, on parle français au parc.",
-    "micro_rule": "Link les amis and ont with a z sound; ils ont has the same link.",
+    "micro_rule": "Link plural s to a following vowel with /z/; otherwise, plural s and verb endings often stay silent.",
     "rule_clauses": {
-      "liaison": "Les amis ont, ils ont, and elles ont link with /z/.",
-      "subject": "L'ami uses a; ils and elles use ont; nous uses avons."
+      "liaison": "Say /z/ between les and amis, and in ils ont, elles ont, nous avons, and vous avez.",
+      "silent": "In mes vélos, the plural s is silent before v. In parlent, the ending -ent is silent.",
+      "singular": "Il a has no /z/ link: il is singular. Ils ont has /z/ and a plural verb.",
+      "subject": "Match the written verb to the subject even when endings are silent: ils parlent, nous avons.",
+      "practice": "Say the examples aloud. This activity checks written patterns, not pronunciation; the Sound button plays game effects, not French speech."
     },
     "contrast_example": "Il a un vélo. / Ils ont un vélo.",
     "anchor_chunks": [
-      {"text": "Les amis", "role": "plural subject", "rule_tag": "liaison"},
-      {"text": "ont", "role": "verb linked to the subject", "rule_tag": "liaison"},
-      {"text": "un", "role": "article", "rule_tag": "subject"},
-      {"text": "vélo.", "role": "thing they have", "rule_tag": "subject"}
+      {"text": "Les amis", "role": "les‿amis: /z/ link", "rule_tag": "liaison"},
+      {"text": "ont", "role": "plural verb", "rule_tag": "subject"},
+      {"text": "des vélos", "role": "silent plural s before v", "rule_tag": "silent"},
+      {"text": "pour aller au parc.", "role": "purpose", "rule_tag": "practice"}
     ],
     "mutator_rounds": [
-      {"prompt": "Swap Les amis → Ils; keep the /z/ link", "rule_tag": "liaison", "affected": [0], "answers": ["Ils", "ont", "un", "vélo."], "options": [["Il", "Ils", "Ils ont"], ["ont", "a", "avons"], ["un", "une", "uns"], ["vélo.", "vélos.", "vélo ?"]]},
-      {"prompt": "Swap Les amis → Elles; keep the /z/ link", "rule_tag": "liaison", "affected": [0], "answers": ["Elles", "ont", "un", "vélo."], "options": [["Elle", "Elles ont", "Elles"], ["ont", "a", "avons"], ["un", "une", "uns"], ["vélo.", "vélos.", "vélo ?"]]},
-      {"prompt": "Talk about one friend: L'ami", "rule_tag": "subject", "affected": [0,1], "answers": ["L'ami", "a", "un", "vélo."], "options": [["Les ami", "L'ami", "L'amis"], ["ont", "a", "avons"], ["un", "une", "uns"], ["vélo.", "vélos.", "vélo ?"]]},
-      {"prompt": "Swap Les amis → Nous; link nous avons", "rule_tag": "subject", "affected": [0,1], "answers": ["Nous", "avons", "un", "vélo."], "options": [["Ils", "Nous", "Il"], ["a", "ont", "avons"], ["un", "une", "uns"], ["vélo.", "vélos.", "vélo ?"]]}
+      {"prompt": "Use Ils; say the /z/ in ils ont aloud", "rule_tag": "liaison", "affected": [0], "answers": ["Ils", "ont", "des vélos", "pour aller au parc."], "options": [["Il", "Ils", "Ils ont"], ["ont", "a", "avons"], ["des vélos", "des vélo", "de vélos"], ["pour aller au parc.", "pour allé au parc.", "pour va au parc."]]},
+      {"prompt": "One friend has one bike: Il", "rule_tag": "singular", "affected": [0,1,2], "answers": ["Il", "a", "un vélo", "pour aller au parc."], "options": [["Ils", "Il", "Il a"], ["ont", "a", "avons"], ["un vélo", "une vélo", "un vélos"], ["pour aller au parc.", "pour allé au parc.", "pour va au parc."]]},
+      {"prompt": "Use Nous; say the /z/ in nous avons aloud", "rule_tag": "liaison", "affected": [0,1], "answers": ["Nous", "avons", "des vélos", "pour aller au parc."], "options": [["Ils", "Nous", "Il"], ["a", "ont", "avons"], ["des vélos", "des vélo", "de vélos"], ["pour aller au parc.", "pour allé au parc.", "pour va au parc."]]},
+      {"prompt": "The friends speak: -ent in parlent is silent", "rule_tag": "silent", "affected": [1,2,3], "answers": ["Les amis", "parlent", "de leurs vélos", "après l'école."], "options": [["Les amis", "Les ami", "Le amis"], ["parle", "parlent", "parler"], ["de leurs vélos", "de leur vélos", "de leurs vélo"], ["après l'école.", "après le école.", "après l'écoles."]]}
     ],
     "busted_cards": [
-      {"chunks": ["Les amis", "ont", "un vélo."], "valid": true, "rule_tag": "liaison"},
-      {"chunks": ["Ils", "ont", "un vélo."], "valid": true, "rule_tag": "liaison"},
-      {"chunks": ["Les amis", "a", "un vélo."], "valid": false, "broken_index": 1, "correction": "ont", "rule_tag": "subject"}
+      {"chunks": ["Elles", "ont des vélos", "pour aller au parc."], "valid": true, "rule_tag": "liaison"},
+      {"chunks": ["Les amis", "parlent de leurs vélos", "après l'école."], "valid": true, "rule_tag": "silent"},
+      {"chunks": ["Ils", "a des vélos", "pour aller au parc."], "valid": false, "broken_index": 1, "correction": "ont des vélos", "rule_tag": "singular"}
     ]
   },
   {
     "id": "avoir_vs_etre_states",
     "title": "Feelings & states",
-    "learning_goal": "Choose avoir or être to describe how someone feels.",
+    "learning_goal": "Choose avoir or être for a state and explain its cause.",
     "bc_strand": "Grade 6: emotions and physical states; Grade 8: reasons for states",
     "culture_note": "Le Festival du Bois fête la francophonie.",
-    "micro_rule": "Use avoir with froid or faim; use être with prêt to say someone is ready.",
+    "micro_rule": "Use avoir for faim, soif, or froid; être takes adjectives that agree, and parce que explains the cause.",
     "rule_clauses": {
-      "avoir": "Use avoir froid for feeling cold and avoir faim for feeling hungry.",
-      "etre": "Use être prêt to say someone is ready.",
-      "subject": "Je uses ai; nous uses avons; vous uses avez.",
-      "place": "Au parc tells where you are."
+      "avoir": "French uses avoir faim, avoir soif, and avoir froid. These state words do not change with the subject.",
+      "etre": "Use être with an adjective: il est fatigué, elle est fatiguée, elles sont fatiguées.",
+      "subject": "Conjugate the verb: j'ai, nous avons, vous avez; je suis, nous sommes, vous êtes.",
+      "reason": "Give the cause with parce que + a complete clause: parce que je marche beaucoup."
     },
-    "contrast_example": "J'ai froid. / Je suis prêt.",
+    "contrast_example": "J'ai faim. / Je suis fatigué.",
     "anchor_chunks": [
-      {"text": "J'ai", "role": "avoir", "rule_tag": "avoir"},
-      {"text": "froid", "role": "physical state", "rule_tag": "avoir"},
-      {"text": "au", "role": "place link", "rule_tag": "place"},
-      {"text": "parc.", "role": "place", "rule_tag": "place"}
+      {"text": "J'ai", "role": "avoir for a physical state", "rule_tag": "avoir"},
+      {"text": "faim", "role": "state, not an adjective", "rule_tag": "avoir"},
+      {"text": "parce que", "role": "cause link", "rule_tag": "reason"},
+      {"text": "je marche beaucoup.", "role": "complete reason", "rule_tag": "reason"}
     ],
     "mutator_rounds": [
-      {"prompt": "Swap Je → Nous", "rule_tag": "subject", "affected": [0], "answers": ["Nous avons", "froid", "au", "parc."], "options": [["Nous sommes", "Nous avons", "Nous a"], ["froid", "froide", "froids"], ["au", "à le", "aux"], ["parc.", "parcs.", "parc ?"]]},
-      {"prompt": "Say you are ready: prêt", "rule_tag": "etre", "affected": [0,1], "answers": ["Je suis", "prêt", "au", "parc."], "options": [["J'ai", "Je suis", "Je est"], ["froid", "prêt", "prêts"], ["au", "à le", "aux"], ["parc.", "parcs.", "parc ?"]]},
-      {"prompt": "Swap Je → Vous", "rule_tag": "subject", "affected": [0], "answers": ["Vous avez", "froid", "au", "parc."], "options": [["Vous êtes", "Vous avez", "Vous a"], ["froid", "froide", "froids"], ["au", "à le", "aux"], ["parc.", "parcs.", "parc ?"]]},
-      {"prompt": "Say you are hungry: faim", "rule_tag": "avoir", "affected": [1], "answers": ["J'ai", "faim", "au", "parc."], "options": [["J'ai", "Je suis", "J'est"], ["froid", "faim", "faims"], ["au", "à le", "aux"], ["parc.", "parcs.", "parc ?"]]}
+      {"prompt": "We are hungry because we walk a lot", "rule_tag": "subject", "affected": [0,3], "answers": ["Nous avons", "faim", "parce que", "nous marchons beaucoup."], "options": [["Nous sommes", "Nous avons", "Nous a"], ["faim", "faims", "faimées"], ["parce que", "pourquoi", "que parce"], ["nous marche beaucoup.", "nous marchons beaucoup.", "nous marcher beaucoup."]]},
+      {"prompt": "You are thirsty instead of hungry: soif", "rule_tag": "avoir", "affected": [1], "answers": ["J'ai", "soif", "parce que", "je marche beaucoup."], "options": [["J'ai", "Je suis", "Je est"], ["faim", "soif", "soifs"], ["parce que", "pourquoi", "que parce"], ["je marche beaucoup.", "je marcher beaucoup.", "je marches beaucoup."]]},
+      {"prompt": "Marie is tired because she walks a lot", "rule_tag": "etre", "affected": [0,1,3], "answers": ["Marie est", "fatiguée", "parce que", "elle marche beaucoup."], "options": [["Marie a", "Marie est", "Marie sont"], ["fatigué", "fatiguée", "fatiguées"], ["parce que", "pourquoi", "que parce"], ["elle marche beaucoup.", "elle marcher beaucoup.", "elle marchent beaucoup."]]},
+      {"prompt": "The girls are tired: Marie → Elles", "rule_tag": "etre", "affected": [0,1,3], "answers": ["Elles sont", "fatiguées", "parce que", "elles marchent beaucoup."], "options": [["Elles ont", "Elles est", "Elles sont"], ["fatigué", "fatiguée", "fatiguées"], ["parce que", "pourquoi", "que parce"], ["elles marche beaucoup.", "elles marchent beaucoup.", "elles marcher beaucoup."]]}
     ],
     "busted_cards": [
-      {"chunks": ["Nous avons", "froid", "au parc."], "valid": true, "rule_tag": "avoir"},
-      {"chunks": ["Je suis", "prêt", "au parc."], "valid": true, "rule_tag": "etre"},
-      {"chunks": ["Je suis", "froid", "au parc."], "valid": false, "broken_index": 0, "correction": "J'ai", "rule_tag": "avoir"}
+      {"chunks": ["Nous avons froid", "parce que", "il neige."], "valid": true, "rule_tag": "avoir"},
+      {"chunks": ["Marie est fatiguée", "parce que", "elle marche beaucoup."], "valid": true, "rule_tag": "etre"},
+      {"chunks": ["Je suis faim", "parce que", "je marche beaucoup."], "valid": false, "broken_index": 0, "correction": "J'ai faim", "rule_tag": "avoir"}
     ]
   },
   {
     "id": "negation_sandwich",
     "title": "Say no",
-    "learning_goal": "Put ne and pas around a present-tense verb.",
+    "learning_goal": "Use ne…pas, ne…jamais, n', and de.",
     "bc_strand": "Grades 6–8: common sentence structures and negation",
     "culture_note": "En C.-B., discutons avec respect.",
-    "micro_rule": "Put ne before the conjugated verb and pas after it; keep the place phrase unchanged.",
+    "micro_rule": "Put ne…pas around the verb; use n' before vowels, de after negated avoir, and jamais for never.",
     "rule_clauses": {
-      "negative": "Put ne before joue and pas after it: je ne joue pas.",
-      "subject": "Je and il use joue; nous uses jouons; ils uses jouent.",
-      "place": "Keep au parc together after the verb."
+      "negative": "Put ne before the conjugated verb and pas after it: je ne joue pas. Remove both to make it affirmative.",
+      "elision": "Ne becomes n' before a vowel sound: je n'ai pas. Do not write je ne ai.",
+      "article": "After negated avoir, un, une, and des normally become de: j'ai un vélo → je n'ai pas de vélo.",
+      "never": "Ne…jamais means never. Jamais replaces pas: je ne joue jamais, not je ne joue pas jamais.",
+      "subject": "Je joue; nous jouons; ils jouent. The negation surrounds whichever form you need."
     },
-    "contrast_example": "Je joue au parc. / Je ne joue pas au parc.",
+    "contrast_example": "J'ai un vélo. / Je n'ai pas de vélo.",
     "anchor_chunks": [
       {"text": "Je", "role": "subject", "rule_tag": "subject"},
-      {"text": "ne joue", "role": "ne + verb", "rule_tag": "negative"},
-      {"text": "pas", "role": "end of negation", "rule_tag": "negative"},
-      {"text": "au parc.", "role": "place", "rule_tag": "place"}
+      {"text": "ne joue", "role": "ne + conjugated verb", "rule_tag": "negative"},
+      {"text": "pas", "role": "negative ending", "rule_tag": "negative"},
+      {"text": "au football après l'école.", "role": "activity + time", "rule_tag": "negative"}
     ],
     "mutator_rounds": [
-      {"prompt": "Make it affirmative: remove ne and pas", "rule_tag": "negative", "affected": [1,2,3], "answers": ["Je", "joue", "au", "parc."], "options": [["Je", "Nous", "Ils"], ["ne joue", "joue", "joues"], ["pas", "au", "à le"], ["au parc.", "parc.", "parcs."]]},
-      {"prompt": "Swap Je → Nous; keep ne…pas", "rule_tag": "subject", "affected": [0,1], "answers": ["Nous", "ne jouons", "pas", "au parc."], "options": [["Je", "Nous", "Ils"], ["ne joue", "ne jouons", "ne jouent"], ["pas", "ne", "pas ne"], ["au parc.", "à le parc.", "au parcs."]]},
-      {"prompt": "Swap Je → Il; keep ne…pas", "rule_tag": "subject", "affected": [0], "answers": ["Il", "ne joue", "pas", "au parc."], "options": [["Je", "Ils", "Il"], ["ne joue", "ne joues", "ne jouent"], ["pas", "ne", "pas ne"], ["au parc.", "à le parc.", "au parcs."]]},
-      {"prompt": "Swap Je → Ils; keep ne…pas", "rule_tag": "subject", "affected": [0,1], "answers": ["Ils", "ne jouent", "pas", "au parc."], "options": [["Il", "Je", "Ils"], ["ne joue", "ne jouons", "ne jouent"], ["pas", "ne", "pas ne"], ["au parc.", "à le parc.", "au parcs."]]}
+      {"prompt": "Make it affirmative: remove both negative words", "rule_tag": "negative", "affected": [1,2,3], "answers": ["Je", "joue", "au football", "après l'école."], "options": [["Je", "Nous", "Ils"], ["ne joue", "joue", "joues"], ["pas", "au football", "à le football"], ["au football après l'école.", "après l'école.", "après le école."]]},
+      {"prompt": "We don't play: Je → Nous", "rule_tag": "subject", "affected": [0,1], "answers": ["Nous", "ne jouons", "pas", "au football après l'école."], "options": [["Je", "Nous", "Ils"], ["ne joue", "ne jouons", "ne jouent"], ["pas", "ne", "pas ne"], ["au football après l'école.", "à le football après l'école.", "au football après le école."]]},
+      {"prompt": "Say you never play, not just that you don't", "rule_tag": "never", "affected": [2], "answers": ["Je", "ne joue", "jamais", "au football après l'école."], "options": [["Je", "Nous", "Ils"], ["ne joue", "ne joues", "ne jouer"], ["pas", "jamais", "pas jamais"], ["au football après l'école.", "à le football après l'école.", "au football après le école."]]},
+      {"prompt": "Instead say you don't have a bike to go", "rule_tag": "article", "affected": [1,3], "answers": ["Je", "n'ai", "pas", "de vélo pour y aller."], "options": [["Je", "Nous", "Ils"], ["ne ai", "n'ai", "n'a"], ["pas", "ne", "pas ne"], ["un vélo pour y aller.", "de vélo pour y aller.", "des vélo pour y aller."]]}
     ],
     "busted_cards": [
-      {"chunks": ["Je", "ne joue pas", "au parc."], "valid": true, "rule_tag": "negative"},
-      {"chunks": ["Nous", "ne jouons pas", "au parc."], "valid": true, "rule_tag": "negative"},
-      {"chunks": ["Je", "joue ne pas", "au parc."], "valid": false, "broken_index": 1, "correction": "ne joue pas", "rule_tag": "negative"}
+      {"chunks": ["Je", "ne joue jamais", "au football après l'école."], "valid": true, "rule_tag": "never"},
+      {"chunks": ["Je", "n'ai pas", "de vélo pour y aller."], "valid": true, "rule_tag": "elision"},
+      {"chunks": ["Je", "n'ai pas", "un vélo pour y aller."], "valid": false, "broken_index": 2, "correction": "de vélo pour y aller.", "rule_tag": "article"}
     ]
   },
   {
     "id": "questions",
     "title": "Ask a question",
-    "learning_goal": "Ask why or when using est-ce que.",
+    "learning_goal": "Ask why, when, where, and how.",
     "bc_strand": "Grades 6–8: common questions and reciprocal interactions",
     "culture_note": "À Victoria, la francophonie se fête.",
-    "micro_rule": "Start with a question word, then est-ce que; use qu' before a vowel sound.",
+    "micro_rule": "Choose a question word for the information wanted, then est-ce que and subject; elide que before vowels.",
     "rule_clauses": {
-      "question": "Pourquoi asks why; quand asks when.",
-      "elision": "Est-ce que becomes est-ce qu' before il or elle.",
-      "subject": "Il and elle use joue; ils and elles use jouent."
+      "question": "Pourquoi asks why, quand asks when, où asks where, and comment asks how. Choose the word to match the answer.",
+      "elision": "Est-ce que becomes est-ce qu' before il, elle, ils, or elles. Before tu or vous, keep que.",
+      "order": "Keep statement order after est-ce que: subject, then verb. Comment est-ce que tu vas au parc ?",
+      "subject": "Il / elle joue; ils / elles jouent. Tu vas; vous allez.",
+      "response": "Match answers to questions: pourquoi → parce que…, quand → après l'école, où → au parc, comment → à vélo."
     },
-    "contrast_example": "Il joue au parc. / Est-ce qu'il joue au parc ?",
+    "contrast_example": "Pourquoi ? → Parce que… / Comment ? → À vélo.",
     "anchor_chunks": [
-      {"text": "Pourquoi", "role": "question word", "rule_tag": "question"},
-      {"text": "est-ce qu'il", "role": "question frame + subject", "rule_tag": "elision"},
-      {"text": "joue", "role": "conjugated verb", "rule_tag": "subject"},
-      {"text": "au parc ?", "role": "place + question mark", "rule_tag": "question"}
+      {"text": "Pourquoi", "role": "asks for a reason", "rule_tag": "question"},
+      {"text": "est-ce qu'elle", "role": "question frame + subject", "rule_tag": "elision"},
+      {"text": "joue au football", "role": "statement-order verb + activity", "rule_tag": "order"},
+      {"text": "après l'école ?", "role": "time + question mark", "rule_tag": "question"}
     ],
     "mutator_rounds": [
-      {"prompt": "Swap il → ils", "rule_tag": "subject", "affected": [1,2], "answers": ["Pourquoi", "est-ce qu'ils", "jouent", "au parc ?"], "options": [["Pourquoi", "Quand", "pourquoi"], ["est-ce que ils", "est-ce qu'ils", "est-ce ils"], ["joue", "jouent", "jouer"], ["au parc ?", "à le parc ?", "au parcs ?"]]},
-      {"prompt": "Ask when, not why", "rule_tag": "question", "affected": [0], "answers": ["Quand", "est-ce qu'il", "joue", "au parc ?"], "options": [["Pourquoi", "Quand", "quand"], ["est-ce qu'il", "est-ce que il", "est-ce il"], ["joue", "jouent", "jouer"], ["au parc ?", "à le parc ?", "au parcs ?"]]},
-      {"prompt": "Swap il → elle", "rule_tag": "elision", "affected": [1], "answers": ["Pourquoi", "est-ce qu'elle", "joue", "au parc ?"], "options": [["Pourquoi", "Quand", "pourquoi"], ["est-ce que elle", "est-ce elle", "est-ce qu'elle"], ["joue", "jouent", "jouer"], ["au parc ?", "à le parc ?", "au parcs ?"]]},
-      {"prompt": "Swap il → elles", "rule_tag": "elision", "affected": [1,2], "answers": ["Pourquoi", "est-ce qu'elles", "jouent", "au parc ?"], "options": [["Pourquoi", "Quand", "pourquoi"], ["est-ce que elles", "est-ce qu'elles", "est-ce elles"], ["joue", "jouer", "jouent"], ["au parc ?", "à le parc ?", "au parcs ?"]]}
+      {"prompt": "Ask when she plays; remove the given time", "rule_tag": "question", "affected": [0,2,3], "answers": ["Quand", "est-ce qu'elle", "joue", "au football ?"], "options": [["Pourquoi", "Quand", "Comment"], ["est-ce qu'elle", "est-ce que elle", "est-ce elle"], ["joue au football", "joue", "jouer"], ["après l'école ?", "au football ?", "à le football ?"]]},
+      {"prompt": "Ask where she plays; don't supply the place", "rule_tag": "question", "affected": [0], "answers": ["Où", "est-ce qu'elle", "joue au football", "après l'école ?"], "options": [["Pourquoi", "Où", "Quand"], ["est-ce qu'elle", "est-ce que elle", "est-ce elle"], ["joue au football", "jouent au football", "jouer au football"], ["après l'école ?", "après le école ?", "après l'écoles ?"]]},
+      {"prompt": "Ask how you go to the park: use tu", "rule_tag": "order", "affected": [0,1,2], "answers": ["Comment", "est-ce que tu", "vas au parc", "après l'école ?"], "options": [["Pourquoi", "Comment", "Quand"], ["est-ce qu'tu", "est-ce que tu", "est-ce tu"], ["va au parc", "vas au parc", "aller au parc"], ["après l'école ?", "après le école ?", "après l'écoles ?"]]},
+      {"prompt": "Ask why they play: elle → elles", "rule_tag": "subject", "affected": [1,2], "answers": ["Pourquoi", "est-ce qu'elles", "jouent au football", "après l'école ?"], "options": [["Pourquoi", "Quand", "Où"], ["est-ce que elles", "est-ce qu'elles", "est-ce elles"], ["joue au football", "jouer au football", "jouent au football"], ["après l'école ?", "après le école ?", "après l'écoles ?"]]}
     ],
     "busted_cards": [
-      {"chunks": ["Pourquoi", "est-ce qu'elle", "joue au parc ?"], "valid": true, "rule_tag": "elision"},
-      {"chunks": ["Quand", "est-ce qu'ils", "jouent au parc ?"], "valid": true, "rule_tag": "subject"},
-      {"chunks": ["Pourquoi", "est-ce que il", "joue au parc ?"], "valid": false, "broken_index": 1, "correction": "est-ce qu'il", "rule_tag": "elision"}
+      {"chunks": ["Où", "est-ce qu'elle", "joue au football après l'école ?"], "valid": true, "rule_tag": "question"},
+      {"chunks": ["Comment", "est-ce que tu", "vas au parc après l'école ?"], "valid": true, "rule_tag": "order"},
+      {"chunks": ["Pourquoi", "est-ce que elles", "jouent au football après l'école ?"], "valid": false, "broken_index": 1, "correction": "est-ce qu'elles", "rule_tag": "elision"}
     ]
   },
   {
     "id": "preferences_reasons",
     "title": "Likes & reasons",
-    "learning_goal": "Say what you prefer and explain why.",
+    "learning_goal": "Explain likes, dislikes, and choices.",
     "bc_strand": "Grades 6–8: reasons for likes, dislikes, and preferences",
     "culture_note": "À vélo, découvrez les Franco-Colombiens.",
-    "micro_rule": "Name a preference with préférer, then give a reason with parce que and a complete clause.",
+    "micro_rule": "Use aimer for likes, préférer for a choice, and parce que plus a clause to explain your reason.",
     "rule_clauses": {
-      "reason": "Parce que introduces a reason, not a question.",
-      "preference": "Je préfère names a preference; j'aime says what you like.",
-      "subject": "Je préfère; nous préférons; ils préfèrent."
+      "reason": "Parce que introduces a complete reason: parce que c'est rapide. Pourquoi asks a question instead.",
+      "preference": "Préférer expresses a choice: je préfère le vélo au bus. Aimer says you like something without comparing.",
+      "elision": "Parce que becomes parce qu' before il, elle, on, or a vowel: parce qu'il est rapide.",
+      "dislike": "Je n'aime pas expresses a dislike. Keep the definite article for a general preference: je n'aime pas le bus.",
+      "subject": "Je préfère; nous préférons; ils préfèrent. With aimer: j'aime, nous aimons."
     },
-    "contrast_example": "Je préfère le vélo. / Je préfère le vélo parce que c'est rapide.",
+    "contrast_example": "J'aime le vélo. / Je préfère le vélo au bus.",
     "anchor_chunks": [
-      {"text": "Je préfère", "role": "preference", "rule_tag": "preference"},
-      {"text": "le vélo", "role": "activity", "rule_tag": "preference"},
+      {"text": "Je préfère", "role": "choice", "rule_tag": "preference"},
+      {"text": "le vélo au bus", "role": "preferred option + alternative", "rule_tag": "preference"},
       {"text": "parce que", "role": "reason link", "rule_tag": "reason"},
-      {"text": "c'est rapide.", "role": "reason", "rule_tag": "reason"}
+      {"text": "c'est plus amusant.", "role": "complete reason", "rule_tag": "reason"}
     ],
     "mutator_rounds": [
-      {"prompt": "Swap Je → Nous", "rule_tag": "subject", "affected": [0], "answers": ["Nous préférons", "le vélo", "parce que", "c'est rapide."], "options": [["Nous préfère", "Nous préférons", "Nous préférez"], ["le vélo", "la vélo", "les vélo"], ["parce que", "pourquoi", "que parce"], ["c'est rapide.", "c'a rapide.", "c'est rapides."]]},
-      {"prompt": "Swap Je → Ils", "rule_tag": "subject", "affected": [0], "answers": ["Ils préfèrent", "le vélo", "parce que", "c'est rapide."], "options": [["Ils préfère", "Ils préfèrent", "Ils préférons"], ["le vélo", "la vélo", "les vélo"], ["parce que", "pourquoi", "que parce"], ["c'est rapide.", "c'a rapide.", "c'est rapident."]]},
-      {"prompt": "Change the reason → amusant", "rule_tag": "reason", "affected": [3], "answers": ["Je préfère", "le vélo", "parce que", "c'est amusant."], "options": [["Je préfère", "Je préférons", "Je préférez"], ["le vélo", "la vélo", "les vélo"], ["parce que", "pourquoi", "que parce"], ["c'a amusant.", "c'est amusant.", "c'est amusante."]]},
-      {"prompt": "Say you like it: aimer", "rule_tag": "preference", "affected": [0], "answers": ["J'aime", "le vélo", "parce que", "c'est rapide."], "options": [["Je aime", "J'aime", "J'aimes"], ["le vélo", "la vélo", "les vélo"], ["parce que", "pourquoi", "que parce"], ["c'est rapide.", "c'a rapide.", "c'est rapident."]]}
+      {"prompt": "Say we prefer cycling: Je → Nous", "rule_tag": "subject", "affected": [0], "answers": ["Nous préférons", "le vélo au bus", "parce que", "c'est plus amusant."], "options": [["Nous préfère", "Nous préférons", "Nous préférez"], ["le vélo au bus", "la vélo au bus", "le vélo à le bus"], ["parce que", "pourquoi", "que parce"], ["c'est plus amusant.", "c'a plus amusant.", "c'est plus amusante."]]},
+      {"prompt": "Say you like cycling without comparing it", "rule_tag": "preference", "affected": [0,1], "answers": ["J'aime", "le vélo", "parce que", "c'est plus amusant."], "options": [["Je aime", "J'aime", "J'aimes"], ["le vélo au bus", "le vélo", "la vélo"], ["parce que", "pourquoi", "que parce"], ["c'est plus amusant.", "c'a plus amusant.", "c'est plus amusante."]]},
+      {"prompt": "Explain with il est rapide; link before il", "rule_tag": "elision", "affected": [2,3], "answers": ["Je préfère", "le vélo au bus", "parce qu'il", "est rapide."], "options": [["Je préfère", "Je préférons", "Je préférez"], ["le vélo au bus", "la vélo au bus", "le vélo à le bus"], ["parce que il", "parce qu'il", "pourquoi il"], ["est rapide.", "a rapide.", "sont rapide."]]},
+      {"prompt": "Say you dislike the bus because it's slow", "rule_tag": "dislike", "affected": [0,1,3], "answers": ["Je n'aime pas", "le bus", "parce que", "c'est lent."], "options": [["Je ne aime pas", "Je n'aime pas", "Je n'aimes pas"], ["de bus", "le bus", "la bus"], ["parce que", "pourquoi", "que parce"], ["c'est lent.", "c'a lent.", "c'est lente."]]}
     ],
     "busted_cards": [
-      {"chunks": ["J'aime le vélo", "parce que", "c'est rapide."], "valid": true, "rule_tag": "reason"},
-      {"chunks": ["Nous préférons le vélo", "parce que", "c'est rapide."], "valid": true, "rule_tag": "subject"},
-      {"chunks": ["Je préfère le vélo", "pourquoi", "c'est rapide."], "valid": false, "broken_index": 1, "correction": "parce que", "rule_tag": "reason"}
+      {"chunks": ["Nous préférons le vélo au bus", "parce que", "c'est plus amusant."], "valid": true, "rule_tag": "preference"},
+      {"chunks": ["J'aime le vélo", "parce qu'il", "est rapide."], "valid": true, "rule_tag": "elision"},
+      {"chunks": ["Je n'aime pas le bus", "pourquoi", "c'est lent."], "valid": false, "broken_index": 1, "correction": "parce que", "rule_tag": "reason"}
     ]
   },
   {
     "id": "comparisons",
     "title": "Compare people",
-    "learning_goal": "Say someone is taller, shorter, or equally tall.",
+    "learning_goal": "Compare people and make adjectives agree.",
     "bc_strand": "Grade 7: simple comparisons; Grade 8: comparisons and contrasts",
     "culture_note": "En C.-B., comparons nos sentiers.",
-    "micro_rule": "Compare with plus, moins, or aussi before the adjective, and que before the second item.",
+    "micro_rule": "Use plus, moins, or aussi before an agreeing adjective, then que; bon has the special comparative meilleur.",
     "rule_clauses": {
-      "comparison": "Plus / moins / aussi + adjective + que.",
-      "agreement": "Use grand for Paul or Marc and grande for Marie.",
-      "subject": "Use est when describing one person."
+      "comparison": "Plus / moins / aussi + adjective + que means more / less / as … as. Que introduces the second person.",
+      "agreement": "The adjective agrees with the first person or group: Paul est grand, Marie est grande, elles sont grandes.",
+      "subject": "Use est for one person and sont for several: Marie est, Marie et Léa sont.",
+      "irregular": "For bon, use meilleur rather than plus bon: Paul est meilleur en français que Marc; Marie est meilleure."
     },
-    "contrast_example": "Paul est grand. / Paul est plus grand que Marc.",
+    "contrast_example": "Plus grande que… / Moins grande que… / Aussi grande que…",
     "anchor_chunks": [
-      {"text": "Paul", "role": "first person", "rule_tag": "subject"},
-      {"text": "est", "role": "verb", "rule_tag": "subject"},
-      {"text": "plus grand", "role": "comparison", "rule_tag": "comparison"},
-      {"text": "que Marc.", "role": "second person", "rule_tag": "comparison"}
+      {"text": "Marie", "role": "person being described", "rule_tag": "agreement"},
+      {"text": "est", "role": "singular verb", "rule_tag": "subject"},
+      {"text": "plus grande", "role": "comparison + feminine adjective", "rule_tag": "agreement"},
+      {"text": "que son frère Paul.", "role": "second person", "rule_tag": "comparison"}
     ],
     "mutator_rounds": [
-      {"prompt": "Change taller → shorter: moins grand", "rule_tag": "comparison", "affected": [2], "answers": ["Paul", "est", "moins grand", "que Marc."], "options": [["Paul", "Marc", "Marie"], ["est", "sont", "être"], ["grand moins", "moins grand", "moins grande"], ["que Marc.", "de Marc.", "que Marc ?"]]},
-      {"prompt": "Change taller → equally tall: aussi grand", "rule_tag": "comparison", "affected": [2], "answers": ["Paul", "est", "aussi grand", "que Marc."], "options": [["Paul", "Marc", "Marie"], ["est", "sont", "être"], ["grand aussi", "aussi grande", "aussi grand"], ["que Marc.", "de Marc.", "que Marc ?"]]},
-      {"prompt": "Swap Paul → Marie", "rule_tag": "agreement", "affected": [0,2], "answers": ["Marie", "est", "plus grande", "que Marc."], "options": [["Paul", "Marie", "Marc"], ["est", "sont", "être"], ["plus grand", "plus grande", "grande plus"], ["que Marc.", "de Marc.", "que Marc ?"]]},
-      {"prompt": "Swap Paul and Marc", "rule_tag": "comparison", "affected": [0,3], "answers": ["Marc", "est", "plus grand", "que Paul."], "options": [["Paul", "Marc", "Marie"], ["est", "sont", "être"], ["plus grand", "grand plus", "plus grande"], ["que Marc.", "que Paul.", "de Paul."]]}
+      {"prompt": "Say Marie is less tall, not taller", "rule_tag": "comparison", "affected": [2], "answers": ["Marie", "est", "moins grande", "que son frère Paul."], "options": [["Marie", "Paul", "Léa"], ["est", "sont", "être"], ["grande moins", "moins grande", "moins grand"], ["que son frère Paul.", "de son frère Paul.", "que sa frère Paul."]]},
+      {"prompt": "Say Marie is as tall as Paul", "rule_tag": "comparison", "affected": [2], "answers": ["Marie", "est", "aussi grande", "que son frère Paul."], "options": [["Marie", "Paul", "Léa"], ["est", "sont", "être"], ["grande aussi", "aussi grand", "aussi grande"], ["que son frère Paul.", "de son frère Paul.", "que sa frère Paul."]]},
+      {"prompt": "Two girls are taller: Marie et Léa", "rule_tag": "agreement", "affected": [0,1,2,3], "answers": ["Marie et Léa", "sont", "plus grandes", "que Paul."], "options": [["Marie", "Marie et Léa", "Paul"], ["est", "sont", "être"], ["plus grand", "plus grande", "plus grandes"], ["que son frère Paul.", "que Paul.", "de Paul."]]},
+      {"prompt": "Marie is better at French: compare bon", "rule_tag": "irregular", "affected": [2], "answers": ["Marie", "est", "meilleure en français", "que son frère Paul."], "options": [["Marie", "Paul", "Léa"], ["est", "sont", "être"], ["plus bonne en français", "meilleur en français", "meilleure en français"], ["que son frère Paul.", "de son frère Paul.", "que sa frère Paul."]]}
     ],
     "busted_cards": [
-      {"chunks": ["Paul", "est moins grand", "que Marc."], "valid": true, "rule_tag": "comparison"},
-      {"chunks": ["Marie", "est plus grande", "que Marc."], "valid": true, "rule_tag": "agreement"},
-      {"chunks": ["Paul", "est plus grand", "de Marc."], "valid": false, "broken_index": 2, "correction": "que Marc.", "rule_tag": "comparison"}
+      {"chunks": ["Marie et Léa", "sont aussi grandes", "que Paul."], "valid": true, "rule_tag": "agreement"},
+      {"chunks": ["Marie", "est meilleure en français", "que son frère Paul."], "valid": true, "rule_tag": "irregular"},
+      {"chunks": ["Marie", "est moins grande", "de son frère Paul."], "valid": false, "broken_index": 2, "correction": "que son frère Paul.", "rule_tag": "comparison"}
     ]
   },
   {
     "id": "pronoun_order",
     "title": "One little word",
-    "learning_goal": "Put lui or leur before the verb.",
+    "learning_goal": "Choose an object pronoun and its position.",
     "bc_strand": "Grades 6–8: sentence structures; supported single-object-pronoun extension",
     "culture_note": "Au Québec, les amis se voient au parc.",
-    "micro_rule": "Put lui or leur before the conjugated verb; use leur when speaking to several people.",
+    "micro_rule": "Le, la, les replace direct objects; lui, leur replace people after à; place the pronoun before its verb.",
     "rule_clauses": {
-      "order": "Put lui or leur before parle: je lui parle, je leur parle.",
-      "number": "Lui means to one person; leur means to several people.",
-      "subject": "Je parle; tu parles; nous parlons; ils parlent.",
-      "time": "Après l'école tells when you speak."
+      "order": "Before a conjugated verb: je lui parle. With an infinitive, place the pronoun before that infinitive: je vais lui parler.",
+      "number": "Parler à Paul / à Marie → lui parler; parler à mes amis → leur parler. Leur has no plural s.",
+      "direct": "Direct objects have no à: je regarde Paul → je le regarde; je regarde Marie → je la regarde; mes amis → je les regarde.",
+      "negative": "Negation surrounds the conjugated verb and its pronoun: je ne lui parle pas. With vais: je ne vais pas lui parler.",
+      "subject": "The subject, not the object pronoun, controls the verb: je lui parle, nous lui parlons.",
+      "topic": "De mes vacances says what you talk about; après l'école says when.",
+      "scope": "Practise one object pronoun at a time. Two-pronoun order, commands, and past-participle agreement need separate lessons."
     },
-    "contrast_example": "Je parle à Paul. / Je lui parle.",
+    "contrast_example": "Je lui parle. / Je la regarde.",
     "anchor_chunks": [
       {"text": "Je", "role": "subject", "rule_tag": "subject"},
-      {"text": "lui", "role": "to one person", "rule_tag": "order"},
-      {"text": "parle", "role": "conjugated verb", "rule_tag": "subject"},
-      {"text": "après l'école.", "role": "time", "rule_tag": "time"}
+      {"text": "lui parle", "role": "pronoun before its verb", "rule_tag": "order"},
+      {"text": "de mes vacances", "role": "topic of conversation", "rule_tag": "topic"},
+      {"text": "après l'école.", "role": "time", "rule_tag": "order"}
     ],
     "mutator_rounds": [
-      {"prompt": "Speak to several people: lui → leur", "rule_tag": "number", "affected": [1], "answers": ["Je", "leur", "parle", "après l'école."], "options": [["Je", "Nous", "Ils"], ["lui", "leurs", "leur"], ["parle", "parles", "parler"], ["après l'école.", "après le école.", "après l'écoles."]]},
-      {"prompt": "Swap Je → Nous", "rule_tag": "subject", "affected": [0,2], "answers": ["Nous", "lui", "parlons", "après l'école."], "options": [["Je", "Nous", "Ils"], ["lui", "il", "luis"], ["parle", "parlons", "parlent"], ["après l'école.", "après le école.", "après l'écoles."]]},
-      {"prompt": "Swap Je → Tu", "rule_tag": "subject", "affected": [0,2], "answers": ["Tu", "lui", "parles", "après l'école."], "options": [["Je", "Tu", "Nous"], ["lui", "il", "luis"], ["parle", "parler", "parles"], ["après l'école.", "après le école.", "après l'écoles."]]},
-      {"prompt": "Swap Je → Ils", "rule_tag": "subject", "affected": [0,2], "answers": ["Ils", "lui", "parlent", "après l'école."], "options": [["Il", "Je", "Ils"], ["lui", "il", "luis"], ["parle", "parlons", "parlent"], ["après l'école.", "après le école.", "après l'écoles."]]}
+      {"prompt": "Speak to your friends, not one person", "rule_tag": "number", "affected": [1], "answers": ["Je", "leur parle", "de mes vacances", "après l'école."], "options": [["Je", "Nous", "Ils"], ["lui parle", "leurs parle", "leur parle"], ["de mes vacances", "de mon vacances", "de mes vacance"], ["après l'école.", "après le école.", "après l'écoles."]]},
+      {"prompt": "Plan to speak: put lui before parler", "rule_tag": "order", "affected": [0,1], "answers": ["Je vais", "lui parler", "de mes vacances", "après l'école."], "options": [["Je lui vais", "Je vais", "Je va"], ["lui parle", "lui parler", "parler lui"], ["de mes vacances", "de mon vacances", "de mes vacance"], ["après l'école.", "après le école.", "après l'écoles."]]},
+      {"prompt": "Say you don't speak to that person", "rule_tag": "negative", "affected": [0,1], "answers": ["Je ne", "lui parle pas", "de mes vacances", "après l'école."], "options": [["Je pas", "Je ne", "Je n'"], ["parle lui pas", "lui parle pas", "lui pas parle"], ["de mes vacances", "de mon vacances", "de mes vacance"], ["après l'école.", "après le école.", "après l'écoles."]]},
+      {"prompt": "Watch Marie at football: replace Marie with la", "rule_tag": "direct", "affected": [1,2], "answers": ["Je", "la regarde", "jouer au football", "après l'école."], "options": [["Je", "Nous", "Ils"], ["lui regarde", "la regarde", "la regardes"], ["jouer au football", "joué au football", "joue au football"], ["après l'école.", "après le école.", "après l'écoles."]]}
     ],
     "busted_cards": [
-      {"chunks": ["Je", "lui parle", "après l'école."], "valid": true, "rule_tag": "order"},
-      {"chunks": ["Nous", "leur parlons", "après l'école."], "valid": true, "rule_tag": "number"},
-      {"chunks": ["Je", "parle lui", "après l'école."], "valid": false, "broken_index": 1, "correction": "lui parle", "rule_tag": "order"}
+      {"chunks": ["Je vais", "leur parler", "de mes vacances après l'école."], "valid": true, "rule_tag": "order"},
+      {"chunks": ["Je", "la regarde", "jouer au football après l'école."], "valid": true, "rule_tag": "direct"},
+      {"chunks": ["Je ne", "parle lui pas", "de mes vacances après l'école."], "valid": false, "broken_index": 1, "correction": "lui parle pas", "rule_tag": "negative"}
     ]
   }
 ]

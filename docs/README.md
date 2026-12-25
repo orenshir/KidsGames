@@ -22,7 +22,7 @@ writes PNGs into `docs/screenshots/480x854` and `docs/screenshots/320x640`.
 Animations are disabled only during captures. Daily entry images reflect the
 local capture date. Ordinary `npm test` does not rewrite screenshots.
 The captures show sentence-focused practice without scores, stars, or review
-schedules. Existing captures may predate the simplified beginner sentences;
+schedules. Existing captures may predate the expanded lessons;
 regenerate them to show the current content. See the
 [game types and key sentences](../README.md#learning-loop) for the learning guide.
 

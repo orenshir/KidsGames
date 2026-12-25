@@ -59,8 +59,9 @@ see [docs/README.md](docs/README.md).
   Delete only old caches with this application's prefix.
 - Preserve French accents, punctuation, elision, agreement, valid repairs, and
   the chapter data constraints in the detailed repository guidance.
-- Keep beginner practice to eight words or fewer, with familiar vocabulary and
-  one main grammar pattern per sentence. Keep culture in the Rule drawer.
+- Keep beginner-friendly vocabulary and a focused teaching purpose. Sentences
+  may use up to fourteen words when context or a grammar contrast needs them;
+  verify the smallest phone layout. Keep culture in the Rule drawer.
 - Preserve nine-step solo practice sessions, repeatable daily seeds, rule
   feedback, and two-second anchor reminders. Do not add scores, stars,
   streaks, or penalties for mistakes or reminders.

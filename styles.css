@@ -177,6 +177,9 @@ dialog::backdrop { background: #132c3399; }
   .anchor-slots, .chapter-grid { gap: 6px; }
   .role-slot { min-height: 54px; }
   .sentence-well { min-height: 108px; padding: 8px; }
+  .messages { gap: 6px; }
+  .message { padding: 6px; gap: 6px; }
+  .message p { line-height: 1.25; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

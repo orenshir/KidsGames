@@ -58,7 +58,7 @@
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  the `bc-french-anchor-v7` cache version whenever cached resources change.
+  the `bc-french-anchor-v8` cache version whenever cached resources change.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
 - Mutation `answers` and `options` have four matching positions, with exactly
@@ -81,10 +81,13 @@
   Storage failure must not prevent play. Unfinished sessions are not persisted.
 - Keep content kid-friendly and Canadian Francophone context accurate. Do not
   add analytics, advertising, personal-data collection, or external services.
-- Target beginner learners around age 12: at most eight space-separated words
+- Target beginner learners around age 12: at most fourteen space-separated words
   in anchors, correct variations, and repaired detective messages (contractions
   count as one; standalone punctuation does not count). Reuse familiar
-  vocabulary, focus each sentence on one main grammar pattern, and never pad a
-  sentence to fill four chunks. Practise past and future separately, use
-  present-tense negation, and use only one object pronoun. Cultural names stay
-  in the Rule drawer.
+  vocabulary and give each sentence a focused teaching purpose; never pad a
+  sentence to fill four chunks. Use meaningful context and distinct mutations
+  to cover the chapter's core contrasts, not just subject swaps. Teach present,
+  past, and future forms, avoir/être and state agreement, negative elision and
+  articles, question meanings, reasons, comparison agreement, and direct versus
+  indirect pronouns. Use only one object pronoun at a time. Cultural names stay
+  in the Rule drawer. Micro-rules use 12–24 words; details belong in rule clauses.

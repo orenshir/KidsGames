@@ -69,38 +69,55 @@ sentence recall use the same sentence, while mutations practise variations.
 
 | Chapter | French anchor | Meaning |
 | --- | --- | --- |
-| Yesterday / tomorrow | Hier, j'ai joué au parc. | Yesterday I played at the park. |
-| Link sounds | Les amis ont un vélo. | The friends have a bicycle. |
-| Feelings & states | J'ai froid au parc. | I’m cold at the park. |
-| Say no | Je ne joue pas au parc. | I don’t play at the park. |
-| Ask a question | Pourquoi est-ce qu'il joue au parc ? | Why does he play at the park? |
-| Likes & reasons | Je préfère le vélo parce que c'est rapide. | I prefer cycling because it’s fast. |
-| Compare people | Paul est plus grand que Marc. | Paul is taller than Marc. |
-| One little word | Je lui parle après l'école. | I speak to him or her after school. |
+| Yesterday / tomorrow | Hier après l'école, j'ai joué au football avec mes amis. | Yesterday after school, I played soccer with my friends. |
+| Link sounds | Les amis ont des vélos pour aller au parc. | The friends have bicycles to go to the park. |
+| Feelings & states | J'ai faim parce que je marche beaucoup. | I’m hungry because I walk a lot. |
+| Say no | Je ne joue pas au football après l'école. | I don’t play soccer after school. |
+| Ask a question | Pourquoi est-ce qu'elle joue au football après l'école ? | Why does she play soccer after school? |
+| Likes & reasons | Je préfère le vélo au bus parce que c'est plus amusant. | I prefer cycling to taking the bus because it’s more fun. |
+| Compare people | Marie est plus grande que son frère Paul. | Marie is taller than her brother Paul. |
+| One little word | Je lui parle de mes vacances après l'école. | I speak to him or her about my holidays after school. |
 
 The examples are designed for beginner learners around age 12, with **grammar
-as the main task, not vocabulary memorization**. Anchors contain 4–8
+as the main task, not vocabulary memorization**. Sentences may contain up to 14
 space-separated words; contractions such as `j'ai` count as one, and standalone
 punctuation does not count. Correct variations and repaired detective messages
-also stay within eight words. This is an authoring budget, not an official
-age-based standard; shorter sentences are welcome.
+also stay within fourteen words. This is a small-phone authoring budget, not
+an official age-based standard. Use the extra words for meaningful context or
+a necessary grammar contrast, not filler.
 
-Use one main grammar pattern per sentence and repeat familiar words such as
-`jouer`, `parc`, and `vélo` across chapters. Introduce only a small amount of
-additional vocabulary in variations, such as `faim`, `prêt`, or `amusant`.
-Past and future use separate sentences, negation uses the present tense, and
-pronoun practice uses just one object pronoun. Cultural names and background
+Give each sentence a focused teaching purpose and repeat familiar words such as
+`jouer`, `parc`, and `vélo` across chapters. Mutations introduce distinct grammar
+contrasts, not just subject changes. Pronoun practice uses just one object
+pronoun at a time. Cultural names and background
 remain in the Rule drawer rather than the memorized sentences.
 
 ## Curriculum
 
 `puzzles.json` contains eight beginner-friendly chapters and their anchor
 sentences. Each has a plain-language learning goal, curriculum alignment,
-a 12–18-word micro-rule, keyed rule
+a 12–24-word micro-rule, keyed rule
 clauses, four colour-role chunks, four mutation rounds, and three detective
-cards. `phonics_liaison` uses the *Les amis ont un vélo* anchor; the remaining IDs
+cards. `phonics_liaison` uses the *Les amis ont des vélos pour aller au parc* anchor; the remaining IDs
 cover time frames, avoir/être states, negation, questions, preferences/reasons,
 comparisons, and single-object-pronoun placement.
+
+The exercises cover each chapter's core contrasts, not every exception in French:
+
+| Chapter | Concepts practised |
+| --- | --- |
+| Yesterday / tomorrow | Present, passé composé with avoir, near future, and aller with être and feminine agreement |
+| Link sounds | /z/ liaison, singular versus plural, and silent plural s and verb -ent |
+| Feelings & states | Avoir faim/soif/froid, être with agreeing adjectives, and causes with parce que |
+| Say no | Affirmative versus ne…pas, ne…jamais, n' elision, and un/des → de after negated avoir |
+| Ask a question | Why/when/where/how, statement word order, and que/qu' |
+| Likes & reasons | Aimer versus préférer, an explicit alternative, dislikes, and parce que/qu' |
+| Compare people | Plus/moins/aussi…que, feminine/plural agreement, and meilleur/meilleure |
+| One little word | Direct la versus indirect lui/leur, placement before an infinitive, and negation |
+
+The Rule drawer also explains question-answer matching and the limits of the
+pronoun lesson. Link sounds asks learners to say examples aloud; it checks
+written patterns, not pronunciation. Sound provides game effects, not speech.
 
 ### Replace a sentence without changing the game
 
@@ -130,8 +147,8 @@ To replace an example, edit its chapter in one place:
    not count toward current progress. Update the example table above when
    changing the bundled curriculum, and increment the cache version in `sw.js`.
 
-Keep correct practice sentences within eight words, reuse familiar vocabulary,
-and focus each sentence on one main grammar pattern. Do not pad short sentences
+Keep correct practice sentences within fourteen words, reuse familiar vocabulary,
+and give each sentence a focused teaching purpose. Do not pad short sentences
 to fill the four chunks. Keep the four-chunk, four-mutation, three-card
 structure: it preserves the nine-step loop and small-phone layout. Sentence
 text is never used to generate grammar or distractors automatically; author
@@ -190,7 +207,7 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v7`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v8`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an
