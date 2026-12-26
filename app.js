@@ -202,9 +202,7 @@ function hidePeek() {
   $('#peek').hidden = true
 }
 function header() {
-  $('#anchor').disabled = screen !== 'play'
-  $('#sound').textContent = progress.sound ? '♪ On' : '♪ Off'
-  $('#sound').setAttribute('aria-pressed', String(progress.sound))
+  $('.micro-header').hidden = screen === 'home'
 }
 function paint(content, footer) {
   rememberNavigation($('#drawer').open ? $('#drawer-content').innerHTML : null)
@@ -231,7 +229,7 @@ function renderHome() {
   paint(`<section class="screen home-screen">
     <div class="masthead"><div><p class="eyebrow">BC CORE FRENCH · GRADES 6–8</p><h1>Petit Ancrage</h1></div></div>
     <p class="subtitle">One catchy sentence. Study, hide, recall.</p>
-    <div class="status-line"><span>${completionCount()}/${chapters.length} chapters completed</span>${action('progress', 'Progress', '', 'style="min-height:48px;padding:4px 8px;font-size:12px"')}</div>
+    <div class="status-line"><span>${completionCount()}/${chapters.length} chapters completed</span><div class="status-actions">${action('help', 'How to play')}${action('progress', 'Progress')}</div></div>
     <div class="chapter-grid">${chapters.map((item, index) => action('chapter',
       `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : 'Study · recall'}</small>`,
       'chapter', `data-id="${escape(item.id)}"`)).join('')}</div>
@@ -286,8 +284,8 @@ function renderPlay() {
         <div class="tile-bank" aria-label="Scrambled chunks">${round.bank.map((chunk) =>
           action('place', escape(chunk.text), 'tile', `data-index="${chunk.index}" lang="fr" ${round.chosen.includes(chunk.index) ? 'disabled' : ''}`)).join('')}</div>
       </div>
-    <p class="feedback" role="status">${escape(round.feedback || 'Take your time. Use Anchor for a two-second reminder.')}</p>
-  </section>`, action('check', 'Check & reveal', 'primary'))
+    <p class="feedback" role="status">${escape(round.feedback || 'Need a reminder? Show the sentence for two seconds.')}</p>
+  </section>`, action('peek', 'Show sentence · 2s', '', 'id="anchor"') + action('check', 'Check & reveal', 'primary'))
 }
 function check() {
   if (chapter.anchor_chunks.every((_, index) => round.chosen[index] === index)) {
@@ -297,7 +295,7 @@ function check() {
   }
   round.feedback = round.chosen.length < chapter.anchor_chunks.length
     ? 'Place all four chunks before checking.'
-    : 'Not quite. Try the order you studied. Use Anchor for a reminder.'
+    : 'Not quite. Try the order you studied. Show the sentence for a reminder.'
   sound('error')
   announce(round.feedback)
   renderPlay()
@@ -333,13 +331,20 @@ function openDrawer(content) {
 function openRule() {
   if (!chapter) {
     openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
-      <p>Use Anchor to see the example sentence for two seconds whenever you need a reminder. There are no scores or penalties.</p>
+      <p>During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.</p>
       <p>There are no variations or detective exercises. After recall, see the same sentence, meaning, and concept again.</p>`)
     return
   }
+  const tags = [...new Set(chapter.anchor_chunks.map((chunk) => chunk.rule_tag))]
+  const related = Object.entries(chapter.rule_clauses).filter(([tag]) => !tags.includes(tag))
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
-    <p>${escape(chapter.learning_goal)}</p>
-    ${Object.entries(chapter.rule_clauses).map(([tag, text]) => `<p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(text)}</p>`).join('')}
+    <p>${escape(chapter.micro_rule)}</p>
+    <h3>In your sentence</h3>
+    ${tags.map((tag) => `<div class="rule-example">
+      <h3 lang="fr">${escape(chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) => chunk.text).join(' … '))}</h3>
+      <p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(chapter.rule_clauses[tag])}</p></div>`).join('')}
+    ${related.length ? `<details class="more-rules"><summary>More examples</summary>${related.map(([, text]) =>
+      `<p class="rule-clause">${escape(text)}</p>`).join('')}</details>` : ''}
     <h3>Francophone connection</h3><p lang="fr">${escape(chapter.culture_note)}</p><small>${escape(chapter.bc_strand)}</small>`)
 }
 function openProgress() {
@@ -349,6 +354,8 @@ function openProgress() {
     <p class="subtitle">Play at your own pace. Replay any completed chapter whenever you like.</p>
     <div class="review-list">${chapters.filter((item) => progress.completed.includes(item.id)).map((item) =>
       action('chapter', escape(item.title), '', `data-id="${escape(item.id)}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
+    ${action('sound', `Game effects: ${progress.sound ? 'On' : 'Off'}`, '', `id="sound" aria-pressed="${progress.sound}"`)}
+    <p class="subtitle">Effects are taps and chimes. Use the speaker beside a sentence to hear French.</p>
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
 function peek() {
@@ -363,13 +370,6 @@ function peek() {
 
 $('#home').addEventListener('click', home)
 $('#rule').addEventListener('click', openRule)
-$('#anchor').addEventListener('click', peek)
-$('#sound').addEventListener('click', () => {
-  progress.sound = !progress.sound
-  persist()
-  header()
-  sound('tap')
-})
 $('#close-drawer').addEventListener('click', () => $('#drawer').close())
 $('#drawer').addEventListener('close', () => {
   resetArmed = false
@@ -388,6 +388,15 @@ document.addEventListener('click', (event) => {
     return entry(chapters.find((item) => item.id === button.dataset.id))
   }
   if (name === 'daily') return entry(chapters[hash(today()) % chapters.length], true)
+  if (name === 'help') return openRule()
+  if (name === 'sound') {
+    progress.sound = !progress.sound
+    persist()
+    button.textContent = `Game effects: ${progress.sound ? 'On' : 'Off'}`
+    button.setAttribute('aria-pressed', String(progress.sound))
+    rememberNavigation($('#drawer-content').innerHTML)
+    return sound('tap')
+  }
   if (name === 'listen') return listen()
   if (name === 'role') {
     lastRuleTag = chapter.anchor_chunks[index].rule_tag
@@ -411,6 +420,7 @@ document.addEventListener('click', (event) => {
     return
   }
   if (screen !== 'play') return
+  if (name === 'peek') return peek()
   if (name === 'place') { round.chosen.push(index); sound('tap'); renderPlay() }
   if (name === 'unplace') { round.chosen.splice(index, 1); sound('tap'); renderPlay() }
   if (name === 'check') check()

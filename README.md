@@ -23,7 +23,8 @@ Each of the eight chapters has one catchy French key sentence and one simple
 **study → hide → rebuild → reveal** loop. The introduction explains the grammar
 concept in English and gives the sentence's English meaning. Say the French
 sentence aloud and study its four coloured chunks. Tap a chunk to see its role;
-**Rule** opens the detailed English explanations and cultural connection.
+**Rule** explains the chunks in the current sentence first. Related grammar is
+collapsed under **More examples**, followed by the cultural connection.
 
 Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
@@ -42,9 +43,11 @@ mutations, alternate sentences, detective exercises, or extra recall rounds.
 **Daily** is an optional chapter picker using the local `YYYY-MM-DD`, not a
 schedule or another exercise. Replaying on the same day uses the same shuffle.
 
-The header has only Home, Rule, Anchor, and Sound. Anchor reveals the original
-sentence for two seconds whenever you need a reminder, without counting or
-penalizing reminders. Sound synthesizes taps, chimes, and a soft buzz using Web
+Home has no toolbar; **How to play** and **Progress** are beside the completion
+count. Chapter screens have only **Chapters** and **Rule** at the top.
+During recall, **Show sentence · 2s** sits beside **Check & reveal** and reveals
+the original sentence without counting or penalizing reminders.
+**Game effects** in Progress synthesizes taps, chimes, and a soft buzz using Web
 Audio. There are no scores, stars, streaks, or countdowns. Mistakes show a
 memory-focused reminder; retry as often as you like. At the end, the original
 sentence is shown again instead of a scorecard.
@@ -174,7 +177,8 @@ and Victoria's Francophone community.
 ## Jelly Star screen and install
 
 The app uses a 480 × 854 maximum phone frame and fits portrait viewports from
-320 × 640 to 480 × 854. Its header is 48px, buttons are at least 48px, and the
+320 × 640 to 480 × 854. Its contextual header is at most 48px (hidden on home),
+buttons are at least 48px, and the
 bottom thumb-zone actions are at least 52px with safe-area padding. Gameplay
 uses the remaining height for expanding chunk cards instead of
 blank space around a centred puzzle. French puzzle text is at least 20px;
@@ -189,7 +193,7 @@ On the Unihertz Jelly Star:
 2. Wait until home says **Saved for offline**.
 3. Open Chrome's menu and select **Install app** / **Add to Home screen**.
 4. Launch **Ancrage** from the home screen. Confirm the bottom primary button
-   and all four header controls are visible.
+   is visible. Open a chapter to see Chapters and Rule at the top.
 
 The manifest uses real 192 × 192 and 512 × 512 PNGs, with maskable artwork.
 Open [tools/make-icons.html](./tools/make-icons.html) to regenerate and download
@@ -200,13 +204,14 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 1. While online, wait for **Saved for offline**, then close the app.
 2. Enable Airplane mode and turn Wi-Fi off.
 3. Reopen the installed app; all eight chapters should be present.
-4. Complete a chapter, open Rule, peek at the anchor, and toggle Sound.
+4. Open Rule, use Show sentence · 2s during recall, and complete a chapter.
+   Toggle Game effects in Progress.
 5. Try Daily, and reload after completing a recall.
 6. Verify completed chapters survive the reload.
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v12`**. Requests within its scope are cache-first.
+into **`bc-french-anchor-v13`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an

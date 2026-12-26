@@ -41,12 +41,15 @@
 
 ## Architecture
 
-- `index.html` defines the four-control header, view host, fixed thumb zone,
+- `index.html` defines the contextual Chapters/Rule header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
   `styles.css` owns the 480 × 854 phone frame and compact layouts.
 - `app.js` renders home, chapter entry, practice, and the original sentence
   after completion. It owns the single-recall loop, deterministic local-date seeds,
   Web Audio synth, and localStorage chapter completions and sound preference.
+  Home hides the header and offers How to play and Progress. The two-second
+  Show sentence reminder lives in the recall footer; Game effects lives in Progress.
+  Rule explains the current sentence first, with related clauses collapsed under More examples.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
   a plain-language learning goal, English meaning and concept explanation,
   and four role-tagged anchor chunks. `README.md` maps them to the official B.C. Core French Grades 6–8
@@ -76,7 +79,7 @@
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  the `bc-french-anchor-v12` cache version whenever cached resources change.
+  the `bc-french-anchor-v13` cache version whenever cached resources change.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
 - Every anchor `rule_tag` must exist in that chapter's `rule_clauses`.
