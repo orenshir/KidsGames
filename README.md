@@ -212,7 +212,7 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 7. Restore connectivity. No sign-in or upload is required.
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
-into **`bc-french-anchor-v13`**. Requests within its scope are cache-first.
+into the cache named by **`CACHE_NAME` in `sw.js`**. Requests within its scope are cache-first.
 Activation prunes only older `bc-french-anchor-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an
@@ -238,6 +238,7 @@ Playwright is **test-only tooling**, not a shipped application dependency.
 
 ```sh
 npm ci
+# Only if Chromium is missing and installation is permitted:
 npx playwright install --with-deps chromium
 npm run lint
 npm test
@@ -247,10 +248,21 @@ npm run screenshots
 npm run screenshots:all # Only for a complete gallery refresh
 ```
 
+Reuse installed dependencies and browsers before installing anything. If Chromium
+installation is denied but Google Chrome is installed, run `npm run test:chrome`
+or a focused test such as
+`npm run test:chrome -- tests/app.spec.js -g "completes time_frames"`.
+Use `PLAYWRIGHT_CHANNEL=chrome npm run check` for full checks or set the same
+variable with the screenshot scripts. No temporary configuration is needed;
+default commands still use Playwright's bundled Chromium. Do not retry a denied
+installation.
+
 Tests launch the static server automatically. They cover all eight single-recall
 chapters at 320 × 640, English meanings/concepts, desktop and Jelly Star layouts, retries,
 two-second peeks, repeatable daily seeds, persistence/reset, legacy-save compatibility,
 manifest icons, old-cache cleanup, and full offline play.
+The offline test reads the current cache name from the served `sw.js`, ensuring
+cache-version bumps do not leave a stale test expectation.
 
 [Agent instructions](./AGENTS.md) provide the repository-wide starting point and
 verified development commands.

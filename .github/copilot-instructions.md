@@ -7,12 +7,19 @@
   or generated bundles.
 - Serve: `node tools/serve.mjs` (or `npm run dev`), then open
   `http://127.0.0.1:4173/KidsGames/`. The server deliberately tests subpath hosting.
-- Test-only setup: Node 24 from `.nvmrc`, `npm ci`, then
-  `npx playwright install --with-deps chromium`.
+- Test-only setup: Node 24 from `.nvmrc`; reuse installed dependencies or run
+  `npm ci` if missing. Install Chromium with
+  `npx playwright install --with-deps chromium` only if missing and permitted.
+  If installation is denied but Google Chrome is installed, use
+  `npm run test:chrome` instead. Do not retry denied installations or create
+  temporary configs. Default commands still use Playwright's bundled Chromium.
 - Syntax checks: `npm run lint`. Full checks: `npm run check`.
 - Browser suite: `npm test`. Single file: `npm test -- tests/app.spec.js`.
   Single test: `npm test -- tests/app.spec.js -g "completes time_frames"`.
   Playwright launches the static server; there is no pre-test build.
+  Chrome selectors pass through: `npm run test:chrome -- tests/app.spec.js -g "completes time_frames"`.
+  Use `PLAYWRIGHT_CHANNEL=chrome npm run check` for full Chrome checks;
+  the same environment variable works with screenshot scripts.
 - Regenerate documentation screenshots: `npm run screenshots`; see
   `docs/README.md`. The screenshot suite is opt-in and writes real PNGs.
 - `.github/workflows/copilot-setup-steps.yml` must contain the single
@@ -25,7 +32,8 @@
 
 - Small requests need focused investigation, a direct change, and the smallest
   relevant validation, not a repository-wide audit or delegated work.
-- Reuse available dependencies and browsers instead of reinstalling them.
+- Reuse available dependencies and browsers instead of reinstalling them;
+  missing tooling may be installed only when permitted.
 - Documentation-only changes need no browser tests. For behavior changes, run
   syntax checks and the relevant tests together; include phone-fit tests for
   layout changes and offline completion for caching changes. Reserve
@@ -79,7 +87,9 @@
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  the `bc-french-anchor-v14` cache version whenever cached resources change.
+  `CACHE_NAME` in `sw.js` whenever cached resources change; it is the source of
+  truth for the current release. The offline test reads it from the served worker,
+  so do not hard-code release numbers in tests or documentation.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
 - Every anchor `rule_tag` must exist in that chapter's `rule_clauses`.

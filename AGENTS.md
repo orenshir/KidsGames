@@ -33,9 +33,10 @@ Run commands from the repository root using Node 24, as specified by `.nvmrc`.
 | --- | --- |
 | Serve, without installing dependencies | `node tools/serve.mjs` |
 | Restore test dependencies | `npm ci` |
-| Install test browser and system dependencies | `npx playwright install --with-deps chromium` |
+| Install test browser and system dependencies (only if missing and permitted) | `npx playwright install --with-deps chromium` |
 | Check JavaScript syntax | `npm run lint` |
 | Run browser tests | `npm test` |
+| Run browser tests with installed Google Chrome | `npm run test:chrome` |
 | Run application test file | `npm test -- tests/app.spec.js` |
 | Run a focused test | `npm test -- tests/app.spec.js -g "completes time_frames"` |
 | Run syntax and browser checks | `npm run check` |
@@ -46,14 +47,20 @@ The local URL is <http://127.0.0.1:4173/KidsGames/>. Playwright starts the serve
 automatically; no pre-test build is needed. Screenshot generation is opt-in:
 see [docs/README.md](docs/README.md).
 
+When Chromium installation is denied but Google Chrome is installed, use
+`npm run test:chrome -- tests/app.spec.js -g "completes time_frames"` for a
+focused test. `PLAYWRIGHT_CHANNEL=chrome` also works with `npm run check` and
+the screenshot scripts. Default commands still use Playwright's bundled
+Chromium. Do not retry a denied installation or create temporary configs.
+
 ## Change safeguards
 
 - Keep effort proportional to the request. For small fixes, inspect only the
   relevant files, implement directly, and run the smallest applicable checks.
   Do not launch subagents, broad audits, or unrelated refactors by default.
-- Reuse installed test tooling; install dependencies or Chromium only when
-  missing. Do not run the full browser suite or regenerate documentation
-  screenshots for every task. Use full checks for broad runtime changes and
+- Reuse installed test tooling and browsers; install dependencies or Chromium
+  only when missing and permitted. Do not run the full browser suite or
+  regenerate documentation screenshots for every task. Use full checks for broad runtime changes and
   screenshots only when requested or when updating the documented captures.
 - When screenshots are needed, use the six-image representative run by default;
   use `npm run screenshots:all` only for an explicitly requested full gallery.
@@ -73,6 +80,8 @@ see [docs/README.md](docs/README.md).
 - When cached runtime resources change, increment the service-worker cache
   version. Add new runtime files to its precache and the Pages staging list.
   Delete only old caches with this application's prefix.
+  The offline test reads the current cache name from `sw.js`; do not hard-code
+  release numbers in tests or documentation.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.
 - Keep beginner-friendly vocabulary and a focused teaching purpose. Sentences
