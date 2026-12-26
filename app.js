@@ -25,6 +25,7 @@ let resetArmed = false
 let lastRuleTag = null
 let focusAfterRender = false
 let utterance = null
+let stopWaitingForVoice = null
 const navigation = new Map()
 let restoringHistory = false
 
@@ -123,6 +124,7 @@ const listenButton = () => action('listen',
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   'listen', 'aria-label="Hear the chapter sentence" title="Hear the chapter sentence"')
 function stopSpeech() {
+  stopWaitingForVoice?.()
   if (!utterance) return
   utterance = null
   window.speechSynthesis.cancel()
@@ -135,6 +137,11 @@ function speechNotice(message) {
   }
   announce(message)
 }
+function frenchVoice() {
+  const voices = window.speechSynthesis.getVoices().filter((voice) =>
+    voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
+  return voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
+}
 function listen() {
   if (!chapter || !['entry', 'results'].includes(screen)) return
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
@@ -143,11 +150,34 @@ function listen() {
   }
   stopSpeech()
   try {
-    const voices = window.speechSynthesis.getVoices().filter((voice) =>
-      voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
-    const voice = voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
+    const voice = frenchVoice()
     if (!voice) {
-      speechNotice('No on-device French voice is ready. Enable or download a French voice in your phone’s speech settings, then try again.')
+      speechNotice('Loading on-device French voices…')
+      const synthesis = window.speechSynthesis
+      const checkVoice = (finished = false) => {
+        try {
+          if (frenchVoice()) {
+            stopWaitingForVoice()
+            speechNotice('A French voice is ready. Tap the speaker to hear the sentence.')
+          } else if (finished) {
+            stopWaitingForVoice()
+            speechNotice(synthesis.getVoices().length
+              ? 'No on-device French voice is ready. Enable or download a French voice in your phone’s speech settings, then try again.'
+              : 'Your browser has not provided any speech voices. Try again, or check that a French voice is enabled in your phone’s speech settings.')
+          }
+        } catch {
+          stopSpeech()
+          speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.')
+        }
+      }
+      const onVoicesChanged = () => checkVoice()
+      const timer = setTimeout(() => checkVoice(true), 2000)
+      stopWaitingForVoice = () => {
+        clearTimeout(timer)
+        synthesis.removeEventListener('voiceschanged', onVoicesChanged)
+        stopWaitingForVoice = null
+      }
+      synthesis.addEventListener('voiceschanged', onVoicesChanged)
       return
     }
     const sentence = new SpeechSynthesisUtterance(keySentence())
