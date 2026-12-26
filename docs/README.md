@@ -14,11 +14,17 @@ Run from the repository root with Node 24:
 
 ```sh
 npm ci
+# Only if Chromium is missing and installation is permitted:
 npx playwright install --with-deps chromium
 npm run screenshots
 # Only when the complete gallery needs refreshing:
 npm run screenshots:all
 ```
+
+Reuse installed tooling first. If Chromium installation is denied but Google
+Chrome is installed, use `PLAYWRIGHT_CHANNEL=chrome npm run screenshots`
+(or `PLAYWRIGHT_CHANNEL=chrome npm run screenshots:all` for the full gallery).
+Do not retry the denied installation or create a temporary configuration.
 
 The opt-in `tests/screenshots.spec.js` starts the static server automatically,
 checks that controls fit the phone, and
