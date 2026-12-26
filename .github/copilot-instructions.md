@@ -60,7 +60,9 @@
   completion IDs are preserved in storage but excluded from visible totals.
   Runtime validation rejects invalid content with a specific authoring error.
 - Each chapter has one study → hide → rebuild → reveal loop using only the
-  exact key sentence. No mutations, alternate sentences, detective exercises,
+  exact key sentence. An optional, skippable 3 × 3 sliding puzzle before recall
+  uses eight pieces of that sentence and one empty cell, shuffled by legal moves.
+  It never awards completion or persists unfinished play. No mutations, alternate sentences, detective exercises,
   or additional rounds. Daily is an optional picker with a repeatable local-date
   seed. Introductions and results show the English meaning and concept.
   Detailed rules and culture stay in the drawer.
@@ -73,13 +75,13 @@
 - Treat 320 × 640 through 480 × 854 portrait as the primary screen budget.
   Use `100dvh`, a header no taller than 48px, tap targets at least 48px, and
   primary footer actions at least 52px. Never bury a CTA or allow horizontal
-  scrolling. Keep active rounds to four chunks, with rules/culture in drawers.
+  scrolling. Keep recall rounds to four chunks (the optional grid has eight pieces), with rules/culture in drawers.
   `tests/helpers.js` checks view overflow and button positions.
 - All runtime asset references, manifest start/scope/icon URLs, and service
   worker precache paths must be relative `./` URLs. Do not hard-code
   `/KidsGames/` into runtime code; it is only a local/test hosting path.
 - Update `sw.js`'s precache list when adding runtime files. Bump
-  the `bc-french-anchor-v14` cache version whenever cached resources change.
+  the `bc-french-anchor-v15` cache version whenever cached resources change.
   Prune only this app's cache prefix; preserve other apps' caches on the origin.
   Preserve the full offline chapter-completion test.
 - Every anchor `rule_tag` must exist in that chapter's `rule_clauses`.

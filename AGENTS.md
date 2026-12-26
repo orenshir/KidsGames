@@ -80,6 +80,8 @@ see [docs/README.md](docs/README.md).
   verify the smallest phone layout. Keep culture in the Rule drawer.
 - Preserve one study → hide → rebuild → reveal loop per chapter, using only
   the exact key sentence. Show English meanings and concept explanations.
+  Before recall, allow the optional, skippable 3 x 3 sliding sentence puzzle:
+  eight pieces, one empty cell, solvable legal-move shuffles, no completion award.
   Do not add mutations, detective exercises, or extra recall rounds.
   Preserve repeatable daily seeds and two-second anchor reminders.
   Home has no toolbar. Show sentence · 2s belongs in the recall footer and

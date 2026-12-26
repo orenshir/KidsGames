@@ -52,6 +52,7 @@ function restoreNavigation(event) {
   focusAfterRender = true
   if (screen === 'home') renderHome()
   if (screen === 'entry') renderEntry()
+  if (screen === 'arrange') renderArrange()
   if (screen === 'play') renderPlay()
   if (screen === 'results') renderResults()
   if (saved.drawer) openDrawer(saved.drawer)
@@ -120,6 +121,17 @@ function persist() {
 }
 function announce(text) { $('#announcement').textContent = text }
 const keySentence = () => chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
+function sentenceBits() {
+  const words = keySentence().match(/\S+(?:\s+[^\p{L}\p{N}\s]+(?=\s|$))?/gu)
+  if (words.length < 8) return []
+  return Array.from({ length: 8 }, (_, index) =>
+    words.slice(Math.floor(index * words.length / 8), Math.floor((index + 1) * words.length / 8)).join(' '))
+}
+function adjacentCells(index) {
+  return Array.from({ length: 9 }, (_, cell) => cell).filter((cell) =>
+    Math.abs(Math.floor(cell / 3) - Math.floor(index / 3)) + Math.abs(cell % 3 - index % 3) === 1)
+}
+const arranged = () => session.grid.cells.every((bit, index) => bit === (index === 8 ? null : index))
 const listenButton = () => action('listen',
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   'listen', 'aria-label="Hear the chapter sentence" title="Hear the chapter sentence"')
@@ -290,7 +302,63 @@ function renderEntry() {
       action('role', escape(chunk.text), `role-slot role-${index}`, `data-index="${index}" lang="fr"`)).join('')}</div>
     <p class="meaning"><strong>Meaning:</strong> ${escape(item.meaning)}</p>
     <p class="role-info" id="role-info">Say it aloud. Tap a chunk for its role.</p>
-  </section>`, action('start', 'Hide & recall', 'primary'))
+  </section>`, (sentenceBits().length ? action('arrange', 'Arrange sentence') : '') +
+    action('start', 'Hide & recall', 'primary'))
+}
+function beginArrange() {
+  stopSpeech()
+  hidePeek()
+  const bits = sentenceBits()
+  if (!bits.length) {
+    announce('This sentence is too short for eight pieces. Use Hide & recall instead.')
+    return
+  }
+  const cells = [...bits.keys(), null]
+  let previous = -1
+  for (let step = 0; step < 40; step++) {
+    const empty = cells.indexOf(null)
+    const next = shuffle(adjacentCells(empty).filter((cell) => cell !== previous),
+      `${session.seed}:grid:${step}`)[0]
+    ;[cells[empty], cells[next]] = [cells[next], cells[empty]]
+    previous = empty
+  }
+  session.grid = { bits, cells }
+  if (arranged()) [cells[7], cells[8]] = [cells[8], cells[7]]
+  screen = 'arrange'
+  focusAfterRender = true
+  renderArrange()
+}
+function renderArrange() {
+  const { bits, cells } = session.grid
+  const solved = arranged()
+  const movable = adjacentCells(cells.indexOf(null))
+  paint(`<section class="screen arrangement">
+    <p class="eyebrow">OPTIONAL · SENTENCE PRACTICE</p>
+    <h1>Arrange the sentence</h1>
+    <p class="instruction">Read left to right, row by row. Slide a piece next to the empty cell. Leave the empty cell last.</p>
+    <div class="sentence-grid" role="group" aria-label="Sliding sentence puzzle">${cells.map((bit, cell) =>
+      bit === null ? '<span class="empty-cell" aria-label="Empty cell"></span>' :
+        action('slide', escape(bits[bit]), 'grid-tile',
+          `data-index="${cell}" data-bit="${bit}" lang="fr" aria-label="${escape(bits[bit])}, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}" ${solved || !movable.includes(cell) ? 'disabled' : ''}`)).join('')}</div>
+    <p class="feedback" role="status">${solved
+      ? 'Sentence arranged. Say it aloud, then try recalling it.'
+      : 'Tap a piece beside the empty cell, or skip to recall. No timer or penalties.'}</p>
+  </section>`, action('peek', 'Show sentence · 2s', '', 'id="anchor"') +
+    action('start', solved ? 'Hide & recall' : 'Skip to recall', 'primary'))
+}
+function slide(index) {
+  const cells = session.grid.cells
+  const empty = cells.indexOf(null)
+  if (arranged() || !adjacentCells(empty).includes(index)) return
+  ;[cells[empty], cells[index]] = [cells[index], cells[empty]]
+  sound('tap')
+  renderArrange()
+  if (arranged()) {
+    announce('Sentence arranged. Ready to hide and recall.')
+    $('[data-action="start"]').focus({ preventScroll: true })
+  } else {
+    $(`[data-action="slide"][data-index="${empty}"]`).focus({ preventScroll: true })
+  }
 }
 function beginSession() {
   stopSpeech()
@@ -361,6 +429,7 @@ function openDrawer(content) {
 function openRule() {
   if (!chapter) {
     openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
+      <p>Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.</p>
       <p>During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.</p>
       <p>There are no variations or detective exercises. After recall, see the same sentence, meaning, and concept again.</p>`)
     return
@@ -389,7 +458,7 @@ function openProgress() {
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
 function peek() {
-  if (screen !== 'play' || !$('#peek').hidden) return
+  if (!['play', 'arrange'].includes(screen) || !$('#peek').hidden) return
   $('#peek').textContent = keySentence()
   $('#peek').setAttribute('lang', 'fr')
   $('#peek').hidden = false
@@ -434,6 +503,7 @@ document.addEventListener('click', (event) => {
     return sound('tap')
   }
   if (name === 'start') return beginSession()
+  if (name === 'arrange' && screen === 'entry') return beginArrange()
   if (name === 'progress') return openProgress()
   if (name === 'reset') {
     if (!resetArmed) {
@@ -449,8 +519,9 @@ document.addEventListener('click', (event) => {
     }
     return
   }
-  if (screen !== 'play') return
   if (name === 'peek') return peek()
+  if (screen === 'arrange' && name === 'slide') return slide(index)
+  if (screen !== 'play') return
   if (name === 'place') { round.chosen.push(index); sound('tap'); renderPlay() }
   if (name === 'unplace') { round.chosen.splice(index, 1); sound('tap'); renderPlay() }
   if (name === 'check') check()

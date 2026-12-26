@@ -235,6 +235,104 @@ for (const chapter of chapters) {
     })
 }
 
+for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`optional sentence grid has eight pieces and solvable shuffles at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('./')
+    for (const chapter of chapters) {
+      await page.locator(`[data-id="${chapter.id}"]`).click()
+      await fitsPhone(page)
+      await page.locator('[data-action="arrange"]').click()
+      await expect(page.locator('.sentence-grid > *')).toHaveCount(9)
+      await expect(page.locator('.grid-tile')).toHaveCount(8)
+      await expect(page.locator('.empty-cell')).toHaveCount(1)
+      const board = await page.locator('.sentence-grid > *').evaluateAll((cells) =>
+        cells.map((cell) => cell.dataset.bit === undefined ? null : Number(cell.dataset.bit)))
+      const pieces = await page.locator('.grid-tile').evaluateAll((tiles) =>
+        tiles.map((tile) => ({ index: Number(tile.dataset.bit), text: tile.textContent })))
+      expect(pieces.sort((a, b) => a.index - b.index).map((piece) => piece.text).join(' '))
+        .toBe(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
+      expect(board).not.toEqual([0, 1, 2, 3, 4, 5, 6, 7, null])
+      const numbers = board.filter((bit) => bit !== null)
+      const inversions = numbers.reduce((sum, bit, index) =>
+        sum + numbers.slice(index + 1).filter((other) => other < bit).length, 0)
+      expect(inversions % 2).toBe(0)
+      const empty = board.indexOf(null)
+      for (const tile of await page.locator('.grid-tile').all()) {
+        const cell = Number(await tile.getAttribute('data-index'))
+        const adjacent = Math.abs(Math.floor(cell / 3) - Math.floor(empty / 3)) + Math.abs(cell % 3 - empty % 3) === 1
+        expect(await tile.isEnabled()).toBe(adjacent)
+        expect((await tile.boundingBox()).height).toBeGreaterThanOrEqual(48)
+      }
+      await fitsPhone(page)
+      const tile = page.locator('.grid-tile:enabled').first()
+      const movedBit = await tile.getAttribute('data-bit')
+      const movedFrom = Number(await tile.getAttribute('data-index'))
+      await tile.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator(`.grid-tile[data-index="${empty}"]`)).toHaveAttribute('data-bit', movedBit)
+      await expect(page.locator(`.grid-tile[data-index="${empty}"]`)).toBeFocused()
+      const moved = [...board]
+      ;[moved[empty], moved[movedFrom]] = [moved[movedFrom], moved[empty]]
+      await page.locator('#rule').click()
+      await page.goBack()
+      await expect(page.locator('.sentence-grid')).toBeVisible()
+      await page.goBack()
+      await expect(page.locator('[data-action="arrange"]')).toBeVisible()
+      await page.goForward()
+      expect(await page.locator('.sentence-grid > *').evaluateAll((cells) =>
+        cells.map((cell) => cell.dataset.bit === undefined ? null : Number(cell.dataset.bit)))).toEqual(moved)
+      await page.locator('#anchor').click()
+      await expect(page.locator('#peek')).toHaveText(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
+      await page.getByRole('button', { name: 'Skip to recall', exact: true }).click()
+      await expect(page.locator('#peek')).toBeHidden()
+      await expect(page.locator('[data-action="check"]')).toBeVisible()
+      expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+      await page.locator('#home').click()
+    }
+  })
+}
+
+test('solving the optional sentence grid leads to recall without awarding completion', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="arrange"]').click()
+  const board = await page.locator('.sentence-grid > *').evaluateAll((cells) =>
+    cells.map((cell) => cell.dataset.bit === undefined ? 8 : Number(cell.dataset.bit)))
+  const distance = (cells) => cells.reduce((sum, bit, cell) => bit === 8 ? sum :
+    sum + Math.abs(Math.floor(bit / 3) - Math.floor(cell / 3)) + Math.abs(bit % 3 - cell % 3), 0)
+  const queue = [{ cells: board, moves: [], cost: distance(board) }]
+  const visited = new Map([[board.join(), 0]])
+  let solution
+  while (queue.length && visited.size < 200000) {
+    queue.sort((a, b) => b.cost - a.cost)
+    const current = queue.pop()
+    if (!distance(current.cells)) { solution = current.moves; break }
+    const empty = current.cells.indexOf(8)
+    for (let cell = 0; cell < 9; cell++) {
+      if (Math.abs(Math.floor(cell / 3) - Math.floor(empty / 3)) + Math.abs(cell % 3 - empty % 3) !== 1) continue
+      const next = [...current.cells]
+      ;[next[cell], next[empty]] = [next[empty], next[cell]]
+      const moves = [...current.moves, cell]
+      if ((visited.get(next.join()) ?? Infinity) <= moves.length) continue
+      visited.set(next.join(), moves.length)
+      queue.push({ cells: next, moves, cost: moves.length + distance(next) })
+    }
+  }
+  expect(solution).toBeDefined()
+  for (const cell of solution) await page.locator(`[data-action="slide"][data-index="${cell}"]`).click()
+  await expect(page.locator('.feedback')).toContainText('Sentence arranged')
+  await expect(page.locator('[data-action="start"]')).toBeFocused()
+  expect(await page.locator('.grid-tile').allTextContents()).toEqual(
+    await page.locator('.grid-tile').evaluateAll((tiles) =>
+      [...tiles].sort((a, b) => Number(a.dataset.bit) - Number(b.dataset.bit)).map((tile) => tile.textContent)))
+  expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+  await fitsPhone(page)
+  await page.locator('[data-action="start"]').click()
+  await finishSession(page, chapters[0])
+  await expect(page.locator('.results')).toBeVisible()
+})
+
 test('recall retries and reminders have no penalties, and reset requires two taps', async ({ page }) => {
   await page.goto('./')
   await page.locator('[data-id="time_frames"]').click()
@@ -438,14 +536,16 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v13')
+  expect(keys).toContain('bc-french-anchor-v15')
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
   await page.reload()
   await expect(page.locator('.chapter')).toHaveCount(8)
   await page.locator('[data-id="pronoun_order"]').click()
-  await page.locator('[data-action="start"]').click()
+  await page.locator('[data-action="arrange"]').click()
+  await expect(page.locator('.grid-tile')).toHaveCount(8)
+  await page.getByRole('button', { name: 'Skip to recall', exact: true }).click()
   await finishSession(page, chapters[7])
   await expect(page.locator('.result-sentence')).toHaveText(chapters[7].anchor_chunks.map((chunk) => chunk.text).join(' '))
 })
