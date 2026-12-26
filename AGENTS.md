@@ -12,7 +12,7 @@ portrait screens. The runtime is vanilla HTML, CSS, and ES modules, with no
 application dependencies or build step. Do not introduce frameworks, bundlers,
 CDNs, remote fonts/audio, analytics, accounts, or external services.
 
-- `index.html`: application shell, header, thumb-zone actions, dialogs, and
+- `index.html`: application shell, contextual Chapters/Rule header, thumb-zone actions, dialogs, and
   accessible live region.
 - `styles.css`: phone frame and responsive layouts.
 - `app.js`: views, seeded practice sessions, synthesized sound, and progress.
@@ -82,6 +82,8 @@ see [docs/README.md](docs/README.md).
   the exact key sentence. Show English meanings and concept explanations.
   Do not add mutations, detective exercises, or extra recall rounds.
   Preserve repeatable daily seeds and two-second anchor reminders.
+  Home has no toolbar. Show sentence · 2s belongs in the recall footer and
+  Game effects in Progress. Rule explains sentence chunks before collapsed related examples.
   Do not add scores, stars,
   streaks, or penalties for mistakes or reminders.
 - Keep progress local, allow play when storage is unavailable, and never persist

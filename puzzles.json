@@ -41,16 +41,14 @@
   {
     "id": "phonics_liaison",
     "title": "Link sounds",
-    "learning_goal": "Remember the /z/ links before vowel sounds.",
+    "learning_goal": "Link les and des to the next word with a z sound.",
     "bc_strand": "Grades 6–8: French letter patterns and pronunciation",
     "culture_note": "Au Québec, on parle français au parc.",
-    "micro_rule": "In les amis and des idées, pronounce the final s as a z sound linked to the next word.",
+    "micro_rule": "When les or des comes before a vowel sound, say its s like z and join the words.",
     "rule_clauses": {
-      "liaison": "Say /z/ in les amis, les enfants, des idées, des envies, ils ont, and nous avons.",
-      "silent": "In leurs vélos, the plural s is silent before v. In parlent, the ending -ent is silent.",
-      "singular": "Il a has no /z/ link: il is singular. Ils ont has /z/ and a plural verb.",
-      "subject": "Match the written verb to the subject even when endings are silent: ils parlent, nous avons.",
-      "practice": "Say the examples aloud. This activity checks written patterns, not pronunciation; the Sound button plays game effects, not French speech."
+      "liaison": "Say les amis like lez-amis and les enfants like lez-enfants. Say des idées like dez-idées and des envies like dez-envies. The z sound joins the words; keep the spelling unchanged. This joining is called liaison.",
+      "silent": "Before a consonant sound, do not add z: in les vélos (the bikes), the s in les is silent.",
+      "practice": "Use the speaker beside the sentence to hear French if your device has a French voice. Say it aloud, then rebuild it. The activity checks word order, not your pronunciation."
     },
     "contrast_example": "Les‿amis / les‿enfants / des‿idées / des‿envies : /z/",
     "anchor_chunks": [
