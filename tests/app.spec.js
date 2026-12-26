@@ -56,14 +56,14 @@ test.describe('native sentence speech', () => {
         configurable: true,
       })
       Object.defineProperty(window, 'speechSynthesis', {
-        value: {
+        value: Object.assign(new EventTarget(), {
           getVoices: () => window.speechTest.voices,
           speak: (sentence) => {
             window.speechTest.last = sentence
             window.speechTest.spoken.push({ text: sentence.text, lang: sentence.lang, voice: sentence.voice.name })
           },
           cancel: () => { window.speechTest.cancellations++ },
-        },
+        }),
         configurable: true,
       })
     })
@@ -144,6 +144,53 @@ test.describe('native sentence speech', () => {
     await speaker.click()
     await page.evaluate(() => window.speechTest.last.onerror({ error: 'synthesis-failed' }))
     await fitsPhone(page)
+  })
+
+  test('waits for delayed voices and keeps playback on a user tap', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    const speaker = page.getByRole('button', { name: 'Hear the chapter sentence' })
+    await speaker.click()
+    await expect(page.locator('#speech-note')).toHaveText('Loading on-device French voices…')
+    await page.evaluate(() => {
+      window.speechTest.voices = [{ name: 'Remote French', lang: 'fr-CA', localService: false }]
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    await expect(page.locator('#speech-note')).toHaveText('Loading on-device French voices…')
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'Canadian French', lang: 'fr-CA', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    await expect(page.locator('#speech-note')).toContainText('A French voice is ready')
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+    await speaker.click()
+    await expect(page.locator('#speech-note')).toBeHidden()
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
+      text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '),
+      lang: 'fr-CA', voice: 'Canadian French',
+    }])
+  })
+
+  test('reports an empty browser voice list and cancels discovery before recall', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    const speaker = page.getByRole('button', { name: 'Hear the chapter sentence' })
+    await speaker.click()
+    await expect(page.locator('#speech-note')).toContainText('Your browser has not provided any speech voices')
+    await fitsPhone(page)
+    await speaker.click()
+    await expect(page.locator('#speech-note')).toHaveText('Loading on-device French voices…')
+    await page.locator('[data-action="start"]').click()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'French', lang: 'fr-FR', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+    await expect(page.locator('#announcement')).not.toContainText('A French voice is ready')
+    await finishSession(page, chapters[0])
+    await expect(page.locator('#speech-note')).toBeHidden()
   })
 
   test('unsupported devices show a notice and still allow recall', async ({ page }) => {

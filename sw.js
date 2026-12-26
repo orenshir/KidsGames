@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bc-french-anchor-v13'
+const CACHE_NAME = 'bc-french-anchor-v14'
 const CACHE_PREFIX = 'bc-french-anchor-'
 const CORE = [
   './', './index.html', './styles.css', './app.js', './puzzles.json',
