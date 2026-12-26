@@ -41,6 +41,15 @@ checks the order and, when correct, reveals the same sentence, English meaning,
 and concept. If the order is wrong, retry without a penalty. There are no
 mutations, alternate sentences, detective exercises, or extra recall rounds.
 
+Before recall, **Arrange sentence** offers an optional **3 × 3 sliding puzzle**.
+Eight pieces of the exact sentence are shuffled around one empty cell. Tap a
+neighbouring piece to slide it; arrange the sentence left to right, row by row,
+with the empty cell at the bottom right. Every shuffle is solvable. Use
+**Show sentence · 2s** for a reminder and **Skip to recall** at any time, or
+finish arranging and tap **Hide & recall**. Arranging alone does not mark a
+chapter complete. Short replacement sentences with fewer than eight words
+keep the original recall activity without the grid.
+
 **Daily** is an optional chapter picker using the local `YYYY-MM-DD`, not a
 schedule or another exercise. Replaying on the same day uses the same shuffle.
 

@@ -114,6 +114,14 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .tile-bank { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tile-bank .tile { font-size: var(--sentence); }
 .tile { min-width: 0; }
+.sentence-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(64px, 1fr)); gap: 8px;
+  width: 100%; max-height: 360px; flex: 1; min-height: 208px;
+}
+.grid-tile { min-width: 0; font-size: var(--chip); background: #eaf1e8; }
+.grid-tile:disabled { opacity: 1; color: var(--muted); background: #f0f0e8; }
+.empty-cell { border: 2px dashed #b8cbbc; border-radius: 12px; }
 .feedback { min-height: 40px; font-size: 14px; line-height: 1.35; color: #8b3829; display: flex; align-items: center; }
 .results .card { text-align: center; }
 .result-sentence { font-size: var(--sentence); margin-top: 12px; }
