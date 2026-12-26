@@ -519,7 +519,11 @@ test('legacy saves preserve completed chapters and sound but discard gamificatio
   await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('caches every chapter, prunes old app caches, and completes a session offline', async ({ page, context }) => {
+test('caches every chapter, prunes old app caches, and completes a session offline', async ({ page, context, request }) => {
+  const worker = await request.get('./sw.js')
+  expect(worker.ok()).toBeTruthy()
+  const cacheDeclaration = (await worker.text()).match(/^const CACHE_NAME = ['"]([^'"]+)['"]/m)
+  expect(cacheDeclaration).not.toBeNull()
   await page.goto('./')
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   await page.evaluate(async () => {
@@ -536,7 +540,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys).toContain('bc-french-anchor-v15')
+  expect(keys.filter((key) => key.startsWith('bc-french-anchor-'))).toEqual([cacheDeclaration[1]])
   expect(keys).not.toContain('bc-french-anchor-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
