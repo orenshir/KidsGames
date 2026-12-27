@@ -253,11 +253,13 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       expect(pieces.sort((a, b) => a.index - b.index).map((piece) => piece.text).join(' '))
         .toBe(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
       expect(board).not.toEqual([0, 1, 2, 3, 4, 5, 6, 7, null])
+      const empty = board.indexOf(null)
+      await expect(page.locator('.empty-cell')).toContainText(
+        `Empty cell, row ${Math.floor(empty / 3) + 1}, column ${empty % 3 + 1}`)
       const numbers = board.filter((bit) => bit !== null)
       const inversions = numbers.reduce((sum, bit, index) =>
         sum + numbers.slice(index + 1).filter((other) => other < bit).length, 0)
       expect(inversions % 2).toBe(0)
-      const empty = board.indexOf(null)
       for (const tile of await page.locator('.grid-tile').all()) {
         const cell = Number(await tile.getAttribute('data-index'))
         const adjacent = Math.abs(Math.floor(cell / 3) - Math.floor(empty / 3)) + Math.abs(cell % 3 - empty % 3) === 1
@@ -293,14 +295,14 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
   })
 }
 
-test('solving the optional sentence grid leads to recall without awarding completion', async ({ page }) => {
-  await page.goto('./')
-  await page.locator('[data-id="time_frames"]').click()
-  await page.locator('[data-action="arrange"]').click()
+async function solveGrid(page, target, bits) {
   const board = await page.locator('.sentence-grid > *').evaluateAll((cells) =>
     cells.map((cell) => cell.dataset.bit === undefined ? 8 : Number(cell.dataset.bit)))
-  const distance = (cells) => cells.reduce((sum, bit, cell) => bit === 8 ? sum :
-    sum + Math.abs(Math.floor(bit / 3) - Math.floor(cell / 3)) + Math.abs(bit % 3 - cell % 3), 0)
+  const distance = (cells) => cells.reduce((sum, bit, cell) => {
+    if (bit === 8) return sum
+    const goal = target.indexOf(bit)
+    return sum + Math.abs(Math.floor(goal / 3) - Math.floor(cell / 3)) + Math.abs(goal % 3 - cell % 3)
+  }, 0)
   const queue = [{ cells: board, moves: [], cost: distance(board) }]
   const visited = new Map([[board.join(), 0]])
   let solution
@@ -314,6 +316,8 @@ test('solving the optional sentence grid leads to recall without awarding comple
       const next = [...current.cells]
       ;[next[cell], next[empty]] = [next[empty], next[cell]]
       const moves = [...current.moves, cell]
+      if (bits && next[8] === 8 && next.slice(0, 8).every((bit, index) => bits[bit] === bits[index]) &&
+          next.join() !== target.join()) continue
       if ((visited.get(next.join()) ?? Infinity) <= moves.length) continue
       visited.set(next.join(), moves.length)
       queue.push({ cells: next, moves, cost: moves.length + distance(next) })
@@ -321,6 +325,13 @@ test('solving the optional sentence grid leads to recall without awarding comple
   }
   expect(solution).toBeDefined()
   for (const cell of solution) await page.locator(`[data-action="slide"][data-index="${cell}"]`).click()
+}
+
+test('solving the optional sentence grid leads to recall without awarding completion', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="arrange"]').click()
+  await solveGrid(page, [0, 1, 2, 3, 4, 5, 6, 7, 8])
   await expect(page.locator('.feedback')).toContainText('Sentence arranged')
   await expect(page.locator('[data-action="start"]')).toBeFocused()
   expect(await page.locator('.grid-tile').allTextContents()).toEqual(
@@ -465,6 +476,20 @@ test('storage denial still allows play and synthesized sound toggling', async ({
   await solveStep(page, chapters[0])
 })
 
+test('malformed saved progress repairs storage after the next successful save', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('bc-french-anchor-progress-v1', '{malformed')
+  })
+  await page.goto('./')
+  await expect(page.getByText('Progress is session-only', { exact: true })).toBeVisible()
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="start"]').click()
+  await finishSession(page, chapters[0])
+  await expect(page.locator('.results')).not.toContainText('Progress is session-only')
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
+  expect(saved).toEqual({ completed: ['time_frames'], sound: false })
+})
+
 test('daily seed repeats solo puzzles without tracking daily history', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
   await page.goto('./')
@@ -493,7 +518,7 @@ test('legacy saves preserve completed chapters and sound but discard gamificatio
   await page.addInitScript(() => {
     if (!localStorage.getItem('bc-french-anchor-progress-v1')) {
       localStorage.setItem('bc-french-anchor-progress-v1', JSON.stringify({
-        completed: ['time_frames'], stars: 5, sound: true,
+        completed: ['time_frames', 'time_frames'], stars: 5, sound: true,
         queue: { 'time_frames:past': { chapter_id: 'time_frames', rule_tag: 'past', box: 2, due: '2020-01-01' } },
         daily: { '2020-01-01': [{ chapter_id: 'time_frames' }] },
       }))
@@ -648,6 +673,52 @@ test.describe('replaceable sentence content', () => {
       await page.locator('.review-list [data-id="new_sentence"]').click()
       await expect(page.locator('h1')).toHaveText(chapter.title)
     })
+
+  test('punctuation-only tokens do not enable the puzzle', async ({ page }) => {
+    const chapter = replacement()
+    chapter.anchor_chunks = [
+      { text: '« Je', role: 'subject', rule_tag: 'completed_action' },
+      { text: 'lui parle,', role: 'pronoun', rule_tag: 'completed_action' },
+      { text: 'et je', role: 'connector', rule_tag: 'completed_action' },
+      { text: 'lui souris. »', role: 'pronoun', rule_tag: 'completed_action' },
+    ]
+    await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+    await page.goto('./')
+    await page.locator('[data-id="new_sentence"]').click()
+    await expect(page.locator('[data-action="arrange"]')).toHaveCount(0)
+    await expect(page.locator('[data-action="start"]')).toBeVisible()
+  })
+
+  test('repeated grid pieces are solved by text, not their IDs', async ({ page }) => {
+    const chapter = replacement()
+    chapter.anchor_chunks = [
+      { text: 'oui oui', role: 'first', rule_tag: 'completed_action' },
+      { text: 'non non', role: 'second', rule_tag: 'completed_action' },
+      { text: 'je vais', role: 'third', rule_tag: 'completed_action' },
+      { text: 'au parc', role: 'fourth', rule_tag: 'completed_action' },
+    ]
+    const bits = ['oui', 'oui', 'non', 'non', 'je', 'vais', 'au', 'parc']
+    await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+    await page.goto('./')
+    await page.locator('[data-id="new_sentence"]').click()
+    await page.locator('[data-action="arrange"]').click()
+
+    await solveGrid(page, [2, 3, 0, 1, 4, 5, 6, 7, 8], bits)
+    await expect(page.locator('.grid-tile')).toHaveText(['non', 'non', 'oui', 'oui', 'je', 'vais', 'au', 'parc'])
+    await expect(page.locator('.empty-cell')).toHaveText('Empty cell, row 3, column 3')
+    await expect(page.locator('.feedback')).not.toContainText('Sentence arranged')
+    await expect(page.locator('[data-action="start"]')).toHaveText('Skip to recall')
+    expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+
+    await solveGrid(page, [1, 0, 3, 2, 4, 5, 6, 7, 8], bits)
+    const board = await page.locator('.sentence-grid > *').evaluateAll((cells) =>
+      cells.map((cell) => cell.dataset.bit === undefined ? 8 : Number(cell.dataset.bit)))
+    expect(board).toEqual([1, 0, 3, 2, 4, 5, 6, 7, 8])
+    await expect(page.locator('.grid-tile')).toHaveText(bits)
+    await expect(page.locator('.feedback')).toContainText('Sentence arranged')
+    await expect(page.locator('[data-action="start"]')).toBeFocused()
+    expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+  })
 
   const invalidContent = [
     { name: 'empty curriculum', content: () => [], message: 'provide at least one chapter' },
