@@ -253,11 +253,13 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       expect(pieces.sort((a, b) => a.index - b.index).map((piece) => piece.text).join(' '))
         .toBe(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
       expect(board).not.toEqual([0, 1, 2, 3, 4, 5, 6, 7, null])
+      const empty = board.indexOf(null)
+      await expect(page.locator('.empty-cell')).toContainText(
+        `Empty cell, row ${Math.floor(empty / 3) + 1}, column ${empty % 3 + 1}`)
       const numbers = board.filter((bit) => bit !== null)
       const inversions = numbers.reduce((sum, bit, index) =>
         sum + numbers.slice(index + 1).filter((other) => other < bit).length, 0)
       expect(inversions % 2).toBe(0)
-      const empty = board.indexOf(null)
       for (const tile of await page.locator('.grid-tile').all()) {
         const cell = Number(await tile.getAttribute('data-index'))
         const adjacent = Math.abs(Math.floor(cell / 3) - Math.floor(empty / 3)) + Math.abs(cell % 3 - empty % 3) === 1
@@ -465,6 +467,20 @@ test('storage denial still allows play and synthesized sound toggling', async ({
   await solveStep(page, chapters[0])
 })
 
+test('malformed saved progress repairs storage after the next successful save', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('bc-french-anchor-progress-v1', '{malformed')
+  })
+  await page.goto('./')
+  await expect(page.getByText('Progress is session-only', { exact: true })).toBeVisible()
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="start"]').click()
+  await finishSession(page, chapters[0])
+  await expect(page.locator('.results')).toContainText('Saved for offline')
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
+  expect(saved).toEqual({ completed: ['time_frames'], sound: false })
+})
+
 test('daily seed repeats solo puzzles without tracking daily history', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
   await page.goto('./')
@@ -493,7 +509,7 @@ test('legacy saves preserve completed chapters and sound but discard gamificatio
   await page.addInitScript(() => {
     if (!localStorage.getItem('bc-french-anchor-progress-v1')) {
       localStorage.setItem('bc-french-anchor-progress-v1', JSON.stringify({
-        completed: ['time_frames'], stars: 5, sound: true,
+        completed: ['time_frames', 'time_frames'], stars: 5, sound: true,
         queue: { 'time_frames:past': { chapter_id: 'time_frames', rule_tag: 'past', box: 2, due: '2020-01-01' } },
         daily: { '2020-01-01': [{ chapter_id: 'time_frames' }] },
       }))
@@ -648,6 +664,21 @@ test.describe('replaceable sentence content', () => {
       await page.locator('.review-list [data-id="new_sentence"]').click()
       await expect(page.locator('h1')).toHaveText(chapter.title)
     })
+
+  test('punctuation-only tokens do not enable the puzzle', async ({ page }) => {
+    const chapter = replacement()
+    chapter.anchor_chunks = [
+      { text: '« Je', role: 'subject', rule_tag: 'completed_action' },
+      { text: 'lui parle,', role: 'pronoun', rule_tag: 'completed_action' },
+      { text: 'et je', role: 'connector', rule_tag: 'completed_action' },
+      { text: 'lui souris. »', role: 'pronoun', rule_tag: 'completed_action' },
+    ]
+    await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+    await page.goto('./')
+    await page.locator('[data-id="new_sentence"]').click()
+    await expect(page.locator('[data-action="arrange"]')).toHaveCount(0)
+    await expect(page.locator('[data-action="start"]')).toBeVisible()
+  })
 
   const invalidContent = [
     { name: 'empty curriculum', content: () => [], message: 'provide at least one chapter' },

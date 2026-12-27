@@ -64,6 +64,8 @@ regenerate them to show the current content. See the
 | Daily chapter | [View](screenshots/480x854/daily-entry.png) | [View](screenshots/320x640/daily-entry.png) |
 | Daily results | [View](screenshots/480x854/daily-results.png) | [View](screenshots/320x640/daily-results.png) |
 
-The full capture command now writes `01-recall.png` for the single recall view.
-The linked legacy recall capture remains until screenshots are explicitly
-regenerated.
+The full capture command writes `01-recall.png` for the single recall view.
+The legacy `01-lock.png` files shown above are retained only as historical
+captures and are not the current recall screen. Regenerate screenshots before
+documenting a UI release; the representative run updates only the six default
+captures listed at the top.

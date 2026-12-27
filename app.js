@@ -6,10 +6,7 @@ let storageAvailable = true
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
   if (saved && Array.isArray(saved.completed)) {
-    progress = {
-      completed: saved.completed.filter((id) => typeof id === 'string'),
-      sound: saved.sound === true,
-    }
+    progress = normalizeProgress(saved)
   }
 } catch { storageAvailable = false }
 
@@ -115,14 +112,35 @@ function shuffle(items, seed) {
   }
   return result
 }
+function normalizeProgress(saved) {
+  return {
+    completed: [...new Set(saved.completed.filter((id) => typeof id === 'string'))],
+    sound: saved.sound === true,
+  }
+}
 function persist() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)) }
+  try {
+    progress = normalizeProgress(progress)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
+    storageAvailable = true
+  }
   catch { storageAvailable = false }
 }
 function announce(text) { $('#announcement').textContent = text }
 const keySentence = () => chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
 function sentenceBits() {
-  const words = keySentence().match(/\S+(?:\s+[^\p{L}\p{N}\s]+(?=\s|$))?/gu)
+  const words = []
+  let pending = ''
+  for (const token of keySentence().trim().split(/\s+/).filter(Boolean)) {
+    if (/[\p{L}\p{N}]/u.test(token)) {
+      words.push(pending ? `${pending} ${token}` : token)
+      pending = ''
+    } else if (words.length) {
+      words[words.length - 1] += ` ${token}`
+    } else {
+      pending = pending ? `${pending} ${token}` : token
+    }
+  }
   if (words.length < 8) return []
   return Array.from({ length: 8 }, (_, index) =>
     words.slice(Math.floor(index * words.length / 8), Math.floor((index + 1) * words.length / 8)).join(' '))
@@ -131,7 +149,8 @@ function adjacentCells(index) {
   return Array.from({ length: 9 }, (_, cell) => cell).filter((cell) =>
     Math.abs(Math.floor(cell / 3) - Math.floor(index / 3)) + Math.abs(cell % 3 - index % 3) === 1)
 }
-const arranged = () => session.grid.cells.every((bit, index) => bit === (index === 8 ? null : index))
+const arranged = () => session.grid.cells[8] === null &&
+  session.grid.cells.slice(0, 8).every((bit, index) => session.grid.bits[bit] === session.grid.bits[index])
 const listenButton = () => action('listen',
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   'listen', 'aria-label="Hear the chapter sentence" title="Hear the chapter sentence"')
@@ -337,7 +356,7 @@ function renderArrange() {
     <h1>Arrange the sentence</h1>
     <p class="instruction">Read left to right, row by row. Slide a piece next to the empty cell. Leave the empty cell last.</p>
     <div class="sentence-grid" role="group" aria-label="Sliding sentence puzzle">${cells.map((bit, cell) =>
-      bit === null ? '<span class="empty-cell" aria-label="Empty cell"></span>' :
+      bit === null ? `<span class="empty-cell"><span class="sr-only">Empty cell, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}</span></span>` :
         action('slide', escape(bits[bit]), 'grid-tile',
           `data-index="${cell}" data-bit="${bit}" lang="fr" aria-label="${escape(bits[bit])}, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}" ${solved || !movable.includes(cell) ? 'disabled' : ''}`)).join('')}</div>
     <p class="feedback" role="status">${solved
