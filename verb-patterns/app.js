@@ -73,7 +73,8 @@ function listen(text) {
     sentence.lang = voice.lang
     sentence.onend = () => { if (utterance === sentence) utterance = null }
     sentence.onerror = () => {
-      if (utterance === sentence) utterance = null
+      if (utterance !== sentence) return
+      utterance = null
       if (note) note.textContent = 'Could not play speech. You can still use the written model.'
     }
     if (note) note.textContent = ''
@@ -114,7 +115,7 @@ function render(focus = true) {
     ${phase === 'transfer' ? `<p>${escape(transfer.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([transfer.chunks[0], '____', ...transfer.chunks.slice(2)]))}</p>
       <label for="answer">Type the missing verb form</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" lang="fr"><p>No word bank this time. Think or say it first.</p>` : ''}
     ${phase === 'result' ? `${example(transfer)}<p>${escape(tense.construction_note)}</p><p>Compare the subject and verb. You can revisit the model or try another variation.</p>` : ''}
-    <p id="feedback" role="status">${escape(feedback)}</p><p id="speech-note" class="speech-note" role="status"></p>`
+    <p id="feedback" role="status" tabindex="-1">${escape(feedback)}</p><p id="speech-note" class="speech-note" role="status"></p>`
   if (['build', 'transfer'].includes(phase) || (phase === 'choice' && !solved)) view.querySelector('h1 [data-speak]').remove()
   const button = (action, label, disabled = false) => `<button data-action="${action}" ${disabled ? 'disabled' : ''}>${label}</button>`
   actions.innerHTML = ({
@@ -144,7 +145,7 @@ function act(action) {
     if (!selected.every((slot, index) => slot === index)) {
       feedback = 'Not quite. Think about who acts, the verb, then the place or expression. Undo a chunk or review the model.'
       render(false)
-      actions.querySelector('[data-action="check"]').focus()
+      view.querySelector('#feedback').focus()
       return
     }
     phase = 'reveal'; feedback = 'You rebuilt the exact model. Read it with its meaning.'
@@ -183,8 +184,7 @@ view.addEventListener('click', (event) => {
   } else return
   render(false)
   if (choice) {
-    if (solved) actions.querySelector('button').focus()
-    else view.querySelector(`[data-choice="${CSS.escape(choice.dataset.choice)}"]`).focus()
+    view.querySelector('#feedback').focus()
   } else if (part) {
     const next = view.querySelector('[data-part]:not(:disabled)')
     if (next) next.focus()
@@ -198,6 +198,8 @@ view.addEventListener('click', (event) => {
 view.addEventListener('keydown', (event) => {
   if (event.target.id === 'answer' && event.key === 'Enter') act('check-transfer')
 })
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech() })
+window.addEventListener('pagehide', stopSpeech)
 async function boot() {
   try { validateVerbs(verbs); render(false); notice() }
   catch (error) { console.error(error); view.textContent = error.message; return }

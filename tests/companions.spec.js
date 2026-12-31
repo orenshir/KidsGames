@@ -121,6 +121,71 @@ test('Verb Memory speaks models with local French voices, not unfinished exercis
   expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(2)
 })
 
+for (const app of ['verb-patterns', 'word-families']) {
+  test(`Verb Memory stops speech and pending voices on lifecycle changes through ${app}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const listeners = new Set()
+      window.speechTest = {
+        voices: [{ name: 'Canadian', lang: 'fr-CA', localService: true }],
+        spoken: [], cancellations: 0,
+        voicesChanged: () => { for (const listener of listeners) listener() },
+      }
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        value: class { constructor(text) { this.text = text } }, configurable: true,
+      })
+      Object.defineProperty(window, 'speechSynthesis', {
+        value: {
+          getVoices: () => window.speechTest.voices,
+          speak: (sentence) => window.speechTest.spoken.push(sentence),
+          cancel: () => { window.speechTest.cancellations++ },
+          addEventListener: (type, listener) => { if (type === 'voiceschanged') listeners.add(listener) },
+          removeEventListener: (type, listener) => { if (type === 'voiceschanged') listeners.delete(listener) },
+        }, configurable: true,
+      })
+    })
+    await page.goto(`./${app}/`)
+    await page.getByRole('button', { name: 'Hear Je joue au parc.' }).click()
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    await page.evaluate(() => window.speechTest.spoken[0].onerror())
+    await expect(page.locator('#speech-note')).toBeEmpty()
+    await page.evaluate(() => window.speechTest.spoken[1].onerror())
+    await expect(page.locator('#speech-note')).toContainText('Could not play speech')
+
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+    await page.evaluate(() => window.speechTest.spoken[2].onerror())
+    await expect(page.locator('#speech-note')).toBeEmpty()
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+      window.speechTest.voices = []
+    })
+    for (const event of ['visibilitychange', 'pagehide']) {
+      await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+      await expect(page.locator('#speech-note')).toContainText('Loading')
+      await page.evaluate((event) => {
+        if (event === 'visibilitychange') {
+          Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+          document.dispatchEvent(new Event(event))
+          Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+        } else window.dispatchEvent(new Event(event))
+        window.speechTest.voices = [{ name: 'Canadian', lang: 'fr-CA', localService: true }]
+        window.speechTest.voicesChanged()
+      }, event)
+      expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(3)
+      await page.evaluate(() => { window.speechTest.voices = [] })
+    }
+    await page.evaluate(() => { window.speechTest.voices = [{ name: 'Canadian', lang: 'fr-CA', localService: true }] })
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
+  })
+}
+
 test('Verb Memory keeps keyboard focus while changing verbs', async ({ page }) => {
   await page.goto('./verb-patterns/')
   await page.getByRole('button', { name: 'Hide & rebuild' }).click()
@@ -278,16 +343,19 @@ for (const width of [320, 480]) {
         const wrong = forms.find((form) => form.answer !== forms[1].answer).answer
         await page.locator(`[data-choice="${wrong}"]`).click()
         await expect(page.locator('#feedback')).toContainText('Not quite')
+        await expect(page.locator('#feedback')).toBeFocused()
         await fits(page)
         await page.locator(`[data-choice="${forms[1].answer}"]`).focus()
         await page.keyboard.press('Enter')
         await expect(page.locator('#feedback')).toContainText(forms[1].meaning)
+        await expect(page.locator('#feedback')).toBeFocused()
         await page.getByRole('button', { name: 'Hide & rebuild' }).click()
         await expect(page.locator('.sentence, details, [data-speak]')).toHaveCount(0)
         await expect(page.getByRole('button', { name: 'Check sentence' })).toBeDisabled()
         for (const slot of [1, 0, 2, 3]) await page.locator(`[data-part="${slot}"]`).click()
         await page.getByRole('button', { name: 'Check sentence' }).click()
         await expect(page.locator('#feedback')).toContainText('Not quite')
+        await expect(page.locator('#feedback')).toBeFocused()
         await fits(page)
         while (await page.locator('[data-undo]').count()) await page.locator('[data-undo]').last().click()
         for (const slot of [0, 1, 2, 3]) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'word-families-v9'
+const CACHE_NAME = 'word-families-v10'
 const CACHE_PREFIX = 'word-families-'
 const CORE = ['./', './index.html', './app.js', './manifest.json', './icon-192.png', './icon-512.png',
   '../verb-patterns/app.js', '../verb-patterns/content.js', '../verb-patterns/styles.css']
