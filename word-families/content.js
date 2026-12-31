@@ -24,19 +24,23 @@ export function validateItems(data) {
     ids.add(item.id)
     require(text(item.surface) && text(item.meaning) && text(item.example?.fr) && text(item.example?.en),
       path, 'provide French, English and a translated example')
-    if (item.morphemes !== undefined) {
-      require(Array.isArray(item.morphemes) && item.morphemes.length > 0 &&
-        item.morphemes.every((part) => part && text(part.text) && text(part.kind) && text(part.explanation)) &&
-        item.morphemes.map((part) => part.text).join('') === item.surface,
-      `${path}.morphemes`, 'label segments that reconstruct the exact surface')
-    }
+    require(Array.isArray(item.morphemes) && item.morphemes.length > 0 &&
+      item.morphemes.every((part) => part && text(part.text) && text(part.kind) && text(part.explanation)) &&
+      item.morphemes.map((part) => part.text).join('') === item.surface,
+    `${path}.morphemes`, 'label segments that reconstruct the exact surface')
   })
   data.forEach((item, index) => {
+    require(Array.isArray(item.word_family_ids) && item.word_family_ids.length === 2,
+      `items[${index}].word_family_ids`, 'provide two related forms for the family challenge')
     for (const field of ['word_family_ids', 'contrast_pair_ids']) {
       if (item[field] !== undefined) require(Array.isArray(item[field]) &&
         new Set(item[field]).size === item[field].length &&
         item[field].every((id) => ids.has(id) && id !== item.id),
       `items[${index}].${field}`, 'reference distinct other items')
     }
+    const family = [item, ...item.word_family_ids.map((id) => data.find((entry) => entry.id === id))]
+    require(new Set(family.map((entry) => entry.surface)).size === family.length &&
+      new Set(family.map((entry) => entry.meaning)).size === family.length,
+    `items[${index}].word_family_ids`, 'family choices need distinct French forms and meanings')
   })
 }

@@ -14,16 +14,29 @@ Label the shared base and each word's ending explicitly. This is an
 OG-informed, structured practice activity, not a complete Orton-Gillingham
 intervention or a syllable-decoding lesson.
 
+Objective: use a shared base and changing endings to distinguish the meanings
+of related garden and milk words in simple contexts. This supports the B.C.
+Core French emphasis on high-frequency
+vocabulary, letter patterns and communicating meaning; see the
+[Grade 8 curriculum](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french).
+This small activity is practice, not evidence of mastery; learning and enjoyment
+have not yet been validated with representative learners.
+
 Learning loop:
 
 1. Notice the labelled parts; say the word while finger-tracing the model.
 2. Optionally tap shuffled parts to build the exact French form. Tap placed
    parts to undo; Check gives a gentle ordering hint or confirms the form.
 3. Hide the French, retaining only the English retrieval prompt; say and reveal.
-4. Compare, then choose "Practise again" or "Next word". These are practice
-   choices, not scores or evidence of mastery.
+4. Compare, then try Family detective: use the studied form as a clue to choose
+   a related form for its English meaning. Incorrect choices explain their
+   meaning and allow another try; correct choices explain the ending and give
+   a translated example. Try another related form or return to the word.
+   "Practise again" and "Next word" remain choices, not scores or mastery.
 
 Examples, translated family forms and explanations stay in a collapsed panel.
+Optional on-device French speech is available for the model, example and
+confirmed detective answer, never hidden recall or unanswered choices.
 The main study/build/recall views fit 320 × 640 through 480 × 854 portrait,
 with fixed footer actions; expanded explanations may scroll. Assembly is
 optional and requires no phone keyboard. Spelling entry remains deferred.
@@ -36,8 +49,8 @@ optional and requires no phone keyboard. Spelling entry remains deferred.
 | `surface` | French word or complete expression |
 | `meaning` | Natural English meaning |
 | `example` | Object with French sentence and English translation |
-| `morphemes` | Optional ordered segments with `text`, `kind`, and plain-language `explanation` |
-| `word_family_ids` | Optional references to related items |
+| `morphemes` | Ordered segments with `text`, `kind`, and plain-language `explanation` |
+| `word_family_ids` | Two related forms with distinct surfaces and meanings |
 | `contrast_pair_ids` | Optional references to items with a useful contrast |
 
 Morpheme segment text must reconstruct the surface exactly. Use explicit

@@ -13,7 +13,7 @@ async function fits(page) {
     contentViewport: document.querySelector('main').clientWidth,
     viewport: innerWidth,
     header: document.querySelector('header').getBoundingClientRect().height,
-    buttons: [...document.querySelectorAll('button')].filter((node) => !node.hidden).map((node) => {
+    buttons: [...document.querySelectorAll('button')].filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => {
       const box = node.getBoundingClientRect()
       return { width: box.width, height: box.height }
     }),
@@ -50,6 +50,9 @@ test('companion contracts validate authored content and reject malformed entries
     (data) => { data[0].morphemes[0].text = 'wrong' },
     (data) => { data[0].word_family_ids = ['missing'] },
     (data) => { data[0].contrast_pair_ids = [data[0].id] },
+    (data) => { data[0].word_family_ids = [] },
+    (data) => { data[1].meaning = data[0].meaning },
+    (data) => { data[0].contrast_pair_ids = ['walk'] },
   ]) {
     const data = clone(items); mutate(data)
     expect(() => validateItems(data)).toThrow(/Word Families items\[/)
@@ -83,6 +86,56 @@ test('word families teach related vocabulary rather than verb conjugations', () 
     'jardiner', 'jardinage', 'jardinier', 'laitier', 'laiterie', 'laitage',
   ])
   expect(items.every((item) => item.word_family_ids.length === 2)).toBe(true)
+})
+
+test('Word Families speaks models and confirmed answers with local French voices only', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.speechTest = {
+      voices: [
+        { name: 'Remote', lang: 'fr-CA', localService: false },
+        { name: 'French', lang: 'fr-FR', localService: true },
+        { name: 'Canadian', lang: 'fr-CA', localService: true },
+      ],
+      spoken: [], cancellations: 0,
+    }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      value: class { constructor(text) { this.text = text } }, configurable: true,
+    })
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => window.speechTest.voices,
+        speak: (sentence) => { window.speechTest.spoken.push({ text: sentence.text, voice: sentence.voice.name }) },
+        cancel: () => { window.speechTest.cancellations++ },
+      }, configurable: true,
+    })
+  })
+  await page.goto('./word-families/')
+  await page.getByRole('button', { name: 'Hear the French form' }).click()
+  await page.locator('summary').click()
+  await page.getByRole('button', { name: 'Hear the example sentence' }).click()
+  await page.locator('summary').click()
+  await expect.poll(() => page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+  await page.getByRole('button', { name: 'Hide French' }).click()
+  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+  await expect(page.locator('[data-speak]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reveal French' }).click()
+  await page.getByRole('button', { name: 'Family detective' }).click()
+  await expect(page.locator('[data-speak]')).toHaveCount(0)
+  await page.locator(`[data-choice="${items[0].word_family_ids[0]}"]`).click()
+  await page.getByRole('button', { name: 'Hear the correct form and example' }).click()
+  const target = items.find((item) => item.id === items[0].word_family_ids[0])
+  expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([
+    { text: items[0].surface, voice: 'Canadian' },
+    { text: items[0].example.fr, voice: 'Canadian' },
+    { text: `${target.surface}. ${target.example.fr}`, voice: 'Canadian' },
+  ])
+  await page.getByRole('button', { name: 'Another clue' }).click()
+  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
+  await page.getByRole('button', { name: 'Back to word' }).click()
+  await page.evaluate(() => { window.speechTest.voices = [{ name: 'Remote', lang: 'fr-CA', localService: false }] })
+  await page.getByRole('button', { name: 'Hear the French form' }).click()
+  await expect(page.locator('#speech-note')).toContainText('No on-device French voice')
+  expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(3)
 })
 
 for (const width of [320, 480]) {
@@ -156,6 +209,43 @@ for (const width of [320, 480]) {
     await page.getByRole('button', { name: 'Reveal French' }).click()
     await expect(page.getByRole('heading', { name: items[1].surface, exact: true })).toBeVisible()
     await wordActivityFits(page)
+  })
+
+  test(`Word Families detective applies family meanings with feedback at ${width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./word-families/')
+    await expect(page.locator('#status')).toContainText('Saved for offline')
+    await context.setOffline(true)
+    await page.reload()
+    for (const [index, item] of items.entries()) {
+      await page.locator('#item').selectOption(String(index))
+      await expect(page.locator('.instruction')).toContainText(item.morphemes.at(-1).explanation)
+      await page.getByRole('button', { name: 'Hide French' }).click()
+      await page.getByRole('button', { name: 'Reveal French' }).click()
+      await page.getByRole('button', { name: 'Family detective' }).click()
+      for (const id of item.word_family_ids) {
+        const target = items.find((entry) => entry.id === id)
+        await expect(page.locator('.prompt')).toContainText(target.meaning)
+        await expect(page.locator('[data-choice]')).toHaveCount(item.word_family_ids.length + 1)
+        await wordActivityFits(page)
+        await page.locator(`[data-choice="${item.id}"]`).focus()
+        await page.keyboard.press('Enter')
+        await expect(page.locator('#feedback')).toContainText(`${item.surface} means ${item.meaning}`)
+        await expect(page.locator('#feedback [lang="fr"]')).toHaveText([item.surface])
+        await expect(page.locator(`[data-choice="${id}"]`)).toBeEnabled()
+        await wordActivityFits(page)
+        await page.locator(`[data-choice="${id}"]`).focus()
+        await page.keyboard.press('Enter')
+        await expect(page.locator('#feedback')).toContainText(target.morphemes.at(-1).explanation)
+        await expect(page.locator('#feedback')).toContainText(target.example.fr)
+        await expect(page.locator('#feedback [lang="fr"]')).toHaveText([target.surface, target.example.fr])
+        await expect(page.locator('[data-choice]:not(:disabled)')).toHaveCount(0)
+        await wordActivityFits(page)
+        await page.getByRole('button', { name: 'Another clue' }).click()
+      }
+      await page.getByRole('button', { name: 'Back to word' }).click()
+      await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
+    }
   })
 
   test(`Verb Patterns masks exactly two cells without leaking answers at ${width}px offline`, async ({ page, context }) => {

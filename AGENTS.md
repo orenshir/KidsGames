@@ -19,6 +19,19 @@ same chapter content without making bonus rounds or scores the goal. Design for
 small portrait phones (320 × 640 through 480 × 854, including 3-inch screens),
 with visible primary actions, no horizontal overflow, and thumb-friendly controls.
 
+## Learning definition of done
+
+Follow the learning design and release criteria in
+[the detailed guidance](.github/copilot-instructions.md#learning-design-and-definition-of-done):
+map a specific objective to B.C. Core French, use accurate meaningful examples,
+and apply OG-informed explicit, structured, cumulative instruction adapted to
+French. Design an enjoyable, low-pressure game around meaningful choices,
+feedback, retry and independent retrieval or transfer. Verify the complete
+loop, accessibility, phone fit and offline use; check clarity and enjoyment
+with representative learners when feasible, and identify unvalidated outcomes.
+Do not present the app as individualized OG intervention or claim mastery or
+learning gains from completion alone.
+
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js`: app directory,
   with an offline cache limited to its own files. Do not intercept app routes or
   delete legacy anchor caches.
