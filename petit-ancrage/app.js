@@ -37,8 +37,7 @@ let utterance = null
 let stopWaitingForVoice = null
 const navigation = new Map()
 let restoringHistory = false
-let playerCount = 1
-const exerciseScreens = ['builder', 'pattern', 'memory', 'proofreader', 'handoff', 'journey-results']
+const exerciseScreens = ['builder', 'pattern', 'memory', 'proofreader', 'journey-results']
 
 function rememberNavigation(drawer = null) {
   if (!chapters.length || restoringHistory) return
@@ -70,7 +69,6 @@ function restoreNavigation(event) {
   if (screen === 'builder') renderBuilder()
   if (screen === 'pattern') renderPattern()
   if (screen === 'memory') renderMemory()
-  if (screen === 'handoff') renderHandoff()
   if (screen === 'journey-results') renderJourneyResults()
   if (saved.drawer) openDrawer(saved.drawer)
   restoringHistory = false
@@ -389,6 +387,7 @@ function paint(content, footer) {
   $('#thumb-zone').innerHTML = footer
   header()
   if (focusAfterRender) {
+    $('#view').scrollTop = 0
     $('#view').focus({ preventScroll: true })
     focusAfterRender = false
   }
@@ -413,9 +412,7 @@ function renderHome() {
       `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : 'Study · recall'}</small>`,
       'chapter', `data-id="${escape(item.id)}"`)).join('')}</div>
     <div class="status-line"><span>${escape(connectionText())}</span><span>Daily seed: ${today()}</span></div>
-  </section>`, action('players', playerCount === 1 ? '1 player' : '2 players', '',
-    `aria-pressed="${playerCount === 2}" aria-label="Toggle two-player pass-and-play"`) +
-    action('daily', 'Daily · Start', 'primary'))
+  </section>`, action('daily', 'Daily · Start', 'primary'))
 }
 function entry(item, daily = false) {
   stopSpeech()
@@ -441,7 +438,7 @@ function renderEntry() {
       action('role', escape(chunk.text), `role-slot role-${index}`, `data-index="${index}" lang="fr"`)).join('')}</div>
     <p class="meaning"><strong>Meaning:</strong> ${escape(item.meaning)}</p>
     <div class="entry-extra"><p class="role-info" id="role-info">Say it aloud. Tap a chunk for its role.</p>${action('proofreader', 'Busted!')}</div>
-  </section>`, action('journey', session.player ? `Player ${session.player} · Start` : 'Start chapter', 'primary') +
+  </section>`, action('journey', 'Start chapter', 'primary') +
     (sentenceBits().length ? action('arrange', 'Arrange sentence') : '') +
     action('start', 'Hide & recall'))
 }
@@ -449,7 +446,7 @@ function beginJourney() {
   stopSpeech()
   hidePeek()
   if (!session.journey) {
-    session = { seed: session.seed, journey: true, player: 1, players: playerCount }
+    session = { seed: session.seed, journey: true }
   }
   beginBuilder()
 }
@@ -467,7 +464,7 @@ function beginBuilder() {
 function renderBuilder() {
   const word = chapter.word_sentence
   paint(`<section class="screen builder">
-    <p class="eyebrow">PLAYER ${session.player} · ANCHOR LOCK-IN</p>
+    <p class="eyebrow">ANCHOR LOCK-IN</p>
     <p id="speech-note" class="subtitle" hidden></p>
     <div class="card meaning-prompt">${action('language', 'EN / עב', '', `aria-label="Switch meaning to ${round.language === 'en' ? 'Hebrew' : 'English'}" aria-pressed="${round.language === 'he'}"`)}
       <p lang="${round.language}" dir="${round.language === 'he' ? 'rtl' : 'ltr'}">${escape(word[round.language])}</p></div>
@@ -530,7 +527,7 @@ function renderPattern() {
   const choice = round.choices[round.candidate]
   const done = round.checked.length === 2
   paint(`<section class="screen pattern">
-    <p class="eyebrow">PLAYER ${session.player} · PATTERN MATCH</p>
+    <p class="eyebrow">PATTERN MATCH</p>
     <h1>Where does it fit?</h1>
     <p class="instruction">Choose a word. Tap where it fits, then Check. Test both words.</p>
     <div class="pattern-sentences">${round.sentences.map((sentence, index) => `<div class="card pattern-sentence">
@@ -585,7 +582,7 @@ function beginMemory() {
 }
 function renderMemory() {
   paint(`<section class="screen memory">
-    <p class="eyebrow">PLAYER ${session.player} · OPTIONAL COOLDOWN</p>
+    <p class="eyebrow">OPTIONAL COOLDOWN</p>
     <h1>Memory flip</h1>
     <div class="memory-grid" role="group" aria-label="Six memory pairs">${round.cards.map((card, index) => {
       const matched = round.matched.includes(card.pair)
@@ -621,22 +618,9 @@ function flipMemory(index) {
 }
 function finishJourney() {
   hidePeek()
-  if (session.player < session.players) {
-    session = { seed: session.seed, journey: true, player: session.player + 1, players: session.players }
-    screen = 'handoff'
-    round = null
-    focusAfterRender = true
-    renderHandoff()
-  } else {
-    screen = 'journey-results'
-    focusAfterRender = true
-    renderJourneyResults()
-  }
-}
-function renderHandoff() {
-  paint(`<section class="screen handoff"><h1>Pass to Player ${session.player}</h1>
-    <p>Study the same anchor, then try the same seeded exercises. Take your time.</p></section>`,
-  action('handoff', `Player ${session.player} · Ready`, 'primary'))
+  screen = 'journey-results'
+  focusAfterRender = true
+  renderJourneyResults()
 }
 function renderJourneyResults() {
   paint(`<section class="screen results"><p class="eyebrow">CHAPTER PRACTICE COMPLETE</p>
@@ -937,13 +921,32 @@ function openDrawer(content) {
   rememberNavigation(content)
   $('#drawer-content').innerHTML = content
   if (!$('#drawer').open) $('#drawer').showModal()
+  $('#drawer-content').scrollTop = 0
+  $('#drawer-content').focus({ preventScroll: true })
+}
+function watchOverflow(region, hint) {
+  const update = () => {
+    // The hint must not create its own need for scrolling.
+    const available = region.clientHeight + (hint.hidden ? 0 : hint.offsetHeight)
+    const overflow = region.scrollHeight > available + 1
+    hint.hidden = !overflow
+    const above = region.scrollTop > 1
+    const below = region.scrollTop + region.clientHeight < region.scrollHeight - 1
+    hint.textContent = !overflow ? '' : above
+      ? (below ? '↑ Scroll up · More below ↓' : '↑ Scroll up')
+      : 'Scroll for more ↓'
+  }
+  const resize = new ResizeObserver(update)
+  resize.observe(region)
+  new MutationObserver(update).observe(region, { childList: true, subtree: true, characterData: true, attributes: true })
+  region.addEventListener('scroll', update, { passive: true })
 }
 function openRule() {
   if (!chapter) {
     openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
       <p>Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.</p>
       <p>During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.</p>
-      <p>Start chapter adds an English/Hebrew word builder, an eight-piece word slide, two-sentence pattern matching, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. The word builder saves chapter completion. Choose two players on home to pass the same seeded journey to a friend.</p>
+      <p>Start chapter adds an English/Hebrew word builder, an eight-piece word slide, two-sentence pattern matching, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. The word builder saves chapter completion.</p>
       <p>Busted! is separate optional proofreading: tap traps and choose repairs, or use No Bugs · Valid for a clean note. ␠ marks a space. Missed rules stay on this device for spaced review; points and streaks last only for that set of notes.</p>`)
     return
   }
@@ -999,6 +1002,8 @@ function peek() {
   peekTimer = setTimeout(hidePeek, 2000)
 }
 
+watchOverflow($('#view'), $('#view-scroll-hint'))
+watchOverflow($('#drawer-content'), $('#drawer-scroll-hint'))
 $('#home').addEventListener('click', home)
 $('#rule').addEventListener('click', openRule)
 $('#close-drawer').addEventListener('click', () => {
@@ -1019,11 +1024,6 @@ document.addEventListener('click', (event) => {
   const name = button.dataset.action
   const index = Number(button.dataset.index)
   if (name === 'home') return home()
-  if (name === 'players') {
-    playerCount = playerCount === 1 ? 2 : 1
-    renderHome()
-    return
-  }
   if (name === 'chapter') {
     $('#drawer').close()
     return entry(chapters.find((item) => item.id === button.dataset.id))
@@ -1046,7 +1046,7 @@ document.addEventListener('click', (event) => {
     $('#role-info').textContent = chapter.anchor_chunks[index].role
     return sound('tap')
   }
-  // Standalone study actions leave guided mode; history keeps the saved handoff session.
+  // Standalone study actions leave guided mode.
   if (screen === 'entry' && ['start', 'arrange', 'proofreader'].includes(name)) session = { seed: session.seed }
   if (name === 'start') return beginSession()
   if (name === 'journey' && screen === 'entry') return beginJourney()
@@ -1081,7 +1081,6 @@ document.addEventListener('click', (event) => {
     if (name === 'memory-skip' || (name === 'journey-finish' && round.matched.length === 6)) return finishJourney()
     return
   }
-  if (name === 'handoff' && screen === 'handoff') { screen = 'entry'; renderEntry(); return }
   if (name === 'proofreader' && screen === 'entry') return beginProofreader()
   if (name === 'arrange' && screen === 'entry') return beginArrange()
   if (name === 'progress') return openProgress()
@@ -1146,10 +1145,26 @@ async function boot() {
   home()
   if ('serviceWorker' in navigator) {
     try {
-      await navigator.serviceWorker.register('./sw.js')
-      await navigator.serviceWorker.ready
-      if (!navigator.serviceWorker.controller) {
-        await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+      const registration = await navigator.serviceWorker.register('./sw.js')
+      if (!registration.active) await new Promise((resolve, reject) => {
+        const worker = registration.installing || registration.waiting
+        const check = () => {
+          if (worker.state === 'activated') resolve()
+          if (worker.state === 'redundant') reject(new Error('Offline installation failed.'))
+        }
+        worker.addEventListener('statechange', check)
+        check()
+      })
+      if (navigator.serviceWorker.controller?.scriptURL !== registration.active.scriptURL) {
+        await new Promise((resolve) => {
+          const check = () => {
+            if (navigator.serviceWorker.controller?.scriptURL !== registration.active.scriptURL) return
+            navigator.serviceWorker.removeEventListener('controllerchange', check)
+            resolve()
+          }
+          navigator.serviceWorker.addEventListener('controllerchange', check)
+          check()
+        })
       }
       offlineReady = true
       if (screen === 'home') renderHome()

@@ -32,7 +32,7 @@ button {
   touch-action: manipulation;
 }
 button:disabled { cursor: default; opacity: .45; }
-button:focus-visible, input:focus-visible { outline: 3px solid #bc651e; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, #drawer-content:focus-visible { outline: 3px solid #bc651e; outline-offset: 2px; }
 button:not(:disabled):active { transform: translateY(1px); }
 h1, h2, h3, p { margin: 0; overflow-wrap: anywhere; }
 h1 { font-size: clamp(23px, 5.8vw, 29px); line-height: 1.15; }
@@ -65,15 +65,18 @@ small { font-size: 12px; line-height: 1.3; color: var(--muted); }
   padding: 0 3px;
 }
 #proof-controls { display: contents; }
-main { min-height: 0; overflow: hidden; padding: 14px; }
+.view-panel { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+main { min-height: 0; padding: 14px; }
+main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-color: var(--teal) var(--paper); }
+.scroll-hint { padding: 4px 8px; font-size: 12px; font-weight: 750; text-align: center; color: var(--teal); border-top: 1px solid var(--line); }
 #view:focus { outline: none; }
-.screen { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.screen { height: 100%; min-height: min-content; display: flex; flex-direction: column; gap: 12px; }
 .eyebrow { color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
 .masthead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .listen { flex: 0 0 48px; width: 48px; padding: 8px; display: grid; place-items: center; }
 .listen svg { fill: currentColor; }
 .subtitle { color: var(--muted); font-size: 14px; }
-.chapter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; min-height: 0; }
+.chapter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; min-height: min-content; }
 .chapter {
   text-align: left; display: flex; flex-direction: column; justify-content: center;
   gap: 4px; font-size: 14px; padding: 8px 10px;
@@ -140,7 +143,7 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 .memory-card.matched:disabled { opacity: 1; background: #e0efdf; }
 .round-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .instruction { font-size: 16px; color: var(--muted); }
-.play-space { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.play-space { flex: 1; min-height: min-content; display: flex; flex-direction: column; gap: 12px; }
 .sentence-well {
   display: flex; flex-wrap: wrap; gap: 6px; align-content: center;
   flex: 1; min-height: 124px; padding: 12px; border: 2px dashed #b8cbbc; border-radius: 16px;
@@ -195,11 +198,13 @@ main { min-height: 0; overflow: hidden; padding: 14px; }
 dialog {
   width: min(calc(100vw - 28px), 440px); max-height: min(calc(100dvh - 80px), 730px);
   padding: 16px; border: 1px solid var(--line); border-radius: 20px;
-  color: var(--ink); background: var(--paper); overflow: auto;
+  color: var(--ink); background: var(--paper); overflow: hidden;
 }
+dialog[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; }
 dialog::backdrop { background: #132c3399; }
-#drawer-content { display: flex; flex-direction: column; gap: 12px; }
-#close-drawer { width: 100%; margin-top: 14px; position: sticky; bottom: 0; min-height: 52px; }
+#drawer-content { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 3px; }
+#drawer-content > * { flex-shrink: 0; }
+#close-drawer { width: 100%; margin-top: 14px; min-height: 52px; }
 .rule-clause { padding: 10px; border-radius: 10px; background: #eaf1e8; font-size: 14px; }
 .rule-clause.highlight { background: #ffe7de; border: 1px solid #b84b32; }
 .rule-example { display: flex; flex-direction: column; gap: 6px; }
@@ -221,9 +226,11 @@ dialog::backdrop { background: #132c3399; }
   .screen { gap: 8px; }
   .entry { gap: 6px; }
   .pattern { gap: 6px; }
+  .proofreader { gap: 6px; }
   .pattern-sentences { gap: 8px; }
   .pattern-sentence.card { padding: 8px; }
   .card { padding: 10px; }
+  .proof-note { padding: 8px; }
   .play-space { gap: 8px; }
   .anchor-slots, .chapter-grid { gap: 6px; }
   .role-slot { min-height: 54px; }

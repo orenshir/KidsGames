@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { chapters, fitsPhone } from './helpers.js'
+import { anchorURL, chapters, fitsPhone } from './helpers.js'
+
+test.use({ baseURL: anchorURL })
 
 async function openJourney(page, chapter) {
   await page.locator(`[data-id="${chapter.id}"]`).click()
@@ -187,18 +189,35 @@ test('pattern slots keep authored spacing and name the chosen word', async ({ pa
   await expect(sentence.locator('button')).toHaveAccessibleName(/^Sentence [12] slot: n'$/)
 })
 
-test('standalone study actions after a handoff leave guided mode', async ({ page }) => {
+test('Back from the builder preserves standalone study actions', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('button', { name: 'Toggle two-player pass-and-play' }).click()
   await openJourney(page, chapters[0])
-  await goToMemory(page, chapters[0])
-  await page.locator('[data-action="memory-skip"]').click()
-  await page.locator('[data-action="handoff"]').click()
+  await page.goBack()
+  await expect(page.locator('.entry')).toBeVisible()
+  await expect(page.locator('#proof-controls')).toBeHidden()
+  await expect(page.locator('#home')).toHaveText('‹ Chapters')
   await page.locator('[data-action="arrange"]').click()
   await expect(page.getByRole('heading', { name: 'Arrange the sentence' })).toBeVisible()
   await expect(page.locator('[data-action="slide-next"]')).toHaveCount(0)
   await page.goBack()
-  await expect(page.locator('[data-action="journey"]')).toHaveText('Player 2 · Start')
+  await page.locator('[data-action="proofreader"]').click()
+  await proofread(page, chapters[0])
+  await expect(page.locator('.entry')).toBeVisible()
+})
+
+test('standalone study actions leave guided mode', async ({ page }) => {
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await goToMemory(page, chapters[0])
+  await page.locator('[data-action="memory-skip"]').click()
+  await expect(page.getByText('CHAPTER PRACTICE COMPLETE', { exact: true })).toBeVisible()
+  await page.locator('[data-action="home"]').click()
+  await page.locator(`[data-id="${chapters[0].id}"]`).click()
+  await page.locator('[data-action="arrange"]').click()
+  await expect(page.getByRole('heading', { name: 'Arrange the sentence' })).toBeVisible()
+  await expect(page.locator('[data-action="slide-next"]')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.locator('[data-action="journey"]')).toHaveText('Start chapter')
   await page.locator('[data-action="proofreader"]').click()
   await proofread(page, chapters[0])
   await expect(page.locator('.entry')).toBeVisible()
@@ -277,24 +296,17 @@ test('memory handles mismatches, prevents matching the same card, and completes 
   await expect(page.getByText('CHAPTER PRACTICE COMPLETE', { exact: true })).toBeVisible()
 })
 
-test('daily and two-player rotation use the same seeded word pool and patterns, and reset per-player rounds', async ({ page }) => {
+test('daily uses the same seeded word pool and patterns', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
   await page.goto('./')
-  await page.getByRole('button', { name: 'Toggle two-player pass-and-play' }).click()
+  await expect(page.locator('#thumb-zone button')).toHaveCount(1)
+  await expect(page.locator('#thumb-zone button')).toHaveText('Daily · Start')
   await page.locator('[data-action="daily"]').click()
   const title = await page.locator('h1').textContent()
   const selected = chapters.find((item) => item.title === title)
   await page.locator('[data-action="journey"]').click()
   const firstBank = await page.locator('.builder-bank button').allTextContents()
   const firstPattern = await goToMemory(page, selected)
-  await page.locator('[data-action="memory-skip"]').click()
-  await expect(page.getByRole('heading', { name: 'Pass to Player 2' })).toBeVisible()
-  await page.locator('[data-action="handoff"]').click()
-  await expect(page.locator('.entry')).toBeVisible()
-  await page.locator('[data-action="journey"]').click()
-  await expect(page.locator('.builder-tray button')).toHaveCount(0)
-  expect(await page.locator('.builder-bank button').allTextContents()).toEqual(firstBank)
-  expect(await goToMemory(page, selected)).toEqual(firstPattern)
   await page.locator('[data-action="memory-skip"]').click()
   await expect(page.getByText('CHAPTER PRACTICE COMPLETE', { exact: true })).toBeVisible()
   await page.reload()

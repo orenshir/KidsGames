@@ -12,10 +12,14 @@ portrait screens. The runtime is vanilla HTML, CSS, and ES modules, with no
 application dependencies or build step. Do not introduce frameworks, bundlers,
 CDNs, remote fonts/audio, analytics, accounts, or external services.
 
-- `index.html`: application shell, contextual Chapters/Rule header, thumb-zone actions, dialogs, and
+- Root `index.html`, `directory.css`, `directory.js`, and `sw.js`: app directory,
+  with an offline cache limited to its own files. Do not intercept app routes or
+  delete legacy anchor caches.
+- Anchor runtime files below live in `petit-ancrage/`.
+- `petit-ancrage/index.html`: application shell, contextual Chapters/Rule header, thumb-zone actions, dialogs, and
   accessible live region.
 - `styles.css`: phone frame and responsive layouts.
-- `app.js`: views, seeded practice journeys, bilingual prompts, pass-and-play,
+- `app.js`: views, seeded practice journeys, bilingual prompts,
   synthesized sound, and local chapter/rule-review progress.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
   Replace key sentences, English meanings, and concepts here; anchor chunks carry local
@@ -47,7 +51,8 @@ Run commands from the repository root using Node 24, as specified by `.nvmrc`.
 | Regenerate documentation screenshots with installed Chrome | `PLAYWRIGHT_CHANNEL=chrome npm run screenshots` |
 | Regenerate the complete screenshot gallery with installed Chrome | `PLAYWRIGHT_CHANNEL=chrome npm run screenshots:all` |
 
-The local URL is <http://127.0.0.1:4173/KidsGames/>. Playwright starts the server
+The local app directory is <http://127.0.0.1:4173/KidsGames/>; Petit Ancrage is at
+<http://127.0.0.1:4173/KidsGames/petit-ancrage/>. Playwright starts the server
 automatically; no pre-test build is needed. Screenshot generation is opt-in:
 see [docs/README.md](docs/README.md).
 
@@ -95,8 +100,9 @@ the existing CI browser setup is unchanged.
   Delete only old caches with this application's prefix.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
-  Companion assets use their own worker versions. Pages staging includes all
-  three companion directories alongside the anchor files.
+  Each app uses its own worker version and cache prefix. Pages staging includes
+  all four app directories alongside the root directory files. Petit Ancrage uses
+  `petit-ancrage-` caches; legacy `bc-french-anchor-` caches remain untouched.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.
   Optional chapter vocabulary uses unique IDs, exact chunk substrings, English
@@ -121,8 +127,7 @@ the existing CI browser setup is unchanged.
   speaks on tap using an on-device French voice; only outlined neighbouring cards move.
   Busted! alone has session-only streaks/points and gentle -1 mistake penalties
   (floor 0); never penalize anchor reminders or standalone recall.
-  Daily seeds every guided shuffle. Two-player pass-and-play repeats the same
-  seeded journey with fresh answers after a handoff; do not persist players.
+  Daily seeds every guided shuffle.
 - Keep progress local, allow play when storage is unavailable, and never persist
   unfinished sessions. Preserve the two-tap reset. Store completions
   and sound preference only in the anchor save; do not track daily history.
