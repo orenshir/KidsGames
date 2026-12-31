@@ -1,10 +1,10 @@
 # Learning app roadmap
 
-Status: proposed implementation plans, not shipped features.
+Status: phases 1–4 have implemented baseline slices, included in Pages staging.
 
 Keep Petit Ancrage focused on a small set of memorable French sentences.
 Use companion apps for vocabulary retrieval, verb tables, and eventually
-branching reading. All experiences remain single-player and offline-first.
+branching reading. Companions remain single-player and offline-first.
 
 ## Delivery order
 
@@ -41,12 +41,12 @@ It does not mean every proposed mode or an extensive content library.
 
 ## Scope boundaries
 
-The current app stores chapter completions and sound preference only. Its
+The anchor save stores chapter completions and sound preference only. Its
 Daily feature is a deterministic local-date picker, not a review schedule.
-Leitner queues, tense-table recall, alternate sentences, Proofreader, Pattern
-Match, and Memory Flip are not current baseline features.
+The existing guided Proofreader, Pattern Match, Memory Flip, pass-and-play
+and separate rule-review queue are preserved, not introduced by this roadmap.
 
-Do not add these modes or scheduling to Petit Ancrage as part of this roadmap.
+Do not add companion modes or new scheduling to Petit Ancrage.
 Companion review scheduling is optional and separate from Daily.
 Keep unfinished anchor sessions unpersisted.
 
@@ -68,6 +68,12 @@ apps' caches. Do not regenerate screenshots unless updating documented captures.
 Documentation-only planning changes need no browser run.
 
 Extract shared code only after two working apps demonstrate the same need.
-Independent installation does not yet decide separate repositories versus
-separate published directories; settle that deployment detail before creating
-companion manifests or workers.
+Deployment uses separate directories in this repository: `word-families/`,
+`verb-patterns/` and `branching-stories/`. Each contains its own manifest, icons
+and scoped worker. The Pages workflow stages all three directories alongside
+the original app, without a build step.
+
+The delivered slices intentionally exclude optional scheduling, spelling entry,
+three-cell masking, additional tenses, story libraries and the conditional
+general-purpose Recall Cards app. No demonstrated content need exists for the
+latter. No shared runtime framework was extracted.

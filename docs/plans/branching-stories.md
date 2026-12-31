@@ -1,7 +1,12 @@
 # Phase 4: short choose-your-path stories
 
-Status: future plan, after the vocabulary and verb baselines.
+Status: baseline implemented in `branching-stories/`, after the vocabulary
+and verb slices, and included in Pages staging.
 This is a reading companion, not another required anchor recall mode.
+
+The first story is **Un après-midi à Victoria**: seven scenes, two endings,
+and familiar actions in a park and library. Sentence and choice translations
+are authored locally. Reading and toggle state stay in memory only.
 
 ## First story
 
@@ -87,13 +92,13 @@ or cross-app progress synchronization to the first version.
 
 ## Acceptance criteria
 
-- [ ] All routes from the start reach an authored ending; all scenes are reachable.
-- [ ] Every French sentence and choice has an accurate English translation.
-- [ ] Every translation can be shown and hidden independently without navigation.
-- [ ] French remains visible and translations never auto-dismiss.
-- [ ] Back restores the previous scene and its in-session translation states.
-- [ ] Replay clears reading history; reload starts fresh without corrupting saves.
-- [ ] After initial caching, every branch, ending, and translation works offline.
-- [ ] All-expanded translations fit without horizontal overflow or trapped controls.
-- [ ] Keyboard and screen-reader users can translate, choose, go back, and replay.
-- [ ] Other apps' caches, storage, and installations remain unaffected.
+- [x] All routes from the start reach an authored ending; all scenes are reachable.
+- [x] Every French sentence and choice has an authored, checked English translation.
+- [x] Every translation can be shown and hidden independently without navigation.
+- [x] French remains visible and translations never auto-dismiss.
+- [x] Back restores the previous scene and its in-session translation states.
+- [x] Replay clears reading history; reload starts fresh without corrupting saves.
+- [x] After initial caching, every branch, ending, and translation works offline.
+- [x] All-expanded translations fit without horizontal overflow or trapped controls.
+- [x] Semantic controls support keyboard translation, choices, Back and replay.
+- [x] Other apps' caches, storage, and installations remain unaffected.

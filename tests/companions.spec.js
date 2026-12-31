@@ -1,0 +1,259 @@
+import { expect, test } from '@playwright/test'
+import { items, validateItems } from '../word-families/content.js'
+import { verbs, validateVerbs } from '../verb-patterns/content.js'
+import { story, validateStory } from '../branching-stories/content.js'
+
+const apps = ['word-families', 'verb-patterns', 'branching-stories']
+const clone = (data) => JSON.parse(JSON.stringify(data))
+
+async function fits(page) {
+  const measurements = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    contentWidth: document.querySelector('main').scrollWidth,
+    contentViewport: document.querySelector('main').clientWidth,
+    viewport: innerWidth,
+    header: document.querySelector('header').getBoundingClientRect().height,
+    buttons: [...document.querySelectorAll('button')].filter((node) => !node.hidden).map((node) => {
+      const box = node.getBoundingClientRect()
+      return { width: box.width, height: box.height }
+    }),
+    footer: document.querySelector('footer').getBoundingClientRect().bottom,
+    height: innerHeight,
+  }))
+  expect(measurements.width).toBeLessThanOrEqual(measurements.viewport)
+  expect(measurements.contentWidth).toBeLessThanOrEqual(measurements.contentViewport)
+  expect(measurements.header).toBeLessThanOrEqual(48)
+  expect(measurements.footer).toBeLessThanOrEqual(measurements.height)
+  for (const box of measurements.buttons) {
+    expect(box.height).toBeGreaterThanOrEqual(48)
+    expect(box.width).toBeGreaterThanOrEqual(48)
+  }
+  for (const button of await page.locator('footer button').all()) {
+    expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(52)
+    await expect(button).toBeInViewport()
+  }
+}
+
+test('companion contracts validate authored content and reject malformed entries', () => {
+  expect(() => validateItems(items)).not.toThrow()
+  expect(() => validateVerbs(verbs)).not.toThrow()
+  expect(() => validateStory(story)).not.toThrow()
+  for (const mutate of [
+    (data) => { data[1].id = data[0].id },
+    (data) => { data[0].example.en = '' },
+    (data) => { data[0].morphemes[0].text = 'wrong' },
+    (data) => { data[0].word_family_ids = ['missing'] },
+    (data) => { data[0].contrast_pair_ids = ['walk'] },
+  ]) {
+    const data = clone(items); mutate(data)
+    expect(() => validateItems(data)).toThrow(/Word Families items\[/)
+  }
+  for (const mutate of [
+    (data) => { data[0].tenses[0].forms.pop() },
+    (data) => { data[0].tenses[0].forms[0].answer = '' },
+    (data) => { data[0].tenses[0].forms[0].segments[0].text = 'wrong' },
+    (data) => { data[0].tenses[0].forms[0].subject_id = 'tu' },
+  ]) {
+    const data = clone(verbs); mutate(data)
+    expect(() => validateVerbs(data)).toThrow(/Verb Patterns verbs\[/)
+  }
+  for (const mutate of [
+    (data) => { data.scenes[0].sentences[0].en = '' },
+    (data) => { data.scenes[1].id = 'start' },
+    (data) => { data.start_scene_id = 'missing' },
+    (data) => { data.scenes[0].choices[0].next_scene_id = 'missing' },
+    (data) => { data.scenes[1].choices[0].next_scene_id = 'start' },
+    (data) => { data.scenes.push({ id: 'unreachable', ending_label: 'End', sentences: [{ id: 'end', fr: 'Fin.', en: 'End.' }], choices: [] }) },
+    (data) => { data.scenes[0].choices.pop() },
+    (data) => { data.scenes[0].choices[1].id = data.scenes[0].choices[0].id },
+  ]) {
+    const data = clone(story); mutate(data)
+    expect(() => validateStory(data)).toThrow(/Story afternoon/)
+  }
+})
+
+for (const width of [320, 480]) {
+  test(`Word Families retrieval, self-assessment and keyboard controls fit ${width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./word-families/')
+    await expect(page.locator('#status')).toContainText('Saved for offline')
+    await context.setOffline(true)
+    await page.reload()
+    for (const item of items) {
+      await page.locator('#item').selectOption(String(items.indexOf(item)))
+      await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
+      await fits(page)
+      await page.getByRole('button', { name: 'Hide French' }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
+      await expect(page.locator('#view')).toContainText(item.meaning)
+      await page.getByRole('button', { name: 'Reveal French' }).click()
+      await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
+      await fits(page)
+      await page.getByRole('button', { name: 'Practise again' }).click()
+      await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Reveal French' }).click()
+      await page.getByRole('button', { name: 'Remembered' }).click()
+    }
+  })
+
+  test(`Verb Patterns masks exactly two cells without leaking answers at ${width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./verb-patterns/')
+    await expect(page.locator('#status')).toContainText('Saved for offline')
+    await context.setOffline(true)
+    await page.reload()
+    const forms = verbs[0].tenses[0].forms
+    await expect(page.locator('tbody th')).toHaveText(forms.map((form) => form.subject))
+    await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
+    await fits(page)
+    await page.getByRole('button', { name: 'Hide two forms' }).click()
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await expect(page.locator('.missing')).toHaveCount(2)
+      await expect(page.locator('details')).toHaveCount(0)
+      const masked = page.locator('tbody tr').filter({ has: page.locator('.missing') })
+      expect(await masked.locator('td').allTextContents()).toEqual(['Missing form', 'Missing form'])
+      expect(await masked.locator('td').evaluateAll((nodes) => nodes.every((node) =>
+        !node.querySelector('[aria-label], [title], [hidden]')))).toBe(true)
+      await fits(page)
+      await page.getByRole('button', { name: 'Reveal complete table' }).click()
+      await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
+      await page.getByRole('button', { name: 'Try two more cells' }).click()
+    }
+  })
+
+  test(`story translations, every route and navigation work at ${width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./branching-stories/')
+    await expect(page.locator('#status')).toContainText('Saved for offline')
+    await context.setOffline(true)
+    await page.reload()
+    const routes = []
+    function walk(id, path = []) {
+      const scene = story.scenes.find((entry) => entry.id === id)
+      if (scene.ending_label) routes.push(path)
+      else for (const choice of scene.choices) walk(choice.next_scene_id, [...path, choice.id])
+    }
+    walk(story.start_scene_id)
+    for (const route of routes) {
+      let scene = story.scenes[0]
+      for (const choiceId of route) {
+        await expect(page.locator('h1')).toBeFocused()
+        for (const toggle of await page.locator('[data-toggle]').all()) {
+          await toggle.scrollIntoViewIfNeeded()
+          await toggle.focus()
+          await page.keyboard.press('Enter')
+          await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+          await expect(toggle).toBeFocused()
+          await expect(page.locator(`#${await toggle.getAttribute('aria-controls')}`)).toBeVisible()
+        }
+        await expect(page.locator('[data-choice]')).toHaveCount(2)
+        await fits(page)
+        const choice = scene.choices.find((entry) => entry.id === choiceId)
+        await page.locator(`[data-choice="${choiceId}"]`).click()
+        scene = story.scenes.find((entry) => entry.id === choice.next_scene_id)
+      }
+      await expect(page.locator('h1')).toHaveText(scene.ending_label)
+      await page.getByRole('button', { name: 'Choose another path' }).click()
+      await expect(page.locator('[data-toggle][aria-expanded="true"]')).not.toHaveCount(0)
+      await page.goForward()
+      await expect(page.locator('h1')).toHaveText(scene.ending_label)
+      await page.getByRole('button', { name: 'Read again' }).click()
+      await expect(page.locator('[data-toggle][aria-expanded="true"]')).toHaveCount(0)
+    }
+    const toggle = page.locator('[data-toggle]').first()
+    await toggle.click()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await page.locator('[data-choice="park"]').click()
+    await page.getByRole('button', { name: 'Back to previous scene' }).click()
+    await expect(page.locator('[data-choice="park"]')).toBeVisible()
+    await page.locator('#leave').click()
+    await expect(page.getByRole('button', { name: 'Read story' })).toBeVisible()
+    await page.getByRole('button', { name: 'Read story' }).click()
+    await page.locator('[data-choice="library"]').click()
+    await page.reload()
+    await expect(page.locator('[data-choice="park"]')).toBeVisible()
+  })
+}
+
+test('story history stays navigable across a replay boundary', async ({ page }) => {
+  await page.goto('./branching-stories/')
+  let scene = story.scenes.find((entry) => entry.id === story.start_scene_id)
+  while (!scene.ending_label) {
+    const choice = scene.choices[0]
+    await page.locator(`[data-choice="${choice.id}"]`).click()
+    scene = story.scenes.find((entry) => entry.id === choice.next_scene_id)
+  }
+  await expect(page.locator('h1')).toHaveText(scene.ending_label)
+  await page.getByRole('button', { name: 'Read again' }).click()
+  await page.locator('[data-toggle]').first().click()
+  await page.locator('[data-choice="library"]').click()
+  const library = await page.locator('#view p[lang="fr"]').allTextContents()
+  await page.goBack()
+  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await expect(page.locator('[data-toggle]').first()).toHaveAttribute('aria-expanded', 'true')
+  await page.goForward()
+  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await page.goForward()
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText(library)
+})
+
+for (const app of apps) {
+  test(`${app} reports failed offline installation`, async ({ page, context }) => {
+    await context.route(`**/${app}/icon-512.png`, (route) => route.abort())
+    await page.goto(`./${app}/`)
+    await expect(page.locator('#status')).toContainText('Offline saving unavailable')
+  })
+}
+
+test('companion identities, caches and storage are isolated from the anchor', async ({ page, context, request }) => {
+  const anchorKey = 'bc-french-anchor-progress-v1'
+  await page.goto('./')
+  await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ completed: ['time_frames'], sound: true })), anchorKey)
+  const identities = new Set()
+  for (const app of apps) {
+    const response = await request.get(`./${app}/manifest.json`)
+    const manifest = await response.json()
+    identities.add(new URL(manifest.id, response.url()).href)
+    expect(manifest.scope).toBe('./')
+    expect(manifest.start_url).toBe('./index.html')
+    for (const icon of manifest.icons) expect((await request.get(`./${app}/${icon.src}`)).ok()).toBe(true)
+    await page.goto(`./${app}/`)
+    await expect(page.locator('#status')).toContainText('Saved for offline')
+    expect(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toContain(`/${app}/sw.js`)
+  }
+  expect(identities.size).toBe(3)
+  const keys = await page.evaluate(() => caches.keys())
+  for (const prefix of ['bc-french-anchor-', 'word-families-', 'verb-patterns-', 'french-paths-']) {
+    expect(keys.some((key) => key.startsWith(prefix))).toBe(true)
+  }
+  await context.setOffline(true)
+  for (const app of apps) {
+    await page.goto(`./${app}/index.html`)
+    await expect(page.locator('h1')).toBeVisible()
+  }
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), anchorKey)).toEqual({ completed: ['time_frames'], sound: true })
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([anchorKey])
+})
+
+for (const app of apps) {
+  test(`${app} works when storage is denied`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage disabled') } })
+    })
+    await page.goto(`./${app}/`)
+    await expect(page.locator('h1')).toBeVisible()
+    if (app !== 'branching-stories') {
+      await expect(page.locator('#status')).toContainText('session-only')
+      await page.locator('footer button').first().click()
+      await expect(page.locator('footer button')).toContainText(app === 'word-families' ? 'Reveal French' : 'Reveal complete table')
+    } else {
+      await page.locator('[data-choice="park"]').click()
+      await expect(page.locator('[data-choice="play"]')).toBeVisible()
+    }
+  })
+}

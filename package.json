@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node tools/serve.mjs",
-    "lint": "node --check app.js && node --check sw.js && node --check tools/serve.mjs && node --check playwright.config.js",
+    "lint": "node --check app.js && node --check sw.js && node --check tools/serve.mjs && node --check playwright.config.js && node tools/check-companions.mjs",
     "test": "playwright test",
     "test:chrome": "PLAYWRIGHT_CHANNEL=chrome playwright test",
     "screenshots": "CAPTURE_SCREENSHOTS=1 playwright test tests/screenshots.spec.js --workers=1",

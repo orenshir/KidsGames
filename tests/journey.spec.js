@@ -362,6 +362,7 @@ test.describe('guided exercise authoring validation', () => {
   test('short replacement anchors continue to patterns instead of creating an incomplete letter grid', async ({ page }) => {
     const chapter = structuredClone(chapters[0])
     chapter.anchor_chunks = ['Tu', 'es', 'là', '.'].map((text) => ({ text, role: 'sentence part', rule_tag: 'present' }))
+    chapter.vocabulary = []
     chapter.meaning = 'You are here.'
     chapter.word_sentence = {
       en: chapter.meaning, he: 'אתה כאן.', target_tiles: chapter.anchor_chunks.map((chunk) => chunk.text),
