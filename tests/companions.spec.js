@@ -154,6 +154,7 @@ test('Verb Patterns keeps keyboard focus while changing verbs', async ({ page })
 })
 
 test('French Paths speaks visible French independently of story choices', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
   await page.addInitScript(() => {
     const listeners = new Set()
     window.speechTest = {
@@ -207,6 +208,7 @@ test('French Paths speaks visible French independently of story choices', async 
   await page.evaluate(() => { window.speechTest.voices = [{ name: 'Remote', lang: 'fr-CA', localService: false }] })
   await page.getByRole('button', { name: `Hear ${start.sentences[0].fr}` }).click()
   await expect(page.locator('#speech-note')).toContainText('No on-device French voice', { timeout: 5000 })
+  await fits(page)
   expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(4)
   await page.getByRole('button', { name: `Hear ${start.choices[1].fr}` }).click()
   await page.evaluate(() => {
