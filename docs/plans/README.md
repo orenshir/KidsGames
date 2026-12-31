@@ -43,7 +43,7 @@ It does not mean every proposed mode or an extensive content library.
 
 The anchor save stores chapter completions and sound preference only. Its
 Daily feature is a deterministic local-date picker, not a review schedule.
-The existing guided Proofreader, Pattern Match, Memory Flip, pass-and-play
+The existing single-player guided Proofreader, Pattern Match, Memory Flip
 and separate rule-review queue are preserved, not introduced by this roadmap.
 
 Do not add companion modes or new scheduling to Petit Ancrage.
