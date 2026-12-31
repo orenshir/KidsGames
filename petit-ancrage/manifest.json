@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Petit Ancrage · B.C. Core French",
+  "short_name": "Ancrage",
+  "description": "Offline anchor sentences and pattern chunks for B.C. Core French Grades 6–8.",
+  "lang": "en-CA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf9f3",
+  "theme_color": "#132c33",
+  "icons": [
+    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { chapters, fitsPhone } from './helpers.js'
+import { anchorURL, chapters, fitsPhone } from './helpers.js'
+
+test.use({ baseURL: anchorURL })
 
 const REVIEW_KEY = 'bc-french-proofreader-v1'
 const PROGRESS_KEY = 'bc-french-anchor-progress-v1'

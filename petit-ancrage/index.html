@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#132c33" />
+    <meta name="description" content="Catchy French sentences: study, hide, recall. English meanings and concepts, available offline for B.C. Core French Grades 6–8." />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>Petit Ancrage · B.C. French</title>
+  </head>
+  <body>
+    <label class="debug-toggle"><input id="debug-frame" type="checkbox" /> Frame QA</label>
+    <div id="app" class="phone">
+      <header class="micro-header" aria-label="Session controls">
+        <button id="home" aria-label="Home / Chapters">‹ Chapters</button>
+        <button id="rule" aria-haspopup="dialog">Rule</button>
+        <span id="proof-controls" hidden></span>
+      </header>
+      <div class="view-panel">
+        <main id="view" tabindex="-1" aria-describedby="view-scroll-hint">
+          <section class="loading"><h1>Petit Ancrage</h1><p>Preparing your French practice…</p></section>
+        </main>
+        <p id="view-scroll-hint" class="scroll-hint" hidden></p>
+      </div>
+      <footer id="thumb-zone" class="thumb-zone"></footer>
+      <div id="peek" class="peek" hidden aria-live="polite"></div>
+      <dialog id="drawer" aria-labelledby="drawer-title">
+        <div id="drawer-content" tabindex="0" role="region" aria-labelledby="drawer-title" aria-describedby="drawer-scroll-hint"></div>
+        <p id="drawer-scroll-hint" class="scroll-hint" hidden></p>
+        <button id="close-drawer" class="primary">Back to practice</button>
+      </dialog>
+      <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

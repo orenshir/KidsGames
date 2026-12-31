@@ -6,7 +6,9 @@
   and no build step**. Do not reintroduce React, Vite, CDNs, remote fonts/audio,
   or generated bundles.
 - Serve: `node tools/serve.mjs` (or `npm run dev`), then open
-  `http://127.0.0.1:4173/KidsGames/`. The server deliberately tests subpath hosting.
+  `http://127.0.0.1:4173/KidsGames/` for the app directory, or
+  `http://127.0.0.1:4173/KidsGames/petit-ancrage/` for Petit Ancrage.
+  The server deliberately tests subpath hosting.
 - Test-only setup: Node 24 from `.nvmrc`; reuse installed dependencies or run
   `npm ci` if missing. In interactive sessions, check for installed Chrome first
   with `command -v google-chrome || command -v google-chrome-stable` and use it
@@ -59,9 +61,14 @@
 - `word-families/`, `verb-patterns/` and `branching-stories/` contain separate
   single-player PWA baselines. Each owns its authored `content.js` validator,
   manifest, icons and worker cache prefix. They persist no learner data and
-  must not change anchor storage. The Pages workflow stages all three companion
-  directories alongside the anchor app.
+  must not change anchor storage. The Pages workflow stages all four app
+  directories alongside the root app directory.
 
+- Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
+  directory. Its worker caches only directory files, never app routes, and leaves
+  legacy `bc-french-anchor-` caches untouched. Existing anchor progress keeps its
+  origin-wide storage keys.
+- Anchor runtime filenames below are relative to `petit-ancrage/`.
 - `index.html` defines the contextual Chapters/Rule header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
   `styles.css` owns the 480 × 854 phone frame and compact layouts.
@@ -98,9 +105,10 @@
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
   pattern ordering and memory decks use that seed. Two-player pass-and-play
   repeats the journey with fresh answers and the same seed after a handoff.
-- `sw.js` owns cache-first offline delivery. The Pages workflow stages runtime
-  files, companions and `tools/make-icons.html` into `_site`, without compiling.
-  The icon maker generates the real root PNGs using Canvas.
+- `sw.js` owns cache-first offline delivery with the `petit-ancrage-` cache
+  prefix. The Pages workflow stages root directory files and all four app
+  directories into `_site`, without compiling. The icon maker at
+  `petit-ancrage/tools/make-icons.html` generates that app's PNGs using Canvas.
 
 ## Coupled invariants
 

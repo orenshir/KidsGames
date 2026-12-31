@@ -1,6 +1,8 @@
 import { mkdir } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
-import { chapters, fitsPhone, finishSession } from './helpers.js'
+import { anchorURL, chapters, fitsPhone, finishSession } from './helpers.js'
+
+test.use({ baseURL: anchorURL })
 
 test.skip(!process.env.CAPTURE_SCREENSHOTS, 'Run npm run screenshots to regenerate documentation images.')
 const captureAll = process.env.CAPTURE_ALL_SCREENSHOTS === '1'

@@ -211,7 +211,7 @@ for (const app of apps) {
 
 test('companion identities, caches and storage are isolated from the anchor', async ({ page, context, request }) => {
   const anchorKey = 'bc-french-anchor-progress-v1'
-  await page.goto('./')
+  await page.goto('./petit-ancrage/')
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ completed: ['time_frames'], sound: true })), anchorKey)
   const identities = new Set()
@@ -228,7 +228,7 @@ test('companion identities, caches and storage are isolated from the anchor', as
   }
   expect(identities.size).toBe(3)
   const keys = await page.evaluate(() => caches.keys())
-  for (const prefix of ['bc-french-anchor-', 'word-families-', 'verb-patterns-', 'french-paths-']) {
+  for (const prefix of ['petit-ancrage-', 'word-families-', 'verb-patterns-', 'french-paths-']) {
     expect(keys.some((key) => key.startsWith(prefix))).toBe(true)
   }
   await context.setOffline(true)
