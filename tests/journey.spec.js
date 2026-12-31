@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { chapters, fitsPhone } from './helpers.js'
+import { anchorURL, chapters, fitsPhone } from './helpers.js'
+
+test.use({ baseURL: anchorURL })
 
 async function openJourney(page, chapter) {
   await page.locator(`[data-id="${chapter.id}"]`).click()

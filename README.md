@@ -5,6 +5,28 @@ The runtime is vanilla HTML, CSS, and JavaScript: no framework, build step,
 CDN, fonts, external audio, accounts, or analytics. All app resources are
 relative to the repository subpath.
 
+## Apps and URLs
+
+The root is an app directory: <https://orenshir.github.io/KidsGames/>.
+Every app has its own directory, manifest, and offline worker.
+
+| App | Published URL |
+| --- | --- |
+| Petit Ancrage | <https://orenshir.github.io/KidsGames/petit-ancrage/> |
+| Word Families | <https://orenshir.github.io/KidsGames/word-families/> |
+| Verb Patterns | <https://orenshir.github.io/KidsGames/verb-patterns/> |
+| French Paths | <https://orenshir.github.io/KidsGames/branching-stories/> |
+
+Petit Ancrage's runtime files live in `petit-ancrage/`. Curriculum and
+anchor runtime filenames below are relative to that directory. Existing local
+progress is preserved because the origin and storage keys have not changed.
+The root worker now caches only the directory, never app routes. Legacy root
+anchor caches are retained but are not used by the new directory or app workers.
+The root `manifest.json` remains available for existing Ancrage installations,
+with the original identity and a start URL in `petit-ancrage/`. The relocated
+manifest uses that same identity. Installed standalone launches at the old root
+redirect to Petit Ancrage; ordinary browser visits still show the directory.
+
 ## Companion experiences
 
 The [learning app roadmap](docs/plans/README.md) has four implemented baseline
@@ -32,8 +54,8 @@ at runtime. Story translation toggles never navigate; browser Back and the
 in-app Back restore the prior scene's in-session translations. Read again
 clears the reading path, while Choose another path returns to the previous fork.
 
-The Pages workflow stages all three companion directories alongside the anchor
-app without compiling or bundling.
+The Pages workflow stages the root directory and all four app directories
+without compiling or bundling.
 
 ## Run locally
 
@@ -43,7 +65,9 @@ With Node 24 (see `.nvmrc`), run:
 node tools/serve.mjs
 ```
 
-Open <http://127.0.0.1:4173/KidsGames/>. No package installation is needed to
+Open <http://127.0.0.1:4173/KidsGames/> to choose an app, or
+<http://127.0.0.1:4173/KidsGames/petit-ancrage/> for Petit Ancrage.
+No package installation is needed to
 serve or play. Use HTTP localhost or HTTPS; opening `index.html` as a `file://`
 URL cannot install the service worker.
 
@@ -319,8 +343,9 @@ On the Unihertz Jelly Star:
    is visible. Open a chapter to see Chapters and Rule at the top.
 
 The manifest uses real 192 × 192 and 512 × 512 PNGs, with maskable artwork.
-Open [tools/make-icons.html](./tools/make-icons.html) to regenerate and download
-both icons. Replace the root PNGs and increment the service-worker cache version.
+Open [petit-ancrage/tools/make-icons.html](./petit-ancrage/tools/make-icons.html)
+to regenerate and download both icons. Replace the PNGs in `petit-ancrage/`
+and increment that app's service-worker cache version.
 
 ### Airplane-mode checklist
 
@@ -337,7 +362,7 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 
 `sw.js` precaches the shell, scripts, CSS, puzzles, manifest, PNGs, and icon maker
 into the cache named by **`CACHE_NAME` in `sw.js`**. Requests within its scope are cache-first.
-Activation prunes only older `bc-french-anchor-` caches. Increment the cache
+Activation prunes only older `petit-ancrage-` caches. Increment the cache
 version whenever publishing changes to cached resources; otherwise users retain
 the existing cached release. A new worker activates immediately, so finish an
 active chapter before reloading for an update.
@@ -350,8 +375,8 @@ active chapter before reloading for an update.
 4. Open `https://<username>.github.io/<repo>/`
    (this repository: <https://orenshir.github.io/KidsGames/>).
 
-The workflow tests the app and companions, stages the anchor runtime, companion
-directories, and icon maker in `_site`, then uploads that folder to Pages.
+The workflow tests the app and companions, stages the root directory and all four
+app directories, including the anchor icon maker, in `_site`, then uploads it to Pages.
 There is no compilation or bundling.
 The app uses `./` URLs and needs no routing rewrites or repository-name edits.
 The development server's `/KidsGames/` path deliberately exercises subpath
