@@ -1,0 +1,125 @@
+# Phases 2 and 3: focused memorization companions
+
+Status: proposed. See the [roadmap](README.md) for shared constraints.
+Do not add these activities or their storage fields to Petit Ancrage.
+
+## Word Families
+
+### First vertical slice
+
+Create one small, curated set of approximately six to eight vocabulary items
+drawn from familiar anchor language. Include useful expressions as well as
+individual words. Do not require every item to have a word family or contrast.
+
+Learning loop:
+
+1. Study the French item, natural English meaning, and a short context sentence.
+2. Hide the French answer while retaining an English retrieval prompt.
+3. Think or say the answer, then reveal it without a timer.
+4. Choose "Practise again" or "Remembered" as a self-assessment.
+
+Spelling entry and morpheme assembly are later additions, not prerequisites
+for the first usable version. Avoid a mandatory phone keyboard.
+
+### Proposed content contract
+
+| Field | Purpose |
+| --- | --- |
+| `id` | Stable item identifier |
+| `surface` | French word or complete expression |
+| `meaning` | Natural English meaning |
+| `example` | Object with French sentence and English translation |
+| `morphemes` | Optional ordered segments with `text`, `kind`, and plain-language `explanation` |
+| `word_family_ids` | Optional references to related items |
+| `contrast_pair_ids` | Optional references to items with a useful contrast |
+
+Morpheme segment text must reconstruct the surface exactly. Use explicit
+labels such as stem, prefix, or ending only where linguistically appropriate;
+do not force irregular words or expressions into a root-plus-ending model.
+Syllables, if added later, need a separate representation.
+Validate IDs, references, segment reconstruction, and required translations.
+
+### Optional review after the basic loop works
+
+Add a small local Leitner queue as a separate increment. Proposed initial
+intervals are 1, 3, 7, and 14 local calendar days. "Practise again" returns an
+item to the first box and permits an immediate retry; "Remembered" advances
+one box, capped at the final interval. Specify and test date behavior before
+shipping; these intervals are a simple product default, not an efficacy claim.
+
+Persist only the item ID, box, and next review date in this app's own
+versioned storage. Do not record detailed answer histories. Show a neutral
+suggested set, allow any item at any time, and avoid overdue warnings.
+Self-assessment influences suggestions; it does not certify mastery.
+If included, Daily remains a separate deterministic picker.
+
+### Acceptance
+
+- [ ] Complete the full loop offline with reviewed French and English.
+- [ ] Keep colour cues supplementary and explanations explicit.
+- [ ] Permit retries and unscheduled practice without penalties.
+- [ ] Support phone layouts, keyboard navigation, and screen readers.
+- [ ] Keep playing if storage fails and explain that progress is session-only.
+- [ ] If scheduling ships, test transitions, reloads, local-date boundaries,
+  invalid saved data, and isolation from anchor progress.
+
+## Verb Patterns
+
+### First vertical slice
+
+Start with regular present-tense forms of one familiar verb, such as `jouer`.
+Show one verb and one tense at a time; introduce irregular verbs and compound
+constructions only after the basic table interaction is usable.
+
+Learning loop:
+
+1. Study a six-row table: je, tu, il/elle/on, nous, vous, ils/elles.
+2. Hide two cells, keeping pronoun labels visible.
+3. Think or say both forms, then reveal and compare the complete table.
+4. Offer another optional attempt; later support three masked cells.
+
+Use one expandable tense panel at a time, never a dense multi-tense grid.
+On the smallest screen, permit vertical content scrolling while keeping the
+primary action accessible. Colour and labels may distinguish regular stems
+and endings; the complete correctly spelled form must remain available.
+
+### Proposed content contract
+
+Each verb has an `id`, `infinitive`, `meaning`, and authored `tenses`.
+Each tense has an `id`, `label`, `construction_note`, and six ordered `forms`.
+Each form contains a stable `subject_id`, display `subject`, and complete
+`answer`; optional labelled `segments` may explain its structure.
+Do not derive irregular answers from a regular template.
+
+For later compound forms, distinguish auxiliary and participle or infinitive.
+Near future is an auxiliary construction, not a changed lexical verb ending.
+Keep French elision and subject agreement intact in display and answers.
+
+### Later, not baseline
+
+Add a controlled sentence-slot substitution after table recall is established.
+Use authored valid examples and translations, not unrestricted word swapping.
+Any review queue belongs to this companion and must not alter anchor storage.
+
+### Acceptance
+
+- [ ] Six correct subject/form pairs, with two masked cells in the first version.
+- [ ] Full-table reveal and retry work offline without typing or a timer.
+- [ ] No answer leakage through hidden text or accessible labels before reveal.
+- [ ] Pronoun labels, tense meaning, and answer controls fit both phone sizes.
+- [ ] Irregular and multiword forms are represented explicitly when introduced.
+- [ ] Existing anchor progress, caches, and installed app identity are untouched.
+
+## Later: Recall Cards
+
+Consider a separate prompt -> retrieve -> reveal -> self-assess app for
+geography, science terms, or definitions only when there is a concrete content
+need. Do not build a generic deck framework, importer, or shared scheduling
+service in advance.
+
+## Delivery safeguards
+
+Decide deployment directories or repositories before implementation. Each
+companion needs scoped offline caching, its own manifest/icons, isolated local
+storage, and focused functional, phone-fit, and offline tests.
+Share conventions first; extract code only after duplication is demonstrated.

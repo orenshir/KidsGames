@@ -5,6 +5,13 @@ The runtime is vanilla HTML, CSS, and JavaScript: no framework, build step,
 CDN, fonts, external audio, accounts, or analytics. All app resources are
 relative to the repository subpath.
 
+## Planned companion experiences
+
+See the [learning app roadmap](docs/plans/README.md) for the proposed anchor
+vocabulary baseline, separate vocabulary and verb memorization apps, and later
+branching short stories with sentence-by-sentence English translation.
+These are plans, not currently shipped features.
+
 ## Run locally
 
 With Node 24 (see `.nvmrc`), run:
