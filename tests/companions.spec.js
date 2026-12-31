@@ -177,6 +177,38 @@ for (const width of [320, 480]) {
   })
 }
 
+test('story history stays navigable across a replay boundary', async ({ page }) => {
+  await page.goto('./branching-stories/')
+  let scene = story.scenes.find((entry) => entry.id === story.start_scene_id)
+  while (!scene.ending_label) {
+    const choice = scene.choices[0]
+    await page.locator(`[data-choice="${choice.id}"]`).click()
+    scene = story.scenes.find((entry) => entry.id === choice.next_scene_id)
+  }
+  await expect(page.locator('h1')).toHaveText(scene.ending_label)
+  await page.getByRole('button', { name: 'Read again' }).click()
+  await page.locator('[data-toggle]').first().click()
+  await page.locator('[data-choice="library"]').click()
+  const library = await page.locator('#view p[lang="fr"]').allTextContents()
+  await page.goBack()
+  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await expect(page.locator('[data-toggle]').first()).toHaveAttribute('aria-expanded', 'true')
+  await page.goForward()
+  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await page.goForward()
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText(library)
+})
+
+for (const app of apps) {
+  test(`${app} reports failed offline installation`, async ({ page, context }) => {
+    await context.route(`**/${app}/icon-512.png`, (route) => route.abort())
+    await page.goto(`./${app}/`)
+    await expect(page.locator('#status')).toContainText('Offline saving unavailable')
+  })
+}
+
 test('companion identities, caches and storage are isolated from the anchor', async ({ page, context, request }) => {
   const anchorKey = 'bc-french-anchor-progress-v1'
   await page.goto('./')

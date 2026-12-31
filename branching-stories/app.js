@@ -65,8 +65,11 @@ document.addEventListener('click', (event) => {
   if (button.id === 'leave') { path = []; save(); render() }
 })
 window.addEventListener('popstate', (event) => {
-  if (event.state?.storySession !== session) return replay()
-  path = [...event.state.path]
+  // Entries from before a replay or reload are rewritten in place, so newer entries stay valid.
+  if (event.state?.storySession !== session) {
+    path = [story.start_scene_id]
+    save(true)
+  } else path = [...event.state.path]
   render()
 })
 async function boot() {
@@ -76,7 +79,15 @@ async function boot() {
   if ('serviceWorker' in navigator) {
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' })
-      if (!registration.active) await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+      if (!registration.active) await new Promise((resolve, reject) => {
+        const worker = registration.installing || registration.waiting
+        const check = () => {
+          if (worker.state === 'activated') resolve()
+          if (worker.state === 'redundant') reject(new Error('Offline installation failed.'))
+        }
+        worker.addEventListener('statechange', check)
+        check()
+      })
       status.textContent = 'Saved for offline. Reading stays in this session.'
     } catch { status.textContent = 'Offline saving unavailable. Stay online for reloads.' }
   } else status.textContent = 'Offline saving unavailable in this browser.'
