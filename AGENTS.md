@@ -108,7 +108,7 @@ the existing CI browser setup is unchanged.
   the exact key sentence. Show English meanings and concept explanations.
   Before recall, allow the optional, skippable 3 x 3 sliding sentence puzzle:
   eight pieces, one empty cell, solvable legal-move shuffles, no completion award.
-  Start chapter separately offers the guided bilingual word builder → eight-letter
+  Start chapter separately offers the guided bilingual word builder → eight-piece word
   slide → two-sentence pattern match → Busted! proofreader → optional 3 × 4 memory.
   Preserve the standalone loop as an alternative. Builder lock-in saves completion;
   bonus rounds never block progress. Guided data lives in each chapter, with local
@@ -117,6 +117,8 @@ the existing CI browser setup is unchanged.
   Home has no toolbar. Show sentence · 2s belongs in the recall footer and
   Game effects in Progress. Rule explains sentence chunks before collapsed related examples.
   Guided exercises and Busted! use the same-height Home/Rule/Anchor/Sound header.
+  Sliding cards contain whole words or phrases, never isolated letters. Every card
+  speaks on tap using an on-device French voice; only outlined neighbouring cards move.
   Busted! alone has session-only streaks/points and gentle -1 mistake penalties
   (floor 0); never penalize anchor reminders or standalone recall.
   Daily seeds every guided shuffle. Two-player pass-and-play repeats the same

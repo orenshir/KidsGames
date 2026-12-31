@@ -282,11 +282,14 @@ function frenchVoice() {
 }
 function listen() {
   if (!chapter || !['entry', 'results', 'journey-results'].includes(screen)) return
+  speakFrench(keySentence())
+}
+function speakFrench(text) {
+  stopSpeech()
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    speechNotice('Text-to-speech is unavailable on this device. You can still say the sentence aloud.')
+    speechNotice('Text-to-speech is unavailable on this device. You can still read the French aloud.')
     return
   }
-  stopSpeech()
   try {
     const voice = frenchVoice()
     if (!voice) {
@@ -296,7 +299,7 @@ function listen() {
         try {
           if (frenchVoice()) {
             stopWaitingForVoice()
-            listen()
+            speakFrench(text)
           } else if (finished) {
             stopWaitingForVoice()
             speechNotice(synthesis.getVoices().length
@@ -318,7 +321,7 @@ function listen() {
       synthesis.addEventListener('voiceschanged', onVoicesChanged)
       return
     }
-    const sentence = new SpeechSynthesisUtterance(keySentence())
+    const sentence = new SpeechSynthesisUtterance(text)
     sentence.voice = voice
     sentence.lang = voice.lang
     sentence.onend = () => { if (utterance === sentence) utterance = null }
@@ -327,7 +330,7 @@ function listen() {
       utterance = null
       speechNotice('The sentence could not be spoken. Check your phone’s speech settings and try again.')
     }
-    $('#speech-note').hidden = true
+    if ($('#speech-note')) $('#speech-note').hidden = true
     utterance = sentence
     window.speechSynthesis.speak(sentence)
   } catch {
@@ -477,7 +480,7 @@ function renderBuilder() {
       action('builder-place', escape(tile.text), 'tile',
         `data-index="${tile.index}" lang="fr" ${round.done || round.chosen.includes(tile.index) ? 'disabled' : ''}`)).join('')}</div>
     <p class="builder-feedback" role="status">${escape(round.feedback || 'Tap a placed tile to return it. Choose only the four anchor chunks.')}</p>
-  </section>`, action(round.done ? 'builder-next' : 'builder-check', round.done ? 'Next · Letter slide' : 'Check', 'primary'))
+  </section>`, action(round.done ? 'builder-next' : 'builder-check', round.done ? 'Next · Word slide' : 'Check', 'primary'))
 }
 function checkBuilder() {
   if (round.done) return
@@ -508,6 +511,7 @@ function checkBuilder() {
   renderBuilder()
 }
 function beginPattern() {
+  stopSpeech()
   hidePeek()
   screen = 'pattern'
   lastRuleTag = null
@@ -799,10 +803,10 @@ function checkProofreader(valid) {
 function beginArrange() {
   stopSpeech()
   hidePeek()
-  const bits = session.journey ? [...keySentence()].filter((char) => /\p{L}/u.test(char)).slice(0, 8) : sentenceBits()
-  if (session.journey && bits.length < 8) {
+  const bits = sentenceBits()
+  if (session.journey && !bits.length) {
     beginPattern()
-    announce('This anchor has fewer than eight letters. Continuing to pattern matching.')
+    announce('This anchor has fewer than eight words. Continuing to pattern matching.')
     return
   }
   if (!bits.length) {
@@ -830,12 +834,13 @@ function renderArrange() {
   const movable = adjacentCells(cells.indexOf(null))
   paint(`<section class="screen arrangement">
     <p class="eyebrow">OPTIONAL · SENTENCE PRACTICE</p>
-    <h1>${session.journey ? 'Letter slide' : 'Arrange the sentence'}</h1>
-    <p class="instruction">${session.journey ? `Arrange the anchor’s first eight letters: ${escape(bits.join(''))}. ` : ''}Read left to right, row by row. Slide a piece next to the empty cell. Leave the empty cell last.</p>
+    <h1>${session.journey ? 'Word slide' : 'Arrange the sentence'}</h1>
+    <p class="instruction">Tap any card to hear its French. Outlined cards slide into the empty cell. Read row by row; leave the empty cell last.</p>
+    <p id="speech-note" class="subtitle" hidden></p>
     <div class="sentence-grid" role="group" aria-label="Sliding sentence puzzle">${cells.map((bit, cell) =>
       bit === null ? `<span class="empty-cell"><span class="sr-only">Empty cell, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}</span></span>` :
         action('slide', escape(bits[bit]), 'grid-tile',
-          `data-index="${cell}" data-bit="${bit}" lang="fr" aria-label="${escape(bits[bit])}, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}" ${solved || !movable.includes(cell) ? 'disabled' : ''}`)).join('')}</div>
+          `data-index="${cell}" data-bit="${bit}" data-movable="${!solved && movable.includes(cell)}" lang="fr" aria-label="${escape(bits[bit])}, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}. Tap to hear${!solved && movable.includes(cell) ? ' and slide' : ''}."`)).join('')}</div>
     <p class="feedback" role="status">${solved
       ? 'Sentence arranged. Say it aloud, then try recalling it.'
       : 'Tap a piece beside the empty cell, or skip to recall. No timer or penalties.'}</p>
@@ -846,10 +851,15 @@ function renderArrange() {
 function slide(index) {
   const cells = session.grid.cells
   const empty = cells.indexOf(null)
-  if (arranged() || !adjacentCells(empty).includes(index)) return
+  const text = session.grid.bits[cells[index]]
+  if (arranged() || !adjacentCells(empty).includes(index)) {
+    speakFrench(text)
+    return
+  }
   ;[cells[empty], cells[index]] = [cells[index], cells[empty]]
   sound('tap')
   renderArrange()
+  speakFrench(text)
   if (arranged()) {
     announce('Sentence arranged. Ready to hide and recall.')
     $('[data-action="slide-next"], [data-action="start"]').focus({ preventScroll: true })
@@ -928,7 +938,7 @@ function openRule() {
     openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
       <p>Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.</p>
       <p>During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.</p>
-      <p>Start chapter adds an English/Hebrew word builder, an eight-letter slide, two-sentence pattern matching, Busted!, and optional memory pairs. The word builder saves chapter completion. Choose two players on home to pass the same seeded journey to a friend.</p>
+      <p>Start chapter adds an English/Hebrew word builder, an eight-piece word slide, two-sentence pattern matching, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. The word builder saves chapter completion. Choose two players on home to pass the same seeded journey to a friend.</p>
       <p>Busted! is separate optional proofreading: tap traps and choose repairs, or use No Bugs · Valid for a clean note. ␠ marks a space. Missed rules stay on this device for spaced review; points and streaks last only for that set of notes.</p>`)
     return
   }

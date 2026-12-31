@@ -150,6 +150,87 @@ test.describe('native sentence speech', () => {
     expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
   })
 
+  test('word cards speak on tap without moving non-neighbours and stop speech when skipped', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="arrange"]').click()
+    const board = () => page.locator('.sentence-grid > *').evaluateAll((cells) =>
+      cells.map((cell) => cell.dataset.bit ?? null))
+    const before = await board()
+    const still = page.locator('.grid-tile[data-movable="false"]').first()
+    const firstWord = await still.textContent()
+    await still.click()
+    expect(await board()).toEqual(before)
+    const moving = page.locator('.grid-tile[data-movable="true"]').first()
+    const nextWord = await moving.textContent()
+    const bit = await moving.getAttribute('data-bit')
+    const colour = await moving.evaluate((tile) => getComputedStyle(tile).backgroundColor)
+    expect(await page.locator('.grid-tile').evaluateAll((tiles) =>
+      new Set(tiles.map((tile) => getComputedStyle(tile).backgroundColor)).size)).toBeGreaterThanOrEqual(4)
+    await moving.click()
+    expect(await board()).not.toEqual(before)
+    await expect(page.locator(`.grid-tile[data-bit="${bit}"]`)).toHaveCSS('background-color', colour)
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual(
+      [firstWord, nextWord].map((text) => ({ text, lang: 'fr-CA', voice: 'Canadian French' })))
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+    await fitsPhone(page)
+    await page.locator('[data-action="start"]').click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+    await expect(page.locator('[data-action="check"]')).toBeVisible()
+  })
+
+  test('word cards report missing voices and cancel delayed speech when leaving the grid', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.clock.install()
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="journey"]').click()
+    for (let index = 0; index < 4; index++) {
+      await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+    }
+    await page.locator('[data-action="builder-check"]').click()
+    await page.locator('[data-action="builder-next"]').click()
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    await page.locator('.grid-tile[data-movable="false"]').first().click()
+    await page.clock.fastForward(2000)
+    await expect(page.locator('#speech-note')).toContainText('Your browser has not provided any speech voices')
+    await fitsPhone(page)
+    await page.locator('.grid-tile[data-movable="false"]').first().click()
+    await page.locator('[data-action="slide-next"]').click()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'French', lang: 'fr-FR', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+  })
+
+  test('guided word slide plays only the latest tapped phrase after voices load', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="journey"]').click()
+    for (let index = 0; index < 4; index++) {
+      await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+    }
+    await page.locator('[data-action="builder-check"]').click()
+    await page.locator('[data-action="builder-next"]').click()
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    const cards = page.locator('.grid-tile[data-movable="false"]')
+    await cards.nth(0).click()
+    const text = await cards.nth(1).textContent()
+    await cards.nth(1).click()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'Canadian French', lang: 'fr-CA', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
+      text, lang: 'fr-CA', voice: 'Canadian French',
+    }])
+    await expect(page.locator('#speech-note')).toBeHidden()
+    await page.locator('[data-action="slide-next"]').click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+  })
+
   test('reports missing local voices, retries when ready, and reports speech failures', async ({ page }) => {
     await page.goto('./')
     await page.locator('[data-id="questions"]').click()
@@ -318,11 +399,12 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       for (const tile of await page.locator('.grid-tile').all()) {
         const cell = Number(await tile.getAttribute('data-index'))
         const adjacent = Math.abs(Math.floor(cell / 3) - Math.floor(empty / 3)) + Math.abs(cell % 3 - empty % 3) === 1
-        expect(await tile.isEnabled()).toBe(adjacent)
+        await expect(tile).toBeEnabled()
+        await expect(tile).toHaveAttribute('data-movable', String(adjacent))
         expect((await tile.boundingBox()).height).toBeGreaterThanOrEqual(48)
       }
       await fitsPhone(page)
-      const tile = page.locator('.grid-tile:enabled').first()
+      const tile = page.locator('.grid-tile[data-movable="true"]').first()
       const movedBit = await tile.getAttribute('data-bit')
       const movedFrom = Number(await tile.getAttribute('data-index'))
       await tile.focus()
