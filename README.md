@@ -117,12 +117,14 @@ Choose **Start chapter** after studying the Rule and Anchor Card:
    Tap any card to hear its French using an on-device voice, independently of
    game effects. Outlined cards also slide into the empty cell; colours stay
    with their cards as they move. Legal-move shuffles are always solvable.
-   Skip to pattern matching at any time; replacement anchors with fewer than
+   Skip to pattern practice at any time; replacement anchors with fewer than
    eight words continue there directly.
-3. **Compact Pattern Match:** exactly two sentences and two candidate words.
-   Choose a candidate, tap every slot where it fits, then Check; repeat for the
-   other word. A candidate may fit one, both, or neither sentence. Each check
-   shows one short reason per sentence. Retry incorrect boundaries freely.
+3. **Optional Pattern Practice:** two sentences, shown one at a time, with two
+   large word choices. Tap a word for immediate feedback and one short explanation.
+   Retry freely; a correct answer completes the sentence. Read it aloud or tap
+   its speaker, then choose **Next sentence**. **Skip to Busted!** is always available.
+   This removes the both/neither sorting task and keeps the phone screen focused
+   on one grammar contrast; it is not a complete Orton-Gillingham intervention.
 4. **Busted! Proofreader:** tap the one or two faulty tokens and choose among
    three repairs, then Check. Clean notes require **No Bugs · Valid**.
    Wrong taps and repairs show only the relevant clause and one-line fix.
@@ -296,7 +298,8 @@ Every chapter also requires these fields. Rule tags are chapter-local keys;
 - `pattern_match`: `rule_tag`, `clause_index`, two distinct `choices`, and exactly
   two `sentences` with `before`, `after`, `valid_choice`, and short English `why`.
   `valid_choice` is one candidate string, or an array if both candidates are legal.
-  Checking each candidate independently supports either sentence, both, or neither.
+  Each sentence accepts any listed valid candidate; the learner need not test
+  every candidate or classify both sentences.
 - `proofreader_cards`: at least two cards, including a clean card and a sabotaged
   card. Each has a unique `id`, `rule_tag`, `clause_index`, `note_type` (`text_msg`,
   `sign`, or `teen_note`), 2–16 separate word/punctuation `tokens`, `errors`, and
@@ -361,7 +364,7 @@ and increment that app's service-worker cache version.
 4. Open Rule, use Show sentence · 2s during recall, and complete a chapter.
    Toggle Game effects in Progress.
 5. Try Daily, and reload after completing a recall.
-   Also finish a guided journey offline, try EN / עב, both pattern choices,
+   Also finish a guided journey offline, try EN / עב, both pattern sentences and Skip,
    punctuation repairs, and Skip from Memory Flip.
 6. Verify completed chapters survive the reload.
 7. Restore connectivity. No sign-in or upload is required.

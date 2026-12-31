@@ -97,6 +97,33 @@ test.describe('native sentence speech', () => {
     expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
   })
 
+  test('pattern practice speaks only correct sentences and stops playback before the next sentence', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="journey"]').click()
+    for (let index = 0; index < 4; index++) {
+      await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+    }
+    for (const action of ['builder-check', 'builder-next', 'slide-next']) {
+      await page.locator(`[data-action="${action}"]`).click()
+    }
+    const speaker = page.getByRole('button', { name: 'Hear the completed sentence' })
+    await expect(speaker).toHaveCount(0)
+    await page.getByRole('button', { name: 'joué', exact: true }).click()
+    await expect(speaker).toHaveCount(0)
+    await page.getByRole('button', { name: 'jouer', exact: true }).click()
+    await speaker.click()
+    const sentence = await page.locator('.pattern-sentence > p[lang="fr"]').textContent()
+    expect(await page.evaluate(() => window.speechTest.spoken))
+      .toEqual([{ text: sentence, lang: 'fr-CA', voice: 'Canadian French' }])
+    const cancellations = await page.evaluate(() => window.speechTest.cancellations)
+    await page.locator('[data-action="pattern-next"]').click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(cancellations + 1)
+    await expect(speaker).toHaveCount(0)
+    await fitsPhone(page)
+  })
+
   test('speaks the sentence from guided journey results', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     await page.goto('./')
@@ -108,18 +135,7 @@ test.describe('native sentence speech', () => {
     for (const action of ['builder-check', 'builder-next', 'slide-next']) {
       await page.locator(`[data-action="${action}"]`).click()
     }
-    const sentences = await page.locator('.pattern-slot').count()
-    for (let choice = 0; choice < 2; choice++) {
-      const chip = page.locator(`[data-action="pattern-choice"][data-index="${choice}"]`)
-      await chip.click()
-      if ((await chip.textContent()).trim() === 'jouer') {
-        for (let slot = 0; slot < sentences; slot++) {
-          await page.locator(`[data-action="pattern-slot"][data-index="${slot}"]`).click()
-        }
-      }
-      await page.locator('[data-action="pattern-check"]').click()
-    }
-    await page.locator('[data-action="pattern-next"]').click()
+    await page.locator('[data-action="pattern-skip"]').click()
     for (const card of chapters[0].proofreader_cards) {
       for (const error of card.errors) {
         await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
@@ -617,7 +633,7 @@ test('solving the optional sentence grid leads to recall without awarding comple
   await expect(page.locator('.results')).toBeVisible()
 })
 
-test('guided word slide instructions and completion lead to pattern matching, not recall', async ({ page }) => {
+test('guided word slide instructions and completion lead to pattern practice, not recall', async ({ page }) => {
   await page.goto('./')
   await page.locator('[data-id="time_frames"]').click()
   await page.locator('[data-action="journey"]').click()
@@ -626,10 +642,10 @@ test('guided word slide instructions and completion lead to pattern matching, no
   }
   await page.locator('[data-action="builder-check"]').click()
   await page.locator('[data-action="builder-next"]').click()
-  await expect(page.locator('.feedback')).toContainText('skip to pattern matching')
+  await expect(page.locator('.feedback')).toContainText('skip to pattern practice')
   await solveGrid(page, [0, 1, 2, 3, 4, 5, 6, 7, 8])
-  await expect(page.locator('.feedback')).toContainText('continue to pattern matching')
-  await expect(page.locator('#announcement')).toHaveText('Sentence arranged. Ready for pattern matching.')
+  await expect(page.locator('.feedback')).toContainText('continue to pattern practice')
+  await expect(page.locator('#announcement')).toHaveText('Sentence arranged. Ready for pattern practice.')
   await expect(page.locator('[data-action="slide-next"]')).toBeFocused()
   await page.locator('[data-action="slide-next"]').click()
   await expect(page.locator('.pattern')).toBeVisible()
