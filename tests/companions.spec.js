@@ -160,6 +160,7 @@ for (const width of [320, 480]) {
     const forms = verbs[0].tenses[0].forms
     await expect(page.locator('tbody th')).toHaveText(forms.map((form) => form.subject))
     await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
+    await expect(page.locator('[data-speak]')).toHaveCount(7)
     await fits(page)
     await page.getByRole('button', { name: 'Hide two forms' }).click()
     for (let attempt = 0; attempt < 6; attempt++) {
