@@ -1,17 +1,30 @@
-:root { font: 18px/1.5 system-ui, sans-serif; color: #173c36; background: #e4eee8; }
+:root { font: 18px/1.4 system-ui, sans-serif; color: #173c36; background: #e4eee8; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 .app { max-width: 480px; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: #fffdf6; }
 header { height: 48px; flex-shrink: 0; padding: 8px 16px; background: #174d46; color: white; }
-main { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; overflow-wrap: anywhere; }
-h1 { font-size: 1.4rem; margin: 0 0 16px; }
-h2 { font-size: 1.6rem; }
-p { margin: 12px 0; }
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; overflow-wrap: anywhere; }
+h1 { font-size: 1.25rem; margin: 0 0 8px; }
+h2 { font-size: 1.6rem; margin: 8px 0; }
+p { margin: 8px 0; }
 .prompt { font-weight: bold; }
 button, select, summary { font: inherit; min-height: 48px; }
 button, select { width: 100%; padding: 10px; border: 2px solid #174d46; border-radius: 8px; background: white; color: #173c36; }
 summary { padding: 12px 0; cursor: pointer; }
+.parts { display: flex; gap: 6px; margin: 8px 0; }
+.parts > * { flex: 1; min-width: 0; text-align: center; padding: 8px 4px; border: 2px solid #174d46; border-radius: 8px; }
+.parts small { display: block; font: 14px/1.4 system-ui, sans-serif; color: #173c36; }
+.assembled { min-height: 76px; }
+.assembled > span { border-style: dashed; align-content: center; }
+.model strong { font-weight: 600; }
+.instruction { font-size: 16px; }
+button:disabled { opacity: .55; cursor: default; }
+details { border-top: 1px solid #b4c9bc; margin-top: 12px; }
 footer { flex-shrink: 0; display: flex; gap: 8px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
 footer button { min-height: 52px; background: #174d46; color: white; }
 #status { flex-shrink: 0; font-size: 14px; padding: 0 12px; margin: 0 0 6px; }
 :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+@media (max-height: 680px) {
+  :root { font-size: 16px; }
+  main { padding: 10px 12px; }
+}

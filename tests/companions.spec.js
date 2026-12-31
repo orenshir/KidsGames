@@ -34,6 +34,12 @@ async function fits(page) {
   }
 }
 
+async function wordActivityFits(page) {
+  await fits(page)
+  const main = page.locator('main')
+  expect(await main.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1)
+}
+
 test('companion contracts validate authored content and reject malformed entries', () => {
   expect(() => validateItems(items)).not.toThrow()
   expect(() => validateVerbs(verbs)).not.toThrow()
@@ -73,7 +79,7 @@ test('companion contracts validate authored content and reject malformed entries
 })
 
 for (const width of [320, 480]) {
-  test(`Word Families retrieval, self-assessment and keyboard controls fit ${width}px offline`, async ({ page, context }) => {
+  test(`Word Families modelling, building and recall fit ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
     await page.goto('./word-families/')
     await expect(page.locator('#status')).toContainText('Saved for offline')
@@ -82,19 +88,67 @@ for (const width of [320, 480]) {
     for (const item of items) {
       await page.locator('#item').selectOption(String(items.indexOf(item)))
       await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
-      await fits(page)
+      await expect(page.locator('details')).not.toHaveAttribute('open', '')
+      await expect(page.locator('#view')).not.toContainText(/No timer|Self-assessment|mastery score/)
+      await wordActivityFits(page)
+      await page.getByRole('button', { name: 'Build French' }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: 'Check word' })).toBeDisabled()
+      for (let slot = item.morphemes.length - 1; slot >= 0; slot--) {
+        await page.locator(`[data-part="${slot}"]`).click()
+      }
+      await page.getByRole('button', { name: 'Check word' }).click()
+      await expect(page.locator('#feedback')).toContainText('Not quite')
+      await wordActivityFits(page)
+      for (let slot = 0; slot < item.morphemes.length; slot++) {
+        await page.locator(`[data-undo="${slot}"]`).click()
+      }
+      for (let slot = 0; slot < item.morphemes.length; slot++) {
+        await page.locator(`[data-part="${slot}"]`).focus()
+        await page.keyboard.press('Enter')
+      }
+      await page.getByRole('button', { name: 'Check word' }).click()
+      await expect(page.locator('#feedback')).toContainText('The parts fit')
+      await expect(page.locator('[data-undo] span[lang="fr"]')).toHaveText(item.morphemes.map((part) => part.text.trim()))
+      await wordActivityFits(page)
       await page.getByRole('button', { name: 'Hide French' }).focus()
       await page.keyboard.press('Enter')
       await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
       await expect(page.locator('#view')).toContainText(item.meaning)
+      await expect(page.locator('details, [data-part], [data-undo]')).toHaveCount(0)
+      await wordActivityFits(page)
       await page.getByRole('button', { name: 'Reveal French' }).click()
       await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
+      await wordActivityFits(page)
+      await page.locator('summary').click()
+      await expect(page.locator('details')).toContainText(item.example.fr)
+      for (const id of item.word_family_ids) {
+        await expect(page.locator('details')).toContainText(items.find((entry) => entry.id === id).surface)
+      }
       await fits(page)
+      await page.locator('summary').click()
       await page.getByRole('button', { name: 'Practise again' }).click()
       await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
       await page.getByRole('button', { name: 'Reveal French' }).click()
-      await page.getByRole('button', { name: 'Remembered' }).click()
+      await page.getByRole('button', { name: 'Next word' }).click()
+      await expect(page.getByRole('heading', { name: items[(items.indexOf(item) + 1) % items.length].surface, exact: true })).toBeVisible()
     }
+  })
+
+  test(`Word Families can skip assembly and change words during a build at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./word-families/')
+    await page.getByRole('button', { name: 'Build French' }).click()
+    await page.locator('[data-part="1"]').click()
+    await page.locator('#item').selectOption('1')
+    await expect(page.getByRole('heading', { name: items[1].surface, exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Build French' }).click()
+    await expect(page.locator('[data-undo]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Hide French' }).click()
+    await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Reveal French' }).click()
+    await expect(page.getByRole('heading', { name: items[1].surface, exact: true })).toBeVisible()
+    await wordActivityFits(page)
   })
 
   test(`Verb Patterns masks exactly two cells without leaking answers at ${width}px offline`, async ({ page, context }) => {
@@ -252,8 +306,9 @@ for (const app of apps) {
     await expect(page.locator('h1')).toBeVisible()
     if (app !== 'branching-stories') {
       await expect(page.locator('#status')).toContainText('session-only')
-      await page.locator('footer button').first().click()
-      await expect(page.locator('footer button')).toContainText(app === 'word-families' ? 'Reveal French' : 'Reveal complete table')
+      if (app === 'word-families') await page.getByRole('button', { name: 'Hide French' }).click()
+      else await page.locator('footer button').first().click()
+      await expect(page.getByRole('button', { name: app === 'word-families' ? 'Reveal French' : 'Reveal complete table' })).toBeVisible()
     } else {
       await page.locator('[data-choice="park"]').click()
       await expect(page.locator('[data-choice="play"]')).toBeVisible()
