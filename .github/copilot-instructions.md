@@ -142,8 +142,10 @@
 - Keep content kid-friendly and Canadian Francophone context accurate. Do not
   add analytics, advertising, personal-data collection, or external services.
   Sentence speech uses native text-to-speech with on-device French voices only,
-  preferring Canadian French. Keep its icon in study/results, not hidden recall,
-  and independent of the synthesized Sound effects preference.
+  preferring Canadian French. Offer speakers in study/results, Rule chunks and
+  vocabulary, locked-in builders and validated proofreader notes, not hidden recall
+  or unfinished exercises. Stop playback on view changes and drawer open/close.
+  Speech stays independent of the synthesized Sound effects preference.
 - Target beginner learners around age 12: at most fourteen space-separated words
   in anchors (contractions
   count as one; standalone punctuation does not count). Reuse familiar
