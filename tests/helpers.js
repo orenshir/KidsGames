@@ -17,7 +17,9 @@ export async function fitsPhone(page) {
     for (const element of document.querySelectorAll('#app button, #view p, #view h1, #view h2')) {
       const rect = element.getBoundingClientRect()
       if (!rect.width || !rect.height || element.closest('dialog:not([open])')) continue
-      if (rect.left < phone.left - 1 || rect.right > phone.right + 1 || rect.top < phone.top - 1 || rect.bottom > phone.bottom + 1) {
+      const scrollsInDrawer = element.closest('#drawer-content')
+      if (rect.left < phone.left - 1 || rect.right > phone.right + 1 ||
+          (!scrollsInDrawer && (rect.top < phone.top - 1 || rect.bottom > phone.bottom + 1))) {
         issues.push(`outside phone: ${element.textContent}`)
       }
     }
