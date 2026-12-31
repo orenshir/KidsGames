@@ -89,7 +89,7 @@ function render(focus = true) {
       <p class="prompt">Which means “${escape(target.meaning)}”?</p>
       <div class="choices" aria-label="Family choices">${choices.map((choice) =>
         `<button data-choice="${escape(choice.id)}" ${challengeCorrect ? 'disabled' : ''} lang="fr">${escape(choice.surface)}</button>`).join('')}</div>
-      <div class="feedback-row"><p id="feedback" role="status">${escape(feedback)}</p>${challengeCorrect ? speaker(`${target.surface}. ${target.example.fr}`, 'Hear the correct form and example') : ''}</div>` : `
+      <div class="feedback-row"><p id="feedback" role="status">${feedback}</p>${challengeCorrect ? speaker(`${target.surface}. ${target.example.fr}`, 'Hear the correct form and example') : ''}</div>` : `
     <p class="prompt">${escape(item.meaning)}</p>
     ${phase === 'build' ? `
       <p>Tap the parts in order. Tap a placed part to undo.</p>
@@ -136,8 +136,8 @@ view.addEventListener('click', (event) => {
     const choice = items.find((entry) => entry.id === button.dataset.choice)
     challengeCorrect = choice.id === target.id
     feedback = challengeCorrect
-      ? `Yes! ${target.surface} means ${target.meaning}. ${target.morphemes.at(-1).explanation} ${target.example.fr} (${target.example.en})`
-      : `${choice.surface} means ${choice.meaning}. Look for “${target.meaning}” and try again.`
+      ? `Yes! <span lang="fr">${escape(target.surface)}</span> means ${escape(target.meaning)}. ${escape(target.morphemes.at(-1).explanation)} <span lang="fr">${escape(target.example.fr)}</span> (${escape(target.example.en)})`
+      : `<span lang="fr">${escape(choice.surface)}</span> means ${escape(choice.meaning)}. Look for “${escape(target.meaning)}” and try again.`
     render(false)
     view.querySelector('#feedback').setAttribute('tabindex', '-1')
     view.querySelector('#feedback').focus()

@@ -15,5 +15,9 @@ button { width: 100%; padding: 10px; border: 2px solid #174d46; border-radius: 8
 summary { padding: 12px 0; cursor: pointer; }
 footer { flex-shrink: 0; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
 footer button { min-height: 52px; background: #174d46; color: white; }
+.speaker { width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 10px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; background: white; color: #174d46; }
+h1 .speaker { margin-left: 6px; }
+td .speaker { float: right; }
+.speech-note { min-height: 24px; font-size: 14px; }
 #status { flex-shrink: 0; font-size: 14px; padding: 0 12px; margin: 0 0 6px; }
 :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }

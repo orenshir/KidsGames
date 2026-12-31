@@ -42,7 +42,7 @@ hidden recall. Three single-player companions are independent PWAs:
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
 | [Word Families](./word-families/index.html) | `word-families/` | Two regular verb families: model, build, recall and solve meaning clues |
-| [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Authored present tense of jouer, two hidden cells, full-table reveal |
+| [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Authored present tense of jouer, two hidden cells, full-table reveal, and French speakers |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | Seven-scene Victoria story, two endings, independent English toggles |
 
 Visit each companion online and wait for **Saved for offline** before installing

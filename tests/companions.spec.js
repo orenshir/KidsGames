@@ -13,7 +13,7 @@ async function fits(page) {
     contentViewport: document.querySelector('main').clientWidth,
     viewport: innerWidth,
     header: document.querySelector('header').getBoundingClientRect().height,
-    buttons: [...document.querySelectorAll('button')].filter((node) => !node.hidden).map((node) => {
+    buttons: [...document.querySelectorAll('button')].filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => {
       const box = node.getBoundingClientRect()
       return { width: box.width, height: box.height }
     }),
@@ -223,12 +223,14 @@ for (const width of [320, 480]) {
         await page.locator(`[data-choice="${item.id}"]`).focus()
         await page.keyboard.press('Enter')
         await expect(page.locator('#feedback')).toContainText(`${item.surface} means ${item.meaning}`)
+        await expect(page.locator('#feedback [lang="fr"]')).toHaveText([item.surface])
         await expect(page.locator(`[data-choice="${id}"]`)).toBeEnabled()
         await wordActivityFits(page)
         await page.locator(`[data-choice="${id}"]`).focus()
         await page.keyboard.press('Enter')
         await expect(page.locator('#feedback')).toContainText(target.morphemes.at(-1).explanation)
         await expect(page.locator('#feedback')).toContainText(target.example.fr)
+        await expect(page.locator('#feedback [lang="fr"]')).toHaveText([target.surface, target.example.fr])
         await expect(page.locator('[data-choice]:not(:disabled)')).toHaveCount(0)
         await wordActivityFits(page)
         await page.getByRole('button', { name: 'Another clue' }).click()
@@ -247,6 +249,7 @@ for (const width of [320, 480]) {
     const forms = verbs[0].tenses[0].forms
     await expect(page.locator('tbody th')).toHaveText(forms.map((form) => form.subject))
     await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
+    await expect(page.locator('[data-speak]')).toHaveCount(7)
     await fits(page)
     await page.getByRole('button', { name: 'Hide two forms' }).click()
     for (let attempt = 0; attempt < 6; attempt++) {
