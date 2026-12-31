@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { chapters, finishSession } from './helpers.js'
@@ -7,7 +8,7 @@ const apps = ['petit-ancrage', 'word-families', 'verb-patterns', 'branching-stor
 
 test('legacy and relocated manifests preserve the original installed app identity', async ({ page, request }) => {
   await page.goto('./')
-  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.json')
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './directory.webmanifest')
   const legacyURL = new URL('./manifest.json', page.url())
   const appURL = new URL('./petit-ancrage/manifest.json', page.url())
   const legacy = await (await request.get(legacyURL.href)).json()
@@ -23,6 +24,65 @@ test('legacy and relocated manifests preserve the original installed app identit
   for (const icon of legacy.icons) {
     expect((await request.get(new URL(icon.src, legacyURL).href)).ok()).toBe(true)
   }
+})
+
+test('all five apps expose distinct installed names, identities and PNG artwork', async ({ page, context, request }) => {
+  const cdp = await context.newCDPSession(page)
+  const identities = new Set()
+  const names = new Set()
+  const shortNames = new Set()
+  const artwork = new Map([['192x192', new Set()], ['512x512', new Set()]])
+  for (const [path, name] of [
+    ['', 'KidsGames · French learning apps'],
+    ['petit-ancrage/', 'Petit Ancrage · B.C. Core French'],
+    ['word-families/', 'Word Families'],
+    ['verb-patterns/', 'Verb Patterns'],
+    ['branching-stories/', 'French Paths'],
+  ]) {
+    await page.goto(`./${path}`)
+    const { manifest, errors } = await cdp.send('Page.getAppManifest')
+    expect(errors).toEqual([])
+    expect(manifest.name).toBe(name)
+    identities.add(manifest.id)
+    names.add(manifest.name)
+    const manifestURL = new URL(await page.locator('link[rel="manifest"]').getAttribute('href'), page.url())
+    const authored = await (await request.get(manifestURL.href)).json()
+    shortNames.add(authored.short_name)
+    for (const icon of authored.icons) {
+      const response = await request.get(new URL(icon.src, manifestURL).href)
+      expect(response.ok()).toBe(true)
+      const png = await response.body()
+      expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(icon.sizes)
+      artwork.get(icon.sizes).add(createHash('sha256').update(png).digest('hex'))
+    }
+    const smallIcon = authored.icons.find((icon) => icon.sizes === '192x192')
+    for (const rel of ['icon', 'apple-touch-icon']) {
+      expect(new URL(await page.locator(`link[rel="${rel}"]`).getAttribute('href'), page.url()).href)
+        .toBe(new URL(smallIcon.src, manifestURL).href)
+    }
+  }
+  expect(identities.size).toBe(5)
+  expect(names.size).toBe(5)
+  expect(shortNames.size).toBe(5)
+  for (const hashes of artwork.values()) expect(hashes.size).toBe(5)
+})
+
+test('installed directory opens its own start URL online and offline without the legacy redirect', async ({ page, context, request }) => {
+  await context.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window)
+    window.matchMedia = (query) => query === '(display-mode: standalone)'
+      ? { matches: true } : matchMedia(query)
+  })
+  const manifest = await (await request.get('./directory.webmanifest')).json()
+  await page.goto(manifest.start_url)
+  await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
 })
 
 test('directory reports precache failures after worker registration succeeds', async ({ page, context }) => {
@@ -81,6 +141,7 @@ test('Petit Ancrage does not mistake the directory worker for a successful offli
 for (const standalone of [false, true]) {
 test(`updating the old root worker preserves progress and caches in ${standalone ? 'installed' : 'browser'} launches`, async ({ browser }) => {
   const files = ['index.html', 'directory.css', 'directory.js', 'sw.js', 'manifest.json',
+    'directory.webmanifest', 'icon-192.png', 'icon-512.png',
     ...['index.html', 'app.js', 'styles.css', 'puzzles.json', 'manifest.json',
       'icon-192.png', 'icon-512.png', 'sw.js', 'tools/make-icons.html'].map((file) => `petit-ancrage/${file}`)]
   const resources = new Map(await Promise.all(files.map(async (file) => [
@@ -102,7 +163,8 @@ test(`updating the old root worker preserves progress and caches in ${standalone
         : resources.get(path)
     if (!body) { response.writeHead(404).end(); return }
     const type = path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css'
-      : path.endsWith('.json') ? 'application/json' : path.endsWith('.png') ? 'image/png' : 'text/html'
+      : path.endsWith('.json') ? 'application/json' : path.endsWith('.webmanifest') ? 'application/manifest+json'
+      : path.endsWith('.png') ? 'image/png' : 'text/html'
     response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }).end(body)
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
