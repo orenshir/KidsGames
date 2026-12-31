@@ -209,12 +209,12 @@
     "anchor_chunks": [
       {
         "text": "J'aime marcher,",
-        "role": "something I like",
+        "role": "positive: something I like",
         "rule_tag": "preference"
       },
       {
-        "text": "je préfère danser,",
-        "role": "something I like better",
+        "text": "mais je préfère danser,",
+        "role": "contrast: something I like better",
         "rule_tag": "preference"
       },
       {
@@ -228,7 +228,7 @@
         "rule_tag": "reason"
       }
     ],
-    "meaning": "I like walking, I prefer dancing, because it feels good."
+    "meaning": "I like walking, but I prefer dancing, because it feels good."
   },
   {
     "id": "comparisons",
@@ -274,7 +274,7 @@
     "learning_goal": "Remember where lui goes with a verb or an infinitive.",
     "bc_strand": "Grades 6–8: sentence structures; supported single-object-pronoun extension",
     "culture_note": "Au Québec, les amis se voient au parc.",
-    "micro_rule": "Lui means \"to him\" or \"to her.\" Put lui before parle and souris, but after vais and before dire.",
+    "micro_rule": "Lui means \"to him\" or \"to her.\" Put lui before a conjugated verb: je lui parle. With vais, put it before the infinitive.",
     "rule_clauses": {
       "order": "Before a conjugated verb: je lui parle. With an infinitive, place the pronoun before that infinitive: je vais lui parler.",
       "number": "Parler à Paul / à Marie → lui parler; parler à mes amis → leur parler. Leur has no plural s.",
@@ -297,8 +297,8 @@
         "rule_tag": "greeting"
       },
       {
-        "text": "je vais",
-        "role": "conjugated plan helper",
+        "text": "puis je vais",
+        "role": "puis = then; conjugated plan helper",
         "rule_tag": "subject"
       },
       {
@@ -307,6 +307,6 @@
         "rule_tag": "order"
       }
     ],
-    "meaning": "I talk to her, I smile at her, I'm going to say hello to her."
+    "meaning": "I talk to her, I smile at her, then I'm going to say hello to her."
   }
 ]
