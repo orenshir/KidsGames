@@ -953,7 +953,7 @@ function openRule() {
   const tags = [...new Set(chapter.anchor_chunks.map((chunk) => chunk.rule_tag))]
   const related = Object.entries(chapter.rule_clauses).filter(([tag]) => !tags.includes(tag))
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
-    <p id="drawer-speech-note" class="subtitle" hidden></p>
+    <div role="status" aria-live="polite"><p id="drawer-speech-note" class="subtitle" hidden></p></div>
     <p>${escape(chapter.micro_rule)}</p>
     <h3>In your sentence</h3>
     ${tags.map((tag) => `<div class="rule-example">
