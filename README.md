@@ -14,8 +14,8 @@ Every app has its own directory, manifest, and offline worker.
 | --- | --- |
 | KidsGames directory | <https://orenshir.github.io/KidsGames/> |
 | Petit Ancrage | <https://orenshir.github.io/KidsGames/petit-ancrage/> |
-| Word Families | <https://orenshir.github.io/KidsGames/word-families/> |
-| Verb Patterns | <https://orenshir.github.io/KidsGames/verb-patterns/> |
+| Verb Memory | <https://orenshir.github.io/KidsGames/verb-patterns/> |
+| Old Word Families link (same game) | <https://orenshir.github.io/KidsGames/word-families/> |
 | French Paths | <https://orenshir.github.io/KidsGames/branching-stories/> |
 
 Petit Ancrage's runtime files live in `petit-ancrage/`. Curriculum and
@@ -37,39 +37,56 @@ original `./` ID so existing installations retain their identity.
 
 The [learning app roadmap](docs/plans/README.md) has four implemented baseline
 slices. Anchor vocabulary appears in Rule, grouped by sentence chunk, outside
-hidden recall. Three single-player companions are independent PWAs:
+hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory**:
 
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
-| [Word Families](./word-families/index.html) | `word-families/` | Related garden and milk vocabulary: notice word parts, build, hide and recall |
-| [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Present-tense tables for jouer, être and aller, with hidden cells and French speakers |
+| [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Translated sentence games for jouer, être, aller, avoir and jardiner, with word-family clues |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | Seven-scene Victoria story, two endings, independent English toggles and optional on-device French speakers |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
-prefix. Icons distinguish the five apps: directory tiles, an anchor, a word-family
-tree, a verb table and branching paths. Favicons and home-screen icons use the
+prefix. Existing artwork is preserved: directory tiles, an anchor, a legacy
+word-family tree, a verb table and branching paths. Favicons and home-screen icons use the
 same app-specific artwork. Regenerate the directory and companion PNGs with
 `PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
 dependencies and Chrome; the anchor retains its existing icon maker.
 No companion saves answers,
 review queues or reading state. Reload restarts practice; unavailable storage
 does not block use. Anchor completions and its existing guided exercises remain
-unchanged. Optional scheduling, spelling entry, extra tenses and generic Recall
-Cards remain deferred. Word Families teaches six related garden and milk words,
-with labelled bases and endings. Say and finger-trace
-the model, optionally build it from parts, then recall and compare. Family detective
-asks learners to choose another form for its meaning, explains mistakes, and
-reinforces the ending and an example after a correct choice. Extra examples
-and explanations are collapsed to keep the main activity within a small phone
-screen; actions stay visible. Retry and Next word are choices, not mastery scores.
+unchanged. Optional scheduling, full-sentence spelling entry, extra tenses and generic Recall
+Cards remain deferred. Verb Memory's objective is to recall a useful present-tense
+sentence and change its verb form for a new subject while preserving its meaning.
+This supports [B.C. Core French Grade 8](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french)
+common verbs and sentence structures, communicating interests and everyday
+activities, and using patterns and context to understand meaning. Models include
+*Je joue au parc.* (I play at the park), *Je suis à la maison.* (I am at home),
+*Je vais au parc.* (I go to the park), *J'ai faim.* (I am hungry), and
+*Je jardine dans le jardin.* (I garden in the garden).
+
+Study a translated model; optionally choose a form for another subject with
+explanatory feedback; hide and rebuild the exact sentence from four chunks;
+reveal and compare; then type a verb for a new subject without a word bank.
+Review and retry are unlimited. Another variation rotates the model across all
+six subjects and revisits prior patterns. Regular jouer and jardiner explicitly
+contrast with irregular être, aller and avoir. Word-family clues distinguish
+actions from related nouns (joueur, joueuse, jeu; jardin, jardinage, jardinier)
+without pretending all related words follow one conjugation rule. The six-form
+table and family explanations live in a collapsed study section. English
+translations are always available; optional listening and finger-tracing provide
+other routes, never requirements. There are no timers, scores or penalties.
+
+The old `word-families/` route and install identity remain available as a thin
+shell importing the same Verb Memory runtime and caching its shared assets for
+offline reloads. There is only one verb content source and one game implementation.
 Optional speakers read models, examples and confirmed answers using an on-device
 French voice, preferring Canadian French; speech is not needed to play.
 Word parts are morphemes, not syllables; these OG-informed activities
 do not constitute a complete Orton-Gillingham intervention. Learning and
 enjoyment outcomes have not yet been validated with learners.
 
-Companion content lives in each directory's `content.js`, with a validator run
+Companion content lives in `verb-patterns/content.js` and
+`branching-stories/content.js`, with validators run
 by `npm run lint`. French and English are authored locally, not translated
 at runtime. Story translation toggles never navigate; browser Back and the
 in-app Back restore the prior scene's in-session translations. Read again

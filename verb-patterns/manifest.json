@@ -1,7 +1,7 @@
 {
   "id": "./verb-patterns/",
-  "name": "Verb Patterns",
-  "short_name": "Verb Patterns",
+  "name": "Verb Memory",
+  "short_name": "Verb Memory",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -103,11 +103,13 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 
 ## Architecture
 
-- `word-families/`, `verb-patterns/` and `branching-stories/` contain separate
-  single-player PWA baselines. Each owns its authored `content.js` validator,
-  manifest, icons and worker cache prefix. They persist no learner data and
-  must not change anchor storage. The Pages workflow stages all four app
-  directories alongside the root app directory.
+- `verb-patterns/` contains Verb Memory: translated sentence study, form choices,
+  exact four-chunk rebuilding, reveal and independent new-subject retrieval.
+  Its `content.js` owns verb forms, sentences, translations and word-family clues.
+  `word-families/` is a compatibility shell sharing that runtime while preserving
+  its old install identity and scoped cache prefix; its worker caches the shared
+  assets too. `branching-stories/` stays independent. They persist no learner data
+  and must not change anchor storage. Pages still stages all four directories.
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
   directory. Its worker caches only directory files, never app routes, and leaves
