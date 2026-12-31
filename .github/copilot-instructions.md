@@ -68,6 +68,9 @@
   directory. Its worker caches only directory files, never app routes, and leaves
   legacy `bc-french-anchor-` caches untouched. Existing anchor progress keeps its
   origin-wide storage keys.
+- `directory.webmanifest` and root PNGs give the directory its own install identity.
+  Keep root `manifest.json` for legacy Ancrage installs; the directory's marked
+  start URL bypasses the legacy standalone redirect.
 - Anchor runtime filenames below are relative to `petit-ancrage/`.
 - `index.html` defines the contextual Chapters/Rule header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.

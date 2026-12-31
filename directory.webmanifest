@@ -1,0 +1,17 @@
+{
+  "id": "./kidsgames-directory/",
+  "name": "KidsGames · French learning apps",
+  "short_name": "KidsGames",
+  "description": "Choose French sentence, word family, verb pattern and story practice.",
+  "lang": "en-CA",
+  "start_url": "./?directory=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf9f3",
+  "theme_color": "#132c33",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
