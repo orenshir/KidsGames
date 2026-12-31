@@ -91,7 +91,7 @@ keep primary actions visible, and use thumb-friendly controls.
   Home hides the header and offers How to play and Progress. The two-second
   Show sentence reminder lives in the recall footer; Game effects lives in Progress.
   Rule explains the current sentence first, with related clauses collapsed under More examples.
-  Start chapter runs the guided builder → word slide → pattern match →
+  Start chapter runs the guided builder → word slide → optional pattern practice →
   proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
   in the same 48px header. Standalone recall and sentence sliding remain available.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
@@ -111,7 +111,8 @@ keep primary actions visible, and use thumb-friendly controls.
   uses eight pieces of that sentence and one empty cell, shuffled by legal moves.
   It never awards completion or persists unfinished play. The separate guided
   journey adds chapter-authored bilingual four-chunk lock-in (5–6 bank tiles),
-  an eight-piece whole-word/phrase 3 × 3 slide, exactly two pattern sentences and two candidates,
+  an eight-piece whole-word/phrase 3 × 3 slide, two pattern sentences shown one
+  at a time with two large word choices, immediate feedback and an always-visible Skip,
   Busted! notes, and optional six-pair 3 × 4 memory. Builder success completes
   the chapter; bonus rounds never block it. Daily is an optional picker with a repeatable local-date
   seed. Introductions and results show the English meaning and concept.
@@ -163,7 +164,7 @@ keep primary actions visible, and use thumb-friendly controls.
   add analytics, advertising, personal-data collection, or external services.
   Sentence speech uses native text-to-speech with on-device French voices only,
   preferring Canadian French. Offer speakers in study/results, Rule chunks and
-  vocabulary, locked-in builders and validated proofreader notes, not hidden recall
+  vocabulary, locked-in builders, correct pattern sentences and validated proofreader notes, not hidden recall
   or unfinished exercises. Stop playback on view changes and drawer open/close.
   Speech stays independent of the synthesized Sound effects preference.
   Sliding word/phrase cards also speak on tap using the same on-device French
@@ -186,7 +187,8 @@ keep primary actions visible, and use thumb-friendly controls.
   `memory_pairs`. Exercise `rule_tag` and zero-based `clause_index` must identify
   the same local clause. Pattern `valid_choice` may be a string or candidate array.
   Builder mistakes and the proofreader show only the matching clause; pattern
-  checks show one short explanation per sentence. Use RTL only for Hebrew meanings.
+  choices show only the current sentence's short explanation. Accept any authored
+  valid candidate; never require both/neither classification. Use RTL only for Hebrew meanings.
   Punctuation-space symbols are explicit conventions for these notes, not universal
   Canadian typography. All exercise buttons are at least 48px; memory text at least 14px.
   Proofreader notes must render in two or three token rows at 480 × 854,

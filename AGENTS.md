@@ -125,7 +125,11 @@ the existing CI browser setup is unchanged.
   Before recall, allow the optional, skippable 3 x 3 sliding sentence puzzle:
   eight pieces, one empty cell, solvable legal-move shuffles, no completion award.
   Start chapter separately offers the guided bilingual word builder → eight-piece word
-  slide → two-sentence pattern match → Busted! proofreader → optional 3 × 4 memory.
+  slide → optional pattern practice → Busted! proofreader → optional 3 × 4 memory.
+  Pattern practice shows one of two authored sentences at a time, with two large
+  word choices, immediate feedback, a short explanation, and an always-visible Skip.
+  Accept any authored valid candidate; never require both/neither classification.
+  Correct sentences can be spoken with the on-device French voice.
   Preserve the standalone loop as an alternative. Builder lock-in saves completion;
   bonus rounds never block progress. Guided data lives in each chapter, with local
   rule_tag/clause_index references and no chapter-ID mappings.

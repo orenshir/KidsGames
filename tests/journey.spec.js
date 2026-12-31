@@ -17,32 +17,19 @@ async function lockAnchor(page) {
 }
 
 async function matchPatterns(page, data) {
-  const sentences = await page.locator('.pattern-sentence > p[lang="fr"]').evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const slot = node.querySelector('button')
-      return { before: (slot.previousSibling?.textContent ?? '').trim(), after: (slot.nextSibling?.textContent ?? '').trim() }
-    }))
   for (let index = 0; index < 2; index++) {
-    const chip = page.locator(`[data-action="pattern-choice"][data-index="${index}"]`)
-    const choice = (await chip.textContent()).trim()
-    await chip.click()
-    for (const [slot, sentence] of sentences.entries()) {
-      const source = data.sentences.find((item) => item.before.trim() === sentence.before && item.after.trim() === sentence.after)
-      expect(source).toBeDefined()
-      if ([source.valid_choice].flat().includes(choice)) {
-        await page.locator(`[data-action="pattern-slot"][data-index="${slot}"]`).click()
-      }
-    }
-    await page.locator('[data-action="pattern-check"]').click()
-    await expect(page.locator('.pattern-why')).toHaveCount(2)
-    if (page.viewportSize().width === 480) {
-      const singleLines = await page.locator('.pattern-why').evaluateAll((nodes) =>
-        nodes.every((node) => node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).lineHeight) + 1))
-      expect(singleLines).toBeTruthy()
-    }
+    const sentence = await page.locator('.pattern-slot').evaluate((slot) => ({
+      before: slot.previousSibling?.textContent ?? '', after: slot.nextSibling?.textContent ?? '',
+    }))
+    const source = data.sentences.find((item) => item.before === sentence.before && item.after === sentence.after)
+    expect(source).toBeDefined()
+    const choice = [source.valid_choice].flat()[0]
+    await page.getByRole('button', { name: choice, exact: true }).click()
+    await expect(page.locator('.pattern-why')).toHaveText(source.why)
+    await expect(page.locator('.pattern-sentence > p[lang="fr"]')).toHaveText(source.before + choice + source.after)
     await fitsPhone(page)
+    await page.locator('[data-action="pattern-next"]').click()
   }
-  await page.locator('[data-action="pattern-next"]').click()
 }
 
 async function proofread(page, chapter) {
@@ -104,7 +91,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       expect(pieces.join(' ')).toBe(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
       await fitsPhone(page)
       await page.locator('[data-action="slide-next"]').click()
-      await expect(page.locator('.pattern-sentence')).toHaveCount(2)
+      await expect(page.locator('.pattern-sentence')).toHaveCount(1)
       await expect(page.locator('.pattern-choices button')).toHaveCount(2)
       await fitsPhone(page)
       await matchPatterns(page, chapter.pattern_match)
@@ -168,45 +155,77 @@ test('builder guides incomplete recall and shows a readable sentence after succe
   await fitsPhone(page)
 })
 
-test('pattern matching supports Both, rejects incorrect boundaries, and explains exactly two sentences', async ({ page }) => {
+test('pattern practice gives immediate feedback, allows retries, and advances one sentence at a time', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('./')
   await openJourney(page, chapters[0])
   await lockAnchor(page)
   await page.locator('[data-action="builder-next"]').click()
   await page.locator('[data-action="slide-next"]').click()
-  await page.locator('[data-action="pattern-check"]').click()
-  await expect(page.locator('.feedback')).toContainText('Choose a candidate')
-  await page.getByRole('button', { name: 'jouer', exact: true }).click()
-  await page.locator('[data-action="pattern-slot"][data-index="0"]').click()
-  await page.locator('[data-action="pattern-check"]').click()
-  await expect(page.locator('.pattern-why')).toHaveCount(2)
-  await expect(page.locator('.feedback')).toContainText('adjust the slots')
+  await expect(page.locator('.pattern-sentence')).toHaveCount(1)
+  await expect(page.locator('[data-action="pattern-check"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Hear the completed sentence' })).toHaveCount(0)
+  const incorrect = page.getByRole('button', { name: 'joué', exact: true })
+  await incorrect.focus()
+  await page.keyboard.press('Space')
+  await expect(incorrect).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(incorrect).toBeFocused()
+  await expect(page.locator('.pattern-why')).toHaveCount(1)
+  await expect(page.locator('.feedback')).toContainText('try the other word')
+  await expect(page.locator('.pattern-slot')).toHaveText('___blank')
   await expect(page.locator('[data-action="pattern-next"]')).toHaveCount(0)
+  await fitsPhone(page)
   await page.locator('#rule').click()
   await expect(page.locator('#drawer-content .highlight')).toHaveText(chapters[0].rule_clauses.future)
   await page.locator('#close-drawer').click()
-  await page.locator('[data-action="pattern-slot"][data-index="1"]').click()
-  await page.locator('[data-action="pattern-check"]').click()
-  await expect(page.locator('.feedback')).toContainText('Now check the other')
-  await page.getByRole('button', { name: 'joué', exact: true }).click()
-  await page.locator('[data-action="pattern-check"]').click()
+  const correct = page.getByRole('button', { name: 'jouer', exact: true })
+  await correct.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.feedback')).toContainText('Read the completed sentence aloud')
+  await expect(correct).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Hear the completed sentence' })).toBeVisible()
+  await expect(page.locator('[data-action="pattern-next"]')).toBeFocused()
+  await fitsPhone(page)
+  await page.locator('[data-action="pattern-next"]').click()
+  await expect(page.locator('.pattern-slot')).toHaveText('___blank')
+  await expect(page.locator('.pattern-why')).toHaveCount(0)
+  await expect(page.locator('[data-action="pattern-next"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'jouer', exact: true }).click()
   await expect(page.locator('[data-action="pattern-next"]')).toBeVisible()
+  await fitsPhone(page)
+  const reviews = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-proofreader-v1')).queue)
+  expect(reviews).toEqual([expect.objectContaining({ rule_tag: 'future', box: 0 })])
+  await page.locator('[data-action="pattern-next"]').click()
+  await expect(page.locator('.proofreader')).toBeVisible()
 })
 
-test('pattern slots keep authored spacing and name the chosen word', async ({ page }) => {
+test('pattern practice preserves authored elision in the completed sentence', async ({ page }) => {
   await page.goto('./')
   const chapter = chapters.find((item) => item.pattern_match.choices.includes("n'"))
   await openJourney(page, chapter)
   await lockAnchor(page)
   await page.locator('[data-action="builder-next"]').click()
   await page.locator('[data-action="slide-next"]').click()
-  await expect(page.getByRole('button', { name: /slot: blank$/ })).toHaveCount(2)
-  await page.getByRole('button', { name: "n'", exact: true }).click()
-  const sentence = page.locator('.pattern-sentence > p[lang="fr"]', { hasText: 'ai pas de vélo.' })
-  await sentence.locator('button').click()
-  await expect(sentence).toHaveText("Je n'ai pas de vélo.", { useInnerText: true })
-  await expect(sentence.locator('button')).toHaveAccessibleName(/^Sentence [12] slot: n'$/)
+  await matchPatterns(page, chapter.pattern_match)
 })
+
+for (const answered of [false, true]) {
+  test(`pattern practice can be skipped ${answered ? 'after an answer' : 'before answering'} without losing completion`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await openJourney(page, chapters[0])
+    await lockAnchor(page)
+    await page.locator('[data-action="builder-next"]').click()
+    await page.locator('[data-action="slide-next"]').click()
+    if (answered) await page.getByRole('button', { name: 'jouer', exact: true }).click()
+    await fitsPhone(page)
+    await page.locator('[data-action="pattern-skip"]').click()
+    await expect(page.locator('.proofreader')).toBeVisible()
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).completed))
+      .toEqual(['time_frames'])
+  })
+}
 
 test('Back from the builder preserves standalone study actions', async ({ page }) => {
   await page.goto('./')
@@ -391,6 +410,25 @@ test('guided header anchor peeks work in every exercise and Back restores each r
 
 test.describe('guided exercise authoring validation', () => {
   test.use({ serviceWorkers: 'block' })
+  for (const choice of ['joué', 'jouer']) {
+    test(`pattern practice accepts ${choice} when both candidates are authored as valid`, async ({ page }) => {
+      const chapter = structuredClone(chapters[0])
+      chapter.pattern_match.sentences = chapter.pattern_match.sentences.map((sentence) => ({
+        ...sentence, valid_choice: [...chapter.pattern_match.choices],
+      }))
+      await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+      await page.goto('./')
+      await openJourney(page, chapter)
+      await lockAnchor(page)
+      await page.locator('[data-action="builder-next"]').click()
+      await page.locator('[data-action="slide-next"]').click()
+      await page.getByRole('button', { name: choice, exact: true }).click()
+      await expect(page.locator('.feedback')).toContainText('That fits')
+      await expect(page.locator('.pattern-slot')).toHaveText(choice)
+      await expect(page.locator('[data-action="pattern-next"]')).toBeVisible()
+    })
+  }
+
   test('short replacement anchors continue to patterns instead of creating an incomplete word grid', async ({ page }) => {
     const chapter = structuredClone(chapters[0])
     chapter.anchor_chunks = ['Tu', 'es', 'là', '.'].map((text) => ({ text, role: 'sentence part', rule_tag: 'present' }))

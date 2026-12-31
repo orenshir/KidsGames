@@ -525,57 +525,55 @@ function beginPattern() {
   round = {
     choices: shuffle(chapter.pattern_match.choices, `${session.seed}:pattern:choices`),
     sentences: shuffle(chapter.pattern_match.sentences, `${session.seed}:pattern:sentences`),
-    candidate: null, selections: [[], []], checked: [], revealed: false, missed: false, feedback: '',
+    index: 0, candidate: null, done: false, missed: false, feedback: '',
   }
   focusAfterRender = true
   renderPattern()
 }
 const fitsPattern = (sentence, choice) => [sentence.valid_choice].flat().includes(choice)
 function renderPattern() {
+  const sentence = round.sentences[round.index]
   const choice = round.choices[round.candidate]
-  const done = round.checked.length === 2
+  const spoken = sentence.before + choice + sentence.after
   paint(`<section class="screen pattern">
-    <p class="eyebrow">PATTERN MATCH</p>
-    <h1>Where does it fit?</h1>
-    <p class="instruction">Choose a word. Tap where it fits, then Check. Test both words.</p>
-    <div class="pattern-sentences">${round.sentences.map((sentence, index) => `<div class="card pattern-sentence">
-      <p lang="fr">${escape(sentence.before)}${action('pattern-slot',
-        round.candidate !== null && round.selections[round.candidate].includes(index) ? escape(choice) : '[ ___ ]',
-        'pattern-slot', `data-index="${index}" aria-label="Sentence ${index + 1} slot: ${round.candidate !== null && round.selections[round.candidate].includes(index) ? escape(choice) : 'blank'}" aria-pressed="${round.candidate !== null && round.selections[round.candidate].includes(index)}" ${round.candidate === null || round.checked.includes(round.candidate) ? 'disabled' : ''}`)}${escape(sentence.after)}</p>
-      ${round.revealed ? `<p class="pattern-why">${fitsPattern(sentence, choice) ? 'Fits' : 'Does not fit'}: ${escape(sentence.why)}</p>` : ''}
-    </div>`).join('')}</div>
+    <p class="eyebrow">OPTIONAL · PATTERN PRACTICE · ${round.index + 1}/2</p>
+    <div class="masthead"><h1>Complete the sentence</h1>${round.done ? listenButton(spoken, 'Hear the completed sentence') : ''}</div>
+    <p class="instruction">Read the sentence. Tap a word to fill the gap.</p>
+    <p id="speech-note" class="subtitle" hidden></p>
+    <div class="card pattern-sentence">
+      <p lang="fr">${escape(sentence.before)}<span class="pattern-slot">${round.done ? escape(choice) : '<span aria-hidden="true">___</span><span class="sr-only">blank</span>'}</span>${escape(sentence.after)}</p>
+      ${round.feedback ? `<p class="pattern-why">${escape(sentence.why)}</p>` : ''}
+    </div>
     <div class="pattern-choices" role="group" aria-label="Candidate words">${round.choices.map((candidate, index) =>
-      action('pattern-choice', escape(candidate) + (round.checked.includes(index) ? '<span class="sr-only"> checked</span>' : ''),
-        round.checked.includes(index) ? 'candidate-checked' : '',
-        `data-index="${index}" lang="fr" aria-pressed="${round.candidate === index}"`)).join('')}</div>
-    <p class="feedback" role="status">${escape(round.feedback || 'Select a word first. Each word needs its own check.')}</p>
-  </section>`, action(done ? 'pattern-next' : 'pattern-check', done ? 'Next · Busted!' : 'Check', 'primary'))
+      action('pattern-choice', escape(candidate), '',
+        `data-index="${index}" lang="fr" aria-pressed="${round.candidate === index}" ${round.done ? 'disabled' : ''}`)).join('')}</div>
+    <p class="feedback" role="status">${escape(round.feedback || 'One sentence at a time. You can skip this bonus round.')}</p>
+  </section>`, action('pattern-skip', 'Skip to Busted!') +
+    (round.done ? action('pattern-next', round.index === 0 ? 'Next sentence' : 'Next · Busted!', 'primary') : ''))
 }
-function checkPattern() {
-  if (round.candidate === null) {
-    round.feedback = 'Choose a candidate word first.'
-    renderPattern()
-    return
-  }
-  if (round.checked.includes(round.candidate)) return
-  const choice = round.choices[round.candidate]
-  const correct = round.sentences.every((sentence, index) =>
-    round.selections[round.candidate].includes(index) === fitsPattern(sentence, choice))
-  round.revealed = true
-  if (correct) {
-    round.checked.push(round.candidate)
-    round.feedback = round.checked.length === 2 ? 'Both words checked. Ready for Busted!' : 'Correct. Now check the other word.'
+function choosePattern(index) {
+  if (round.done) return
+  round.candidate = index
+  const sentence = round.sentences[round.index]
+  const choice = round.choices[index]
+  if (fitsPattern(sentence, choice)) {
+    round.done = true
+    round.feedback = 'That fits. Read the completed sentence aloud.'
     sound('lock')
-    if (round.checked.length === 2 && !round.missed) reviewRule(chapter.pattern_match.rule_tag, false)
+    if (round.index === 1 && !round.missed) reviewRule(chapter.pattern_match.rule_tag, false)
   } else {
     round.missed = true
     lastRuleTag = chapter.pattern_match.rule_tag
     reviewRule(lastRuleTag, true)
-    round.feedback = 'Check the two reasons, adjust the slots, then try again.'
+    round.feedback = 'Not this word. Read the hint, then try the other word.'
     sound('error')
   }
-  announce(round.feedback)
+  announce(`${round.feedback} ${sentence.why}`)
   renderPattern()
+  const focusTarget = round.done
+    ? $('[data-action="pattern-next"]')
+    : $(`[data-action="pattern-choice"][data-index="${index}"]`)
+  focusTarget.focus({ preventScroll: true })
 }
 function beginMemory() {
   hidePeek()
@@ -802,7 +800,7 @@ function beginArrange() {
   const bits = sentenceBits()
   if (session.journey && !bits.length) {
     beginPattern()
-    announce('This anchor has fewer than eight words. Continuing to pattern matching.')
+    announce('This anchor has fewer than eight words. Continuing to pattern practice.')
     return
   }
   if (!bits.length) {
@@ -838,11 +836,11 @@ function renderArrange() {
         action('slide', escape(bits[bit]), 'grid-tile',
           `data-index="${cell}" data-bit="${bit}" data-movable="${!solved && movable.includes(cell)}" lang="fr" aria-label="${escape(bits[bit])}, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}. Tap to hear${!solved && movable.includes(cell) ? ' and slide' : ''}."`)).join('')}</div>
     <p class="feedback" role="status">${solved
-      ? `Sentence arranged. Say it aloud, then ${session.journey ? 'continue to pattern matching' : 'try recalling it'}.`
-      : `Tap an outlined card, or skip to ${session.journey ? 'pattern matching' : 'recall'}. No timer or penalties.`}</p>
+      ? `Sentence arranged. Say it aloud, then ${session.journey ? 'continue to pattern practice' : 'try recalling it'}.`
+      : `Tap an outlined card, or skip to ${session.journey ? 'pattern practice' : 'recall'}. No timer or penalties.`}</p>
   </section>`, (session.journey ? '' : action('peek', 'Show sentence · 2s', '', 'id="anchor"')) +
     action(session.journey ? 'slide-next' : 'start',
-      session.journey ? (solved ? 'Next · Pattern match' : 'Skip to pattern match') : (solved ? 'Hide & recall' : 'Skip to recall'), 'primary'))
+      session.journey ? (solved ? 'Next · Pattern practice' : 'Skip to pattern practice') : (solved ? 'Hide & recall' : 'Skip to recall'), 'primary'))
 }
 function slide(index) {
   const cells = session.grid.cells
@@ -857,7 +855,7 @@ function slide(index) {
   renderArrange()
   listen(text)
   if (arranged()) {
-    announce(session.journey ? 'Sentence arranged. Ready for pattern matching.' : 'Sentence arranged. Ready to hide and recall.')
+    announce(session.journey ? 'Sentence arranged. Ready for pattern practice.' : 'Sentence arranged. Ready to hide and recall.')
     $('[data-action="slide-next"], [data-action="start"]').focus({ preventScroll: true })
   } else {
     $(`[data-action="slide"][data-index="${empty}"]`).focus({ preventScroll: true })
@@ -954,7 +952,7 @@ function openRule() {
     openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
       <p>Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.</p>
       <p>During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.</p>
-      <p>Start chapter adds an English/Hebrew word builder, an eight-piece word slide, two-sentence pattern matching, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. The word builder saves chapter completion.</p>
+      <p>Start chapter adds an English/Hebrew word builder, an eight-piece word slide, optional pattern practice one sentence at a time, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. Skip pattern practice whenever you like. The word builder saves chapter completion.</p>
       <p>Busted! is separate optional proofreading: tap traps and choose repairs, or use No Bugs · Valid for a clean note. ␠ marks a space. Missed rules stay on this device for spaced review; points and streaks last only for that set of notes.</p>`)
     return
   }
@@ -1069,19 +1067,19 @@ document.addEventListener('click', (event) => {
     return
   }
   if (screen === 'pattern') {
-    if (name === 'pattern-choice') {
-      round.candidate = index; round.revealed = round.checked.includes(index); renderPattern()
-    }
-    if (name === 'pattern-slot' && round.candidate !== null && !round.checked.includes(round.candidate)) {
-      const selection = round.selections[round.candidate]
-      if (selection.includes(index)) selection.splice(selection.indexOf(index), 1)
-      else selection.push(index)
-      round.revealed = false
-      sound('tap')
+    if (name === 'pattern-choice') return choosePattern(index)
+    if (name === 'pattern-skip') return beginProofreader()
+    if (name === 'pattern-next' && round.done) {
+      if (round.index === 1) return beginProofreader()
+      stopSpeech()
+      hidePeek()
+      round.index++
+      round.candidate = null
+      round.done = false
+      round.feedback = ''
+      focusAfterRender = true
       renderPattern()
     }
-    if (name === 'pattern-check') return checkPattern()
-    if (name === 'pattern-next' && round.checked.length === 2) return beginProofreader()
     return
   }
   if (screen === 'memory') {
