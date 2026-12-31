@@ -1,14 +1,16 @@
 export const items = [
   { id: 'walk', surface: 'marcher', meaning: 'to walk', example: { fr: "J'aime marcher.", en: 'I like walking.' },
-    morphemes: [{ text: 'march', kind: 'stem', explanation: 'The regular stem carries the action.' }, { text: 'er', kind: 'ending', explanation: 'The infinitive ending names the action.' }], word_family_ids: ['walking'] },
-  { id: 'walking', surface: 'je marche', meaning: 'I walk', example: { fr: 'Je marche avec Paul.', en: 'I walk with Paul.' }, word_family_ids: ['walk'] },
+    morphemes: [{ text: 'march', kind: 'stem', explanation: 'The stem carries the walking action.' }, { text: 'er', kind: 'ending', explanation: 'Use -er for the infinitive: “to walk”.' }], word_family_ids: ['walking', 'we-walk'] },
+  { id: 'walking', surface: 'je marche', meaning: 'I walk', example: { fr: 'Je marche avec Paul.', en: 'I walk with Paul.' },
+    morphemes: [{ text: 'je ', kind: 'subject', explanation: 'je means “I”.' }, { text: 'march', kind: 'stem', explanation: 'Keep the same walking stem.' }, { text: 'e', kind: 'ending', explanation: 'Use -e with je in the present.' }], word_family_ids: ['walk', 'we-walk'] },
+  { id: 'we-walk', surface: 'nous marchons', meaning: 'we walk', example: { fr: 'Nous marchons au parc.', en: 'We walk in the park.' },
+    morphemes: [{ text: 'nous ', kind: 'subject', explanation: 'nous means “we”.' }, { text: 'march', kind: 'stem', explanation: 'Keep the same walking stem.' }, { text: 'ons', kind: 'ending', explanation: 'Use -ons with nous in the present.' }], word_family_ids: ['walk', 'walking'] },
   { id: 'play', surface: 'jouer', meaning: 'to play', example: { fr: 'Je vais jouer.', en: "I'm going to play." },
-    morphemes: [{ text: 'jou', kind: 'stem', explanation: 'The regular stem carries the action.' }, { text: 'er', kind: 'ending', explanation: 'The infinitive ending names the action.' }] },
-  { id: 'hungry', surface: "J'ai faim", meaning: "I'm hungry", example: { fr: "J'ai faim, mais je suis content.", en: "I'm hungry, but I'm happy." } },
-  { id: 'thirsty', surface: "j'ai soif", meaning: "I'm thirsty", example: { fr: "Après la danse, j'ai soif.", en: "After dancing, I'm thirsty." } },
-  { id: 'yesterday', surface: 'hier', meaning: 'yesterday', example: { fr: "Hier, j'ai joué.", en: 'Yesterday, I played.' }, contrast_pair_ids: ['tomorrow'] },
-  { id: 'tomorrow', surface: 'demain', meaning: 'tomorrow', example: { fr: 'Demain, je vais jouer.', en: "Tomorrow, I'm going to play." }, contrast_pair_ids: ['yesterday'] },
-  { id: 'because', surface: 'parce que', meaning: 'because', example: { fr: "Je danse parce que c'est amusant.", en: "I dance because it's fun." } },
+    morphemes: [{ text: 'jou', kind: 'stem', explanation: 'The stem carries the playing action.' }, { text: 'er', kind: 'ending', explanation: 'Use -er for the infinitive: “to play”.' }], word_family_ids: ['playing', 'we-play'] },
+  { id: 'playing', surface: 'je joue', meaning: 'I play', example: { fr: 'Je joue avec Paul.', en: 'I play with Paul.' },
+    morphemes: [{ text: 'je ', kind: 'subject', explanation: 'je means “I”.' }, { text: 'jou', kind: 'stem', explanation: 'Keep the same playing stem.' }, { text: 'e', kind: 'ending', explanation: 'Use -e with je in the present.' }], word_family_ids: ['play', 'we-play'] },
+  { id: 'we-play', surface: 'nous jouons', meaning: 'we play', example: { fr: 'Nous jouons au parc.', en: 'We play in the park.' },
+    morphemes: [{ text: 'nous ', kind: 'subject', explanation: 'nous means “we”.' }, { text: 'jou', kind: 'stem', explanation: 'Keep the same playing stem.' }, { text: 'ons', kind: 'ending', explanation: 'Use -ons with nous in the present.' }], word_family_ids: ['play', 'playing'] },
 ]
 
 export function validateItems(data) {

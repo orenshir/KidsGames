@@ -9,19 +9,25 @@ Do not add these activities or their storage fields to Petit Ancrage.
 
 ### First vertical slice
 
-Create one small, curated set of approximately six to eight vocabulary items
-drawn from familiar anchor language. Include useful expressions as well as
-individual words. Do not require every item to have a word family or contrast.
+Use six authored forms in two familiar regular verb families: marcher and jouer.
+Each family introduces the infinitive, je and nous forms in that order. Label
+the subject, unchanged stem and changing ending explicitly. This is an
+OG-informed, structured practice activity, not a complete Orton-Gillingham
+intervention or a syllable-decoding lesson.
 
 Learning loop:
 
-1. Study the French item, natural English meaning, and a short context sentence.
-2. Hide the French answer while retaining an English retrieval prompt.
-3. Think or say the answer, then reveal it without a timer.
-4. Choose "Practise again" or "Remembered" as a self-assessment.
+1. Notice the labelled parts; say the word while finger-tracing the model.
+2. Optionally tap shuffled parts to build the exact French form. Tap placed
+   parts to undo; Check gives a gentle ordering hint or confirms the form.
+3. Hide the French, retaining only the English retrieval prompt; say and reveal.
+4. Compare, then choose "Practise again" or "Next word". These are practice
+   choices, not scores or evidence of mastery.
 
-Spelling entry and morpheme assembly are later additions, not prerequisites
-for the first usable version. Avoid a mandatory phone keyboard.
+Examples, translated family forms and explanations stay in a collapsed panel.
+The main study/build/recall views fit 320 × 640 through 480 × 854 portrait,
+with fixed footer actions; expanded explanations may scroll. Assembly is
+optional and requires no phone keyboard. Spelling entry remains deferred.
 
 ### Proposed content contract
 
@@ -126,7 +132,7 @@ companion needs scoped offline caching, its own manifest/icons, isolated local
 storage, and focused functional, phone-fit, and offline tests.
 Share conventions first; extract code only after duplication is demonstrated.
 
-The baseline persists no progress: self-assessment allows immediate retry or
-advances to the next item, without scheduling or a mastery claim. Both apps
+The baseline persists no progress: practice choices allow immediate retry or
+advance to the next item, without scheduling or a mastery claim. Both apps
 report session-only operation when storage is denied. Optional review queues,
 typing, sentence substitution and additional tenses remain future increments.
