@@ -35,42 +35,24 @@ export const story = {
 export function validateStory(data) {
   const text = (value) => typeof value === 'string' && value.trim().length > 0
   const require = (valid, path, message) => { if (!valid) throw new Error(`Story ${data?.id || '(unknown)'} ${path}: ${message}`) }
-  require(data && text(data.id) && text(data.title) && text(data.summary), 'metadata', 'provide ID, title and summary')
-  require(Array.isArray(data.scenes) && data.scenes.length > 0, 'scenes', 'provide scenes')
-  const scenes = new Map()
-  for (const scene of data.scenes) {
-    require(scene && text(scene.id) && !scenes.has(scene.id), 'scene.id', 'provide unique scene IDs')
-    scenes.set(scene.id, scene)
-    const path = `scene ${scene.id}`
-    require(Array.isArray(scene.sentences) && scene.sentences.length >= 1 && scene.sentences.length <= 2,
-      `${path}.sentences`, 'provide one or two display sentences')
-    require(Array.isArray(scene.choices), `${path}.choices`, 'provide an array')
-    require(scene.ending_label === undefined ? scene.choices.length === 2 : text(scene.ending_label) && scene.choices.length === 0,
-      `${path}.choices`, 'provide two choices or a labelled ending with no choices')
-    const ids = new Set()
-    for (const [field, entries] of [['sentences', scene.sentences], ['choices', scene.choices]]) {
-      for (const entry of entries) {
-        require(entry && text(entry.id) && !ids.has(entry.id), `${path}.${field}.id`, 'provide unique sentence and choice IDs within the scene')
-        ids.add(entry.id)
-        require(text(entry.fr) && text(entry.en), `${path}.${field}.${entry.id}`, 'provide French and English translations')
-      }
-    }
+  require(data && text(data.id) && text(data.title) && text(data.summary) && text(data.credit),
+    'metadata', 'provide ID, title, summary and credit')
+  require(Array.isArray(data.sentences) && data.sentences.length > 0, 'sentences', 'provide sentences')
+  const ids = new Set()
+  for (const sentence of data.sentences) {
+    require(sentence && text(sentence.id) && !ids.has(sentence.id), 'sentences.id', 'provide unique sentence IDs')
+    ids.add(sentence.id)
+    require(text(sentence.fr) && text(sentence.en), `sentences.${sentence.id}`, 'provide French and English translations')
   }
-  require(scenes.has(data.start_scene_id), 'start_scene_id', 'reference an existing scene')
-  for (const scene of data.scenes) {
-    for (const choice of scene.choices) require(scenes.has(choice.next_scene_id),
-      `scene ${scene.id}.choices.${choice.id}.next_scene_id`, 'reference an existing scene')
+  require(data.question && text(data.question.prompt), 'question.prompt', 'provide a question')
+  require(Array.isArray(data.question.choices) && data.question.choices.length === 2, 'question.choices', 'provide two choices')
+  ids.clear()
+  for (const choice of data.question.choices) {
+    require(choice && text(choice.id) && !ids.has(choice.id), 'question.choices.id', 'provide unique choice IDs')
+    ids.add(choice.id)
+    require(text(choice.fr) && text(choice.feedback) && typeof choice.correct === 'boolean',
+      `question.choices.${choice.id}`, 'provide French, feedback and correctness')
   }
-  const visited = new Set()
-  const active = new Set()
-  function visit(id) {
-    require(!active.has(id), `scene ${id}`, 'cycles are not allowed')
-    if (visited.has(id)) return
-    active.add(id)
-    for (const choice of scenes.get(id).choices) visit(choice.next_scene_id)
-    active.delete(id)
-    visited.add(id)
-  }
-  visit(data.start_scene_id)
-  require(visited.size === scenes.size, 'scenes', `unreachable scenes: ${[...scenes.keys()].filter((id) => !visited.has(id)).join(', ')}`)
+  require(data.question.choices.filter((choice) => choice.correct).length === 1,
+    'question.choices', 'provide exactly one correct choice')
 }

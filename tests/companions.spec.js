@@ -67,17 +67,18 @@ test('companion contracts validate authored content and reject malformed entries
     expect(() => validateVerbs(data)).toThrow(/Verb Patterns verbs\[/)
   }
   for (const mutate of [
-    (data) => { data.scenes[0].sentences[0].en = '' },
-    (data) => { data.scenes[1].id = 'start' },
-    (data) => { data.start_scene_id = 'missing' },
-    (data) => { data.scenes[0].choices[0].next_scene_id = 'missing' },
-    (data) => { data.scenes[1].choices[0].next_scene_id = 'start' },
-    (data) => { data.scenes.push({ id: 'unreachable', ending_label: 'End', sentences: [{ id: 'end', fr: 'Fin.', en: 'End.' }], choices: [] }) },
-    (data) => { data.scenes[0].choices.pop() },
-    (data) => { data.scenes[0].choices[1].id = data.scenes[0].choices[0].id },
+    (data) => { data.credit = '' },
+    (data) => { data.sentences[0].en = '' },
+    (data) => { data.sentences[1].id = data.sentences[0].id },
+    (data) => { data.sentences = [] },
+    (data) => { data.question.prompt = '' },
+    (data) => { data.question.choices.pop() },
+    (data) => { data.question.choices[1].id = data.question.choices[0].id },
+    (data) => { data.question.choices[0].feedback = '' },
+    (data) => { data.question.choices.forEach((choice) => { choice.correct = true }) },
   ]) {
     const data = clone(story); mutate(data)
-    expect(() => validateStory(data)).toThrow(/Story afternoon/)
+    expect(() => validateStory(data)).toThrow(/Story /)
   }
 })
 
@@ -318,83 +319,73 @@ for (const width of [320, 480]) {
     await expect(page.locator('tbody td')).toHaveText(tables[0])
   })
 
-  test(`story translations, every route and navigation work at ${width}px offline`, async ({ page, context }) => {
+  test(`story sentences, translations and navigation work at ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
     await page.goto('./branching-stories/')
     await expect(page.locator('#status')).toContainText('Saved for offline')
     await context.setOffline(true)
     await page.reload()
-    const routes = []
-    function walk(id, path = []) {
-      const scene = story.scenes.find((entry) => entry.id === id)
-      if (scene.ending_label) routes.push(path)
-      else for (const choice of scene.choices) walk(choice.next_scene_id, [...path, choice.id])
+    for (const [index, sentence] of story.sentences.entries()) {
+      await expect(page.locator('h1')).toBeFocused()
+      await expect(page.locator('#view p[lang="fr"]')).toHaveText(sentence.fr)
+      const toggle = page.locator('[data-toggle]')
+      await toggle.focus()
+      await page.keyboard.press('Enter')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await expect(toggle).toBeFocused()
+      await expect(page.locator('#translation')).toHaveText(sentence.en)
+      await expect(page.locator('#translation')).toBeVisible()
+      await fits(page)
+      await page.getByRole('button', { name: index === story.sentences.length - 1 ? 'Finish story' : 'Next sentence' }).click()
     }
-    walk(story.start_scene_id)
-    for (const route of routes) {
-      let scene = story.scenes[0]
-      for (const choiceId of route) {
-        await expect(page.locator('h1')).toBeFocused()
-        for (const toggle of await page.locator('[data-toggle]').all()) {
-          await toggle.scrollIntoViewIfNeeded()
-          await toggle.focus()
-          await page.keyboard.press('Enter')
-          await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-          await expect(toggle).toBeFocused()
-          await expect(page.locator(`#${await toggle.getAttribute('aria-controls')}`)).toBeVisible()
-        }
-        await expect(page.locator('[data-choice]')).toHaveCount(2)
-        await fits(page)
-        const choice = scene.choices.find((entry) => entry.id === choiceId)
-        await page.locator(`[data-choice="${choiceId}"]`).click()
-        scene = story.scenes.find((entry) => entry.id === choice.next_scene_id)
-      }
-      await expect(page.locator('h1')).toHaveText(scene.ending_label)
-      await page.getByRole('button', { name: 'Choose another path' }).click()
-      await expect(page.locator('[data-toggle][aria-expanded="true"]')).not.toHaveCount(0)
-      await page.goForward()
-      await expect(page.locator('h1')).toHaveText(scene.ending_label)
-      await page.getByRole('button', { name: 'Read again' }).click()
-      await expect(page.locator('[data-toggle][aria-expanded="true"]')).toHaveCount(0)
-    }
-    const toggle = page.locator('[data-toggle]').first()
-    await toggle.click()
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await page.locator('[data-choice="park"]').click()
-    await page.getByRole('button', { name: 'Back to previous scene' }).click()
-    await expect(page.locator('[data-choice="park"]')).toBeVisible()
+    await expect(page.locator('h1')).toHaveText('The end')
+    const wrong = story.question.choices.find((choice) => !choice.correct)
+    const correct = story.question.choices.find((choice) => choice.correct)
+    await page.locator(`[data-answer="${wrong.id}"]`).click()
+    await expect(page.locator('#feedback')).toHaveText(wrong.feedback)
+    await page.locator(`[data-answer="${correct.id}"]`).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#feedback')).toHaveText(correct.feedback)
+    await fits(page)
+    await page.getByRole('button', { name: 'Review story' }).click()
+    await expect(page.locator('#translation')).toBeVisible()
+    await page.goForward()
+    await expect(page.locator('h1')).toHaveText('The end')
+    await page.getByRole('button', { name: 'Read again' }).click()
+    await expect(page.locator('[data-toggle]')).toHaveAttribute('aria-expanded', 'false')
+    await page.locator('[data-toggle]').click()
+    await page.locator('[data-toggle]').click()
+    await expect(page.locator('[data-toggle]')).toHaveAttribute('aria-expanded', 'false')
+    await page.getByRole('button', { name: 'Next sentence' }).click()
+    await page.getByRole('button', { name: 'Previous sentence' }).click()
+    await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
     await page.locator('#leave').click()
     await expect(page.getByRole('button', { name: 'Read story' })).toBeVisible()
     await page.getByRole('button', { name: 'Read story' }).click()
-    await page.locator('[data-choice="library"]').click()
+    await page.getByRole('button', { name: 'Next sentence' }).click()
     await page.reload()
-    await expect(page.locator('[data-choice="park"]')).toBeVisible()
+    await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
   })
 }
 
 test('story history stays navigable across a replay boundary', async ({ page }) => {
   await page.goto('./branching-stories/')
-  let scene = story.scenes.find((entry) => entry.id === story.start_scene_id)
-  while (!scene.ending_label) {
-    const choice = scene.choices[0]
-    await page.locator(`[data-choice="${choice.id}"]`).click()
-    scene = story.scenes.find((entry) => entry.id === choice.next_scene_id)
+  for (const [index] of story.sentences.entries()) {
+    await page.getByRole('button', { name: index === story.sentences.length - 1 ? 'Finish story' : 'Next sentence' }).click()
   }
-  await expect(page.locator('h1')).toHaveText(scene.ending_label)
+  await expect(page.locator('h1')).toHaveText('The end')
   await page.getByRole('button', { name: 'Read again' }).click()
   await page.locator('[data-toggle]').first().click()
-  await page.locator('[data-choice="library"]').click()
-  const library = await page.locator('#view p[lang="fr"]').allTextContents()
+  await page.getByRole('button', { name: 'Next sentence' }).click()
   await page.goBack()
-  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
   await page.goBack()
-  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
   await expect(page.locator('[data-toggle]').first()).toHaveAttribute('aria-expanded', 'true')
   await page.goForward()
-  await expect(page.locator('[data-choice="library"]')).toBeVisible()
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
   await page.goForward()
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText(library)
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)
 })
 
 for (const app of apps) {
@@ -452,8 +443,8 @@ for (const app of apps) {
       else await page.locator('footer button').first().click()
       await expect(page.getByRole('button', { name: app === 'word-families' ? 'Reveal French' : 'Reveal complete table' })).toBeVisible()
     } else {
-      await page.locator('[data-choice="park"]').click()
-      await expect(page.locator('[data-choice="play"]')).toBeVisible()
+      await page.getByRole('button', { name: 'Next sentence' }).click()
+      await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)
     }
   })
 }
