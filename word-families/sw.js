@@ -1,4 +1,4 @@
-const CACHE_NAME = 'word-families-v7'
+const CACHE_NAME = 'word-families-v8'
 const CACHE_PREFIX = 'word-families-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png']
 self.addEventListener('install', (event) => {

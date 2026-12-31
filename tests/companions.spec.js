@@ -49,6 +49,7 @@ test('companion contracts validate authored content and reject malformed entries
     (data) => { data[0].example.en = '' },
     (data) => { data[0].morphemes[0].text = 'wrong' },
     (data) => { data[0].word_family_ids = ['missing'] },
+    (data) => { data[0].contrast_pair_ids = [data[0].id] },
     (data) => { data[0].word_family_ids = [] },
     (data) => { data[1].meaning = data[0].meaning },
     (data) => { data[0].contrast_pair_ids = ['walk'] },
@@ -78,6 +79,13 @@ test('companion contracts validate authored content and reject malformed entries
     const data = clone(story); mutate(data)
     expect(() => validateStory(data)).toThrow(/Story afternoon/)
   }
+})
+
+test('word families teach related vocabulary rather than verb conjugations', () => {
+  expect(items.map((item) => item.surface)).toEqual([
+    'jardiner', 'jardinage', 'jardinier', 'laitier', 'laiterie', 'laitage',
+  ])
+  expect(items.every((item) => item.word_family_ids.length === 2)).toBe(true)
 })
 
 test('Word Families speaks models and confirmed answers with local French voices only', async ({ page }) => {
@@ -128,6 +136,21 @@ test('Word Families speaks models and confirmed answers with local French voices
   await page.getByRole('button', { name: 'Hear the French form' }).click()
   await expect(page.locator('#speech-note')).toContainText('No on-device French voice')
   expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(3)
+})
+
+test('Verb Patterns keeps keyboard focus while changing verbs', async ({ page }) => {
+  await page.goto('./verb-patterns/')
+  await page.getByRole('button', { name: 'Hide two forms' }).click()
+  await page.locator('#verb').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('#verb')).toHaveValue('1')
+  await expect(page.locator('#verb')).toBeFocused()
+  await expect(page.locator('.missing')).toHaveCount(0)
+  await expect(page.locator('tbody td')).toHaveText(verbs[1].tenses[0].forms.map((form) => form.answer))
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('#verb')).toHaveValue('2')
+  await expect(page.locator('#verb')).toBeFocused()
+  await expect(page.locator('tbody td')).toHaveText(verbs[2].tenses[0].forms.map((form) => form.answer))
 })
 
 for (const width of [320, 480]) {
@@ -264,6 +287,35 @@ for (const width of [320, 480]) {
       await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
       await page.getByRole('button', { name: 'Try two more cells' }).click()
     }
+  })
+
+  test(`Verb Patterns changes verbs and resets recall at ${width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./verb-patterns/')
+    await expect(page.locator('#status')).toContainText('Saved for offline')
+    await context.setOffline(true)
+    await page.reload()
+    const tables = [
+      ['joue', 'joues', 'joue', 'jouons', 'jouez', 'jouent'],
+      ['suis', 'es', 'est', 'sommes', 'êtes', 'sont'],
+      ['vais', 'vas', 'va', 'allons', 'allez', 'vont'],
+    ]
+    for (let index = 0; index < tables.length; index++) {
+      await page.locator('#verb').selectOption(String(index))
+      await expect(page.locator('tbody td')).toHaveText(tables[index])
+      await expect(page.getByRole('button', { name: 'Hide two forms' })).toBeVisible()
+      await fits(page)
+      await page.getByRole('button', { name: 'Hide two forms' }).click()
+      await expect(page.locator('.missing')).toHaveCount(2)
+      await expect(page.locator('details')).toHaveCount(0)
+      await fits(page)
+      await page.getByRole('button', { name: 'Reveal complete table' }).click()
+      await expect(page.locator('tbody td')).toHaveText(tables[index])
+      await page.getByRole('button', { name: 'Try two more cells' }).click()
+    }
+    await page.locator('#verb').selectOption('0')
+    await expect(page.locator('.missing')).toHaveCount(0)
+    await expect(page.locator('tbody td')).toHaveText(tables[0])
   })
 
   test(`story translations, every route and navigation work at ${width}px offline`, async ({ page, context }) => {

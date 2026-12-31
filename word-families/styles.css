@@ -18,7 +18,7 @@ summary { padding: 12px 0; cursor: pointer; }
 .assembled > span { border-style: dashed; align-content: center; }
 .model strong { font-weight: 600; }
 .instruction { font-size: 16px; }
-.choices { display: grid; gap: 6px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .choices button { text-align: left; }
 .spoken-row, .feedback-row { display: flex; align-items: center; gap: 8px; }
 .spoken-row > :first-child, .feedback-row > :first-child { flex: 1; min-width: 0; }

@@ -41,8 +41,8 @@ hidden recall. Three single-player companions are independent PWAs:
 
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
-| [Word Families](./word-families/index.html) | `word-families/` | Two regular verb families: model, build, recall and solve meaning clues |
-| [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Authored present tense of jouer, two hidden cells, full-table reveal, and French speakers |
+| [Word Families](./word-families/index.html) | `word-families/` | Related garden and milk vocabulary: notice word parts, build, hide and recall |
+| [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Present-tense tables for jouer, être and aller, with hidden cells and French speakers |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | Seven-scene Victoria story, two endings, independent English toggles |
 
 Visit each companion online and wait for **Saved for offline** before installing
@@ -56,8 +56,8 @@ No companion saves answers,
 review queues or reading state. Reload restarts practice; unavailable storage
 does not block use. Anchor completions and its existing guided exercises remain
 unchanged. Optional scheduling, spelling entry, extra tenses and generic Recall
-Cards remain deferred. Word Families teaches six forms of marcher and jouer,
-with labelled subjects, shared stems and changing endings. Say and finger-trace
+Cards remain deferred. Word Families teaches six related garden and milk words,
+with labelled bases and endings. Say and finger-trace
 the model, optionally build it from parts, then recall and compare. Family detective
 asks learners to choose another form for its meaning, explains mistakes, and
 reinforces the ending and an example after a correct choice. Extra examples

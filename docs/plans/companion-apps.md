@@ -9,15 +9,14 @@ Do not add these activities or their storage fields to Petit Ancrage.
 
 ### First vertical slice
 
-Use six authored forms in two familiar regular verb families: marcher and jouer.
-Each family introduces the infinitive, je and nous forms in that order. Label
-the subject, unchanged stem and changing ending explicitly. This is an
+Use six authored words in two vocabulary families built on jardin and lait.
+Label the shared base and each word's ending explicitly. This is an
 OG-informed, structured practice activity, not a complete Orton-Gillingham
 intervention or a syllable-decoding lesson.
 
-Objective: use a familiar verb's shared stem and the infinitive, je and nous
-endings to distinguish “to”, “I” and “we” meanings in simple present-tense
-contexts. This supports the B.C. Core French emphasis on high-frequency
+Objective: use a shared base and changing endings to distinguish the meanings
+of related garden and milk words in simple contexts. This supports the B.C.
+Core French emphasis on high-frequency
 vocabulary, letter patterns and communicating meaning; see the
 [Grade 8 curriculum](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french).
 This small activity is practice, not evidence of mastery; learning and enjoyment
@@ -88,9 +87,9 @@ If included, Daily remains a separate deterministic picker.
 
 ### First vertical slice
 
-Start with regular present-tense forms of one familiar verb, such as `jouer`.
-Show one verb and one tense at a time; introduce irregular verbs and compound
-constructions only after the basic table interaction is usable.
+Offer the present-tense forms of `jouer`, `être` and `aller`, one verb and
+one tense at a time. Irregular verbs use authored complete forms; compound
+constructions remain deferred.
 
 Learning loop:
 
