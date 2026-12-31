@@ -8,19 +8,25 @@
 - Serve: `node tools/serve.mjs` (or `npm run dev`), then open
   `http://127.0.0.1:4173/KidsGames/`. The server deliberately tests subpath hosting.
 - Test-only setup: Node 24 from `.nvmrc`; reuse installed dependencies or run
-  `npm ci` if missing. Install Chromium with
-  `npx playwright install --with-deps chromium` only if missing and permitted.
-  If installation is denied but Google Chrome is installed, use
-  `npm run test:chrome` instead. Do not retry denied installations or create
-  temporary configs. Default commands still use Playwright's bundled Chromium.
-- Syntax checks: `npm run lint`. Full checks: `npm run check`.
-- Browser suite: `npm test`. Single file: `npm test -- tests/app.spec.js`.
-  Single test: `npm test -- tests/app.spec.js -g "completes time_frames"`.
+  `npm ci` if missing. In interactive sessions, check for installed Chrome first
+  with `command -v google-chrome || command -v google-chrome-stable` and use it
+  immediately; do not first attempt Chromium installation.
+  Do not run `npx playwright install --with-deps chromium`, other browser-install
+  commands, or system-dependency installation unless the user explicitly requests
+  that installation in the current conversation. General test authorization is
+  not browser-install authorization. If Chrome is absent, use already-installed
+  bundled Chromium; if neither exists, report browser validation as blocked.
+  Do not retry denied installations or create temporary configs.
+- Syntax checks: `npm run lint`. Full Chrome checks:
+  `PLAYWRIGHT_CHANNEL=chrome npm run check`.
+- Preferred interactive browser suite: `npm run test:chrome`.
+  Single file: `npm run test:chrome -- tests/app.spec.js`.
+  Single test: `npm run test:chrome -- tests/app.spec.js -g "completes time_frames"`.
   Playwright launches the static server; there is no pre-test build.
-  Chrome selectors pass through: `npm run test:chrome -- tests/app.spec.js -g "completes time_frames"`.
-  Use `PLAYWRIGHT_CHANNEL=chrome npm run check` for full Chrome checks;
-  the same environment variable works with screenshot scripts.
-- Regenerate documentation screenshots: `npm run screenshots`; see
+  Default commands (`npm test`, `npm run check`) still use bundled Chromium
+  without that selection; existing CI browser setup is unchanged.
+- Regenerate documentation screenshots with installed Chrome:
+  `PLAYWRIGHT_CHANNEL=chrome npm run screenshots`; see
   `docs/README.md`. The screenshot suite is opt-in and writes real PNGs.
 - `.github/workflows/copilot-setup-steps.yml` must contain the single
   `copilot-setup-steps` job and live on default branch `main`. It restores
@@ -32,8 +38,9 @@
 
 - Small requests need focused investigation, a direct change, and the smallest
   relevant validation, not a repository-wide audit or delegated work.
-- Reuse available dependencies and browsers instead of reinstalling them;
-  missing tooling may be installed only when permitted.
+- Reuse available dependencies and browsers instead of reinstalling them.
+  Restore missing test packages only as needed; browser/system-dependency
+  installation requires an explicit current user request as described above.
 - Documentation-only changes need no browser tests. For behavior changes, run
   syntax checks and the relevant tests together; include phone-fit tests for
   layout changes and offline completion for caching changes. Reserve
@@ -58,6 +65,9 @@
   Home hides the header and offers How to play and Progress. The two-second
   Show sentence reminder lives in the recall footer; Game effects lives in Progress.
   Rule explains the current sentence first, with related clauses collapsed under More examples.
+  Start chapter runs the guided builder → letter slide → pattern match →
+  proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
+  in the same 48px header. Standalone recall and sentence sliding remain available.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
   a plain-language learning goal, English meaning and concept explanation,
   and four role-tagged anchor chunks. `README.md` maps them to the official B.C. Core French Grades 6–8
@@ -70,10 +80,15 @@
 - Each chapter has one study → hide → rebuild → reveal loop using only the
   exact key sentence. An optional, skippable 3 × 3 sliding puzzle before recall
   uses eight pieces of that sentence and one empty cell, shuffled by legal moves.
-  It never awards completion or persists unfinished play. No mutations, alternate sentences, detective exercises,
-  or additional rounds. Daily is an optional picker with a repeatable local-date
+  It never awards completion or persists unfinished play. The separate guided
+  journey adds chapter-authored bilingual four-chunk lock-in (5–6 bank tiles),
+  an eight-letter 3 × 3 slide, exactly two pattern sentences and two candidates,
+  Busted! notes, and optional six-pair 3 × 4 memory. Builder success completes
+  the chapter; bonus rounds never block it. Daily is an optional picker with a repeatable local-date
   seed. Introductions and results show the English meaning and concept.
-  Detailed rules and culture stay in the drawer.
+  Detailed rules and culture stay in the drawer. Guided word banks, slides,
+  pattern ordering and memory decks use that seed. Two-player pass-and-play
+  repeats the journey with fresh answers and the same seed after a handoff.
 - `sw.js` owns cache-first offline delivery. The Pages workflow stages only
   runtime files and `tools/make-icons.html` into `_site`, without compiling.
   The icon maker generates the real root PNGs using Canvas.
@@ -97,15 +112,22 @@
 - Every anchor `rule_tag` must exist in that chapter's `rule_clauses`.
   Original French punctuation, accents, elision, and agreement are part of
   the memorized sentence. English meanings must faithfully translate the anchor.
-- Focus on memorizing example sentences, not gamification. Do not track or show
-  scores, stars, streaks, first-try accuracy, or reminder counts. Mistakes give
+- Focus on memorizing example sentences. Standalone recall has no
+  scores, stars, streaks, first-try accuracy, or reminder counts. Only Busted! has
+  session-only streaks/points (+10 per mistake-free note, -1 per mistake, floor 0).
+  Mistakes give
   memory-focused feedback, retries are unlimited, and two-second reminders are
   free. Show the original sentence, English meaning, and concept after recall,
   not a scorecard or fanfare.
 - Persistence key is `bc-french-anchor-progress-v1`. Save only chapter
   completions and sound preference, not scores, review schedules, or daily history.
   Ignore legacy stars/queue/history fields and drop them on the next save,
-  preserving completions and sound. Daily is an optional seeded puzzle picker,
+  preserving completions and sound. Guided mistakes use a separate
+  `bc-french-proofreader-v1` queue of chapter_id/rule_tag/box/due records.
+  Misses reset box 0 due now; later due successes advance through 1/3/7/14/30
+  days, capped at box 5. Due proofreader rules go first. Never persist players,
+  language, answers, scores or streaks. Reset clears both saves.
+  Daily is an optional seeded puzzle picker,
   not a play schedule. Reset requires two separate taps.
   Storage failure must not prevent play. Unfinished sessions are not persisted.
 - Keep content kid-friendly and Canadian Francophone context accurate. Do not
@@ -124,3 +146,15 @@
   Use at most one object pronoun per verb, never a two-pronoun cluster.
   Cultural names stay in the Rule drawer. English micro-rules use 12–24 words;
   details belong in rule clauses.
+- Each chapter also requires `word_sentence` (EN/HE meanings, exact four anchor
+  target tiles, 1–2 near-miss distractors), `pattern_match` (exactly two sentences,
+  two choices, per-sentence explanations), `proofreader_cards` (at least one
+  clean and one sabotaged note, 0–2 errors, three repairs per error), and six
+  `memory_pairs`. Exercise `rule_tag` and zero-based `clause_index` must identify
+  the same local clause. Pattern `valid_choice` may be a string or candidate array.
+  Builder mistakes and the proofreader show only the matching clause; pattern
+  checks show one short explanation per sentence. Use RTL only for Hebrew meanings.
+  Punctuation-space symbols are explicit conventions for these notes, not universal
+  Canadian typography. All exercise buttons are at least 48px; memory text at least 14px.
+  Proofreader notes must render in two or three token rows at 480 × 854,
+  including repaired and feedback states; preserve phone-fit checks at 320 × 640.

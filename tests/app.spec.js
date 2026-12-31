@@ -96,6 +96,44 @@ test.describe('native sentence speech', () => {
     expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
   })
 
+  test('speaks the sentence from guided journey results', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="journey"]').click()
+    for (let index = 0; index < 4; index++) {
+      await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+    }
+    for (const action of ['builder-check', 'builder-next', 'slide-next']) {
+      await page.locator(`[data-action="${action}"]`).click()
+    }
+    const sentences = await page.locator('.pattern-slot').count()
+    for (let choice = 0; choice < 2; choice++) {
+      const chip = page.locator(`[data-action="pattern-choice"][data-index="${choice}"]`)
+      await chip.click()
+      if ((await chip.textContent()).trim() === 'jouer') {
+        for (let slot = 0; slot < sentences; slot++) {
+          await page.locator(`[data-action="pattern-slot"][data-index="${slot}"]`).click()
+        }
+      }
+      await page.locator('[data-action="pattern-check"]').click()
+    }
+    await page.locator('[data-action="pattern-next"]').click()
+    for (const card of chapters[0].proofreader_cards) {
+      for (const error of card.errors) {
+        await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
+        await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+      }
+      await page.locator(`[data-action="${card.errors.length ? 'proof-check' : 'proof-valid'}"]`).click()
+      await page.locator('[data-action="proof-next"]').click()
+    }
+    await page.locator('[data-action="memory-skip"]').click()
+    await fitsPhone(page)
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    expect(await page.evaluate(() => window.speechTest.spoken.map((item) => item.text)))
+      .toEqual([chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' ')])
+  })
+
   test('stops sentence speech when browser navigation leaves study or results', async ({ page }) => {
     await page.goto('./')
     await page.locator('[data-id="time_frames"]').click()
@@ -699,6 +737,7 @@ test.describe('replaceable sentence content', () => {
       { text: 'et je', role: 'connector', rule_tag: 'completed_action' },
       { text: 'lui souris. »', role: 'pronoun', rule_tag: 'completed_action' },
     ]
+    chapter.word_sentence.target_tiles = chapter.anchor_chunks.map((chunk) => chunk.text)
     await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
     await page.goto('./')
     await page.locator('[data-id="new_sentence"]').click()
@@ -714,6 +753,7 @@ test.describe('replaceable sentence content', () => {
       { text: 'je vais', role: 'third', rule_tag: 'completed_action' },
       { text: 'au parc', role: 'fourth', rule_tag: 'completed_action' },
     ]
+    chapter.word_sentence.target_tiles = chapter.anchor_chunks.map((chunk) => chunk.text)
     const bits = ['oui', 'oui', 'non', 'non', 'je', 'vais', 'au', 'parc']
     await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
     await page.goto('./')
