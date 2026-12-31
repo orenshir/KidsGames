@@ -37,8 +37,8 @@ Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
 after recall, independently of the Sound effects toggle. Only on-device French
 voices are used (Canadian French when available), with no external audio or
-speech service. If voices are still loading, the app waits briefly and asks you
-to tap again when a French voice is ready. If none is available, it explains how
+speech service. If voices are still loading, the app waits briefly and plays
+the sentence as soon as a French voice is ready, without a second tap. If none is available, it explains how
 to check your browser or enable a French voice in your phone's speech settings. Offline speech requires that
 voice to be installed. Speech stops when you hide the sentence or leave the chapter.
 

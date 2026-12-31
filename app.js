@@ -280,7 +280,7 @@ function listen() {
         try {
           if (frenchVoice()) {
             stopWaitingForVoice()
-            speechNotice('A French voice is ready. Tap the speaker to hear the sentence.')
+            listen()
           } else if (finished) {
             stopWaitingForVoice()
             speechNotice(synthesis.getVoices().length
