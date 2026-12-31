@@ -149,6 +149,25 @@ test('builder rejects distractors and wrong order with only the matching rule, a
   expect(saved.completed).toEqual(['time_frames'])
 })
 
+test('builder guides incomplete recall and shows a readable sentence after success', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await page.locator('[data-action="builder-place"][data-index="0"]').click()
+  await page.locator('[data-action="builder-check"]').click()
+  await expect(page.locator('.builder-feedback')).toHaveText('Place all four chunks before checking.')
+  await expect(page.locator('#drawer')).not.toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('bc-french-proofreader-v1'))).toBeNull()
+  for (let index = 1; index < 4; index++) {
+    await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+  }
+  await page.locator('[data-action="builder-check"]').click()
+  await expect(page.locator('.builder-result')).toHaveText(chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '))
+  await expect(page.locator('.builder-bank, .builder-tray')).toHaveCount(0)
+  await expect(page.locator('[data-action="builder-next"]')).toBeVisible()
+  await fitsPhone(page)
+})
+
 test('pattern matching supports Both, rejects incorrect boundaries, and explains exactly two sentences', async ({ page }) => {
   await page.goto('./')
   await openJourney(page, chapters[0])
