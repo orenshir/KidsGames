@@ -102,11 +102,8 @@ Choose **Start chapter** after studying the Rule and Anchor Card:
    A mismatch stays visible until the next flip. **Skip** is always available;
    finishing or skipping leads to the chapter reveal.
 
-Home's player toggle enables **two-player pass-and-play**. After Player 1's
-cooldown, pass the phone to Player 2 for a fresh study card and the same seeded
-journey. There are no accounts or player names. **Daily** seeds the word pool,
-letter slide, pattern choices/sentences, and memory deck from local `YYYY-MM-DD`.
-Both players receive the same ordering; their unfinished answers are not shared.
+**Daily** seeds the word pool, letter slide, pattern choices/sentences, and
+memory deck from local `YYYY-MM-DD`.
 
 Before recall, **Arrange sentence** offers an optional **3 × 3 sliding puzzle**.
 Eight pieces of the exact sentence are shuffled around one empty cell. Tap a

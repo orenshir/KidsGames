@@ -8,7 +8,6 @@ test('loads all eight chapters and real PNG manifest icons at a subpath', async 
   await expect(page.getByRole('heading', { name: 'Petit Ancrage' })).toBeVisible()
   await expect(page.locator('.chapter')).toHaveCount(8)
   await expect(page.locator('.mode-picker button')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '2 players', exact: true })).toHaveCount(0)
   const manifest = await (await request.get('./manifest.json')).json()
   expect(manifest).toMatchObject({ start_url: './index.html', scope: './', display: 'standalone', orientation: 'portrait' })
   for (const icon of manifest.icons) {

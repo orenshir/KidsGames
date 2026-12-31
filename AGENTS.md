@@ -119,8 +119,7 @@ the existing CI browser setup is unchanged.
   Guided exercises and Busted! use the same-height Home/Rule/Anchor/Sound header.
   Busted! alone has session-only streaks/points and gentle -1 mistake penalties
   (floor 0); never penalize anchor reminders or standalone recall.
-  Daily seeds every guided shuffle. Two-player pass-and-play repeats the same
-  seeded journey with fresh answers after a handoff; do not persist players.
+  Daily seeds every guided shuffle.
 - Keep progress local, allow play when storage is unavailable, and never persist
   unfinished sessions. Preserve the two-tap reset. Store completions
   and sound preference only in the anchor save; do not track daily history.

@@ -96,8 +96,7 @@
   the chapter; bonus rounds never block it. Daily is an optional picker with a repeatable local-date
   seed. Introductions and results show the English meaning and concept.
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
-  pattern ordering and memory decks use that seed. Two-player pass-and-play
-  repeats the journey with fresh answers and the same seed after a handoff.
+  pattern ordering and memory decks use that seed.
 - `sw.js` owns cache-first offline delivery. The Pages workflow stages only
   runtime files and `tools/make-icons.html` into `_site`, without compiling.
   The icon maker generates the real root PNGs using Canvas.
