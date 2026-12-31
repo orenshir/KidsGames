@@ -12,6 +12,7 @@ Every app has its own directory, manifest, and offline worker.
 
 | App | Published URL |
 | --- | --- |
+| KidsGames directory | <https://orenshir.github.io/KidsGames/> |
 | Petit Ancrage | <https://orenshir.github.io/KidsGames/petit-ancrage/> |
 | Word Families | <https://orenshir.github.io/KidsGames/word-families/> |
 | Verb Patterns | <https://orenshir.github.io/KidsGames/verb-patterns/> |
@@ -22,7 +23,9 @@ anchor runtime filenames below are relative to that directory. Existing local
 progress is preserved because the origin and storage keys have not changed.
 The root worker now caches only the directory, never app routes. Legacy root
 anchor caches are retained but are not used by the new directory or app workers.
-The root `manifest.json` remains available for existing Ancrage installations,
+The directory links to `directory.webmanifest`, with its own KidsGames name,
+four-tile icon and identity. Its marked start URL opens the directory even in
+standalone mode. The root `manifest.json` remains available for existing Ancrage installations,
 with the original identity and a start URL in `petit-ancrage/`. The relocated
 manifest uses that same identity. Installed standalone launches at the old root
 redirect to Petit Ancrage; ordinary browser visits still show the directory.
@@ -44,7 +47,12 @@ hidden recall. Three single-player companions are independent PWAs:
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
-prefix; the icons reuse the local anchor artwork. No companion saves answers,
+prefix. Icons distinguish the five apps: directory tiles, an anchor, a word-family
+tree, a verb table and branching paths. Favicons and home-screen icons use the
+same app-specific artwork. Regenerate the directory and companion PNGs with
+`PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
+dependencies and Chrome; the anchor retains its existing icon maker.
+No companion saves answers,
 review queues or reading state. Reload restarts practice; unavailable storage
 does not block use. Anchor completions and its existing guided exercises remain
 unchanged. Optional scheduling, spelling entry, extra tenses and generic Recall

@@ -15,6 +15,9 @@ CDNs, remote fonts/audio, analytics, accounts, or external services.
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js`: app directory,
   with an offline cache limited to its own files. Do not intercept app routes or
   delete legacy anchor caches.
+- `directory.webmanifest` and root PNGs give the directory its own install identity.
+  Keep root `manifest.json` for legacy Ancrage installs; the directory's marked
+  start URL bypasses the legacy standalone redirect.
 - Anchor runtime files below live in `petit-ancrage/`.
 - `petit-ancrage/index.html`: application shell, contextual Chapters/Rule header, thumb-zone actions, dialogs, and
   accessible live region.

@@ -4,7 +4,7 @@ import { resolve, extname, sep } from 'node:path'
 
 const root = resolve('.')
 const base = '/KidsGames/'
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.md': 'text/plain' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.md': 'text/plain' }
 const port = Number(process.env.PORT || 4173)
 createServer(async (request, response) => {
   try {

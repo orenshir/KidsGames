@@ -136,6 +136,25 @@ test('builder rejects distractors and wrong order with only the matching rule, a
   expect(saved.completed).toEqual(['time_frames'])
 })
 
+test('builder guides incomplete recall and shows a readable sentence after success', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await page.locator('[data-action="builder-place"][data-index="0"]').click()
+  await page.locator('[data-action="builder-check"]').click()
+  await expect(page.locator('.builder-feedback')).toHaveText('Place all four chunks before checking.')
+  await expect(page.locator('#drawer')).not.toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('bc-french-proofreader-v1'))).toBeNull()
+  for (let index = 1; index < 4; index++) {
+    await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+  }
+  await page.locator('[data-action="builder-check"]').click()
+  await expect(page.locator('.builder-result')).toHaveText(chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '))
+  await expect(page.locator('.builder-bank, .builder-tray')).toHaveCount(0)
+  await expect(page.locator('[data-action="builder-next"]')).toBeVisible()
+  await fitsPhone(page)
+})
+
 test('pattern practice gives immediate feedback, allows retries, and advances one sentence at a time', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('./')
@@ -146,7 +165,12 @@ test('pattern practice gives immediate feedback, allows retries, and advances on
   await expect(page.locator('.pattern-sentence')).toHaveCount(1)
   await expect(page.locator('[data-action="pattern-check"]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Hear the completed sentence' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'joué', exact: true }).click()
+  const incorrect = page.getByRole('button', { name: 'joué', exact: true })
+  await incorrect.focus()
+  await page.keyboard.press('Space')
+  await expect(incorrect).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(incorrect).toBeFocused()
   await expect(page.locator('.pattern-why')).toHaveCount(1)
   await expect(page.locator('.feedback')).toContainText('try the other word')
   await expect(page.locator('.pattern-slot')).toHaveText('___blank')

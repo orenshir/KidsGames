@@ -464,30 +464,38 @@ function beginBuilder() {
 function renderBuilder() {
   const word = chapter.word_sentence
   paint(`<section class="screen builder">
-    <p class="eyebrow">ANCHOR LOCK-IN</p>
+    <h2>${round.done ? 'Sentence recalled' : 'Recall the sentence'}</h2>
     <p id="speech-note" class="subtitle" hidden></p>
     <div class="card meaning-prompt">${action('language', 'EN / עב', '', `aria-label="Switch meaning to ${round.language === 'en' ? 'Hebrew' : 'English'}" aria-pressed="${round.language === 'he'}"`)}
       <p lang="${round.language}" dir="${round.language === 'he' ? 'rtl' : 'ltr'}">${escape(word[round.language])}</p></div>
-    <div class="builder-tray" role="group" aria-label="Your French sentence">
+    ${round.done ? `<div class="builder-result" lang="fr">${escape(word.target_tiles.join(' '))}</div>` : `
+    <div class="play-space">
+    <div class="sentence-well builder-tray" role="group" aria-label="Your French sentence">
       ${round.chosen.map((index, slot) => action('builder-unplace',
         escape(round.bank.find((tile) => tile.index === index).text), 'tile',
-        `data-index="${slot}" lang="fr" ${round.done ? 'disabled' : ''}`)).join('')}
-      ${round.chosen.length ? '' : '<p class="placeholder">Rebuild the anchor. Leave the near-miss tiles.</p>'}
+        `data-index="${slot}" lang="fr"`)).join('')}
+      ${round.chosen.length ? '' : '<p class="placeholder">Your sentence goes here</p>'}
     </div>
     <div class="tile-bank builder-bank" role="group" aria-label="French tile pool">${round.bank.map((tile) =>
       action('builder-place', escape(tile.text), 'tile',
-        `data-index="${tile.index}" lang="fr" ${round.done || round.chosen.includes(tile.index) ? 'disabled' : ''}`)).join('')}</div>
-    <p class="builder-feedback" role="status">${escape(round.feedback || 'Tap a placed tile to return it. Choose only the four anchor chunks.')}</p>
+        `data-index="${tile.index}" lang="fr" ${round.chosen.includes(tile.index) ? 'disabled' : ''}`)).join('')}</div>
+    </div>`}
+    <p class="builder-feedback" role="status">${escape(round.feedback || 'Tap four chunks in order. Tap a placed chunk to undo.')}</p>
   </section>`, action(round.done ? 'builder-next' : 'builder-check', round.done ? 'Next · Word slide' : 'Check', 'primary') +
     (round.done ? listenButton() : ''))
 }
 function checkBuilder() {
   if (round.done) return
   const word = chapter.word_sentence
+  const distractor = round.chosen.some((index) => index >= word.target_tiles.length)
+  if (round.chosen.length < word.target_tiles.length && !distractor) {
+    round.feedback = 'Place all four chunks before checking.'
+    renderBuilder()
+    return
+  }
   const mismatch = word.target_tiles.findIndex((_, index) => round.chosen[index] !== index)
   if (mismatch !== -1 || round.chosen.length !== word.target_tiles.length) {
     round.missed = true
-    const distractor = round.chosen.some((index) => index >= word.target_tiles.length)
     lastRuleTag = distractor ? word.rule_tag : chapter.anchor_chunks[Math.max(0, mismatch)].rule_tag
     reviewRule(lastRuleTag, true)
     round.feedback = 'Not quite. Check the highlighted rule, then return a tile to try again.'
@@ -562,7 +570,10 @@ function choosePattern(index) {
   }
   announce(`${round.feedback} ${sentence.why}`)
   renderPattern()
-  if (round.done) $('[data-action="pattern-next"]').focus({ preventScroll: true })
+  const focusTarget = round.done
+    ? $('[data-action="pattern-next"]')
+    : $(`[data-action="pattern-choice"][data-index="${index}"]`)
+  focusTarget.focus({ preventScroll: true })
 }
 function beginMemory() {
   hidePeek()
@@ -1048,9 +1059,9 @@ document.addEventListener('click', (event) => {
   if (screen === 'builder') {
     if (name === 'language') { round.language = round.language === 'en' ? 'he' : 'en'; renderBuilder() }
     if (name === 'builder-place' && !round.done && round.chosen.length < 4) {
-      round.chosen.push(index); sound('tap'); renderBuilder()
+      round.chosen.push(index); round.feedback = ''; sound('tap'); renderBuilder()
     }
-    if (name === 'builder-unplace' && !round.done) { round.chosen.splice(index, 1); renderBuilder() }
+    if (name === 'builder-unplace' && !round.done) { round.chosen.splice(index, 1); round.feedback = ''; renderBuilder() }
     if (name === 'builder-check') return checkBuilder()
     if (name === 'builder-next' && round.done) return beginArrange()
     return

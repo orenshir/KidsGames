@@ -1,4 +1,5 @@
-if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+const directoryLaunch = new URLSearchParams(window.location.search).get('directory') === '1'
+if (!directoryLaunch && (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true)) {
   window.location.replace('./petit-ancrage/')
 } else if ('serviceWorker' in navigator) {
   const reportFailure = (error) => {

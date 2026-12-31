@@ -115,16 +115,21 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 .entry-extra .role-info { flex: 1; }
 .entry-extra button { flex-shrink: 0; }
 .builder { gap: 8px; }
+.builder .play-space { gap: 8px; min-height: 0; }
 .meaning-prompt { display: flex; align-items: center; gap: 8px; padding: 8px; }
 .meaning-prompt button { flex: 0 0 64px; }
 .meaning-prompt p { font-size: 14px; flex: 1; }
-.builder-tray {
+.builder .builder-tray {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
-  flex: 1; min-height: 104px; border: 2px dashed #b8cbbc; border-radius: 12px; padding: 6px;
+  min-height: 104px; padding: 6px;
 }
 .builder-tray .placeholder { grid-column: 1 / -1; }
 .builder-bank { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex: 1.2; }
-.builder .tile { font-size: 20px; padding: 6px; }
+.builder .tile { font-size: var(--sentence); padding: 6px; }
+.builder-result {
+  display: flex; align-items: center; flex: 1; padding: 16px;
+  border-radius: 16px; background: #eaf1e8; font-size: var(--sentence); line-height: 1.4;
+}
 .builder-feedback { flex-shrink: 0; font-size: 13px; line-height: 1.3; color: var(--muted); }
 .pattern .instruction { font-size: 14px; }
 .pattern-sentence p { font-size: var(--sentence); }
