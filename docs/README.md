@@ -13,18 +13,21 @@ text at least 20px without large blank gaps between prompts, puzzles, and feedba
 Run from the repository root with Node 24:
 
 ```sh
-npm ci
-# Only if Chromium is missing and installation is permitted:
-npx playwright install --with-deps chromium
-npm run screenshots
+npm ci # Only if test dependencies are missing
+command -v google-chrome || command -v google-chrome-stable
+PLAYWRIGHT_CHANNEL=chrome npm run screenshots
 # Only when the complete gallery needs refreshing:
-npm run screenshots:all
+PLAYWRIGHT_CHANNEL=chrome npm run screenshots:all
 ```
 
-Reuse installed tooling first. If Chromium installation is denied but Google
-Chrome is installed, use `PLAYWRIGHT_CHANNEL=chrome npm run screenshots`
-(or `PLAYWRIGHT_CHANNEL=chrome npm run screenshots:all` for the full gallery).
-Do not retry the denied installation or create a temporary configuration.
+Interactive agents must use installed Chrome first, without first attempting
+Chromium installation. Browser and system-dependency installation requires an
+explicit user request in the current conversation; do not automatically run
+`npx playwright install --with-deps chromium` or another installer. If Chrome
+is absent, use already-installed bundled Chromium by omitting the channel
+variable. If neither browser is available, report capture as blocked rather than
+installing anything. Do not retry a denied installation or create a temporary
+configuration. Existing CI browser setup is unchanged.
 
 The opt-in `tests/screenshots.spec.js` starts the static server automatically,
 checks that controls fit the phone, and
