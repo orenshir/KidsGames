@@ -370,6 +370,7 @@ function paint(content, footer) {
   $('#thumb-zone').innerHTML = footer
   header()
   if (focusAfterRender) {
+    $('#view').scrollTop = 0
     $('#view').focus({ preventScroll: true })
     focusAfterRender = false
   }
@@ -906,6 +907,25 @@ function openDrawer(content) {
   rememberNavigation(content)
   $('#drawer-content').innerHTML = content
   if (!$('#drawer').open) $('#drawer').showModal()
+  $('#drawer-content').scrollTop = 0
+  $('#drawer-content').focus({ preventScroll: true })
+}
+function watchOverflow(region, hint) {
+  const update = () => {
+    // The hint must not create its own need for scrolling.
+    const available = region.clientHeight + (hint.hidden ? 0 : hint.offsetHeight)
+    const overflow = region.scrollHeight > available + 1
+    hint.hidden = !overflow
+    const above = region.scrollTop > 1
+    const below = region.scrollTop + region.clientHeight < region.scrollHeight - 1
+    hint.textContent = !overflow ? '' : above
+      ? (below ? '↑ Scroll up · More below ↓' : '↑ Scroll up')
+      : 'Scroll for more ↓'
+  }
+  const resize = new ResizeObserver(update)
+  resize.observe(region)
+  new MutationObserver(update).observe(region, { childList: true, subtree: true, characterData: true, attributes: true })
+  region.addEventListener('scroll', update, { passive: true })
 }
 function openRule() {
   if (!chapter) {
@@ -959,6 +979,8 @@ function peek() {
   peekTimer = setTimeout(hidePeek, 2000)
 }
 
+watchOverflow($('#view'), $('#view-scroll-hint'))
+watchOverflow($('#drawer-content'), $('#drawer-scroll-hint'))
 $('#home').addEventListener('click', home)
 $('#rule').addEventListener('click', openRule)
 $('#close-drawer').addEventListener('click', () => $('#drawer').close())

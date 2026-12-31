@@ -19,6 +19,10 @@ async function repair(page, error) {
 
 async function fitsProofreader(page, viewport) {
   await fitsPhone(page)
+  const feedback = await page.locator('.proof-feedback').evaluate((node) => ({
+    height: node.clientHeight, content: node.scrollHeight,
+  }))
+  expect(feedback.content).toBeLessThanOrEqual(feedback.height + 1)
   const layout = await page.locator('.proof-note').evaluate((note) => ({
     rows: new Set([...note.querySelectorAll('button')].map((button) =>
       Math.round(button.getBoundingClientRect().top))).size,
