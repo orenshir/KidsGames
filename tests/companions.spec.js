@@ -138,6 +138,21 @@ test('Word Families speaks models and confirmed answers with local French voices
   expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(3)
 })
 
+test('Verb Patterns keeps keyboard focus while changing verbs', async ({ page }) => {
+  await page.goto('./verb-patterns/')
+  await page.getByRole('button', { name: 'Hide two forms' }).click()
+  await page.locator('#verb').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('#verb')).toHaveValue('1')
+  await expect(page.locator('#verb')).toBeFocused()
+  await expect(page.locator('.missing')).toHaveCount(0)
+  await expect(page.locator('tbody td')).toHaveText(verbs[1].tenses[0].forms.map((form) => form.answer))
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('#verb')).toHaveValue('2')
+  await expect(page.locator('#verb')).toBeFocused()
+  await expect(page.locator('tbody td')).toHaveText(verbs[2].tenses[0].forms.map((form) => form.answer))
+})
+
 for (const width of [320, 480]) {
   test(`Word Families modelling, building and recall fit ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })

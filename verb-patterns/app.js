@@ -96,10 +96,12 @@ function render(focus = true) {
         `<span lang="fr">${escape(part.text)}</span> (${escape(part.label)})`).join(' + ') : 'Complete authored form'}</p>`).join('')}</details>`}`
   actions.innerHTML = `<button>${phase === 'recall' ? 'Reveal complete table' : phase === 'reveal' ? 'Try two more cells' : 'Hide two forms'}</button>`
   view.querySelector('#verb').addEventListener('change', (event) => {
+    const hadFocus = document.activeElement === event.target
     verbIndex = Number(event.target.value)
     phase = 'study'
     attempt = 0
-    render()
+    render(false)
+    if (hadFocus) view.querySelector('#verb').focus()
   })
   if (focus) view.querySelector('h1').focus()
 }
