@@ -16,7 +16,7 @@ button { font: inherit; min-height: 48px; width: 100%; padding: 10px; border: 2p
 .speaker { flex: 0 0 48px; width: 48px; padding: 8px; display: grid; place-items: center; }
 .speaker svg { fill: currentColor; }
 .translation { margin-top: 6px; border-style: dashed; }
-.choices { border-top: 2px solid #6b8375; padding-top: 16px; }
+.answers { display: grid; gap: 8px; }
 footer { flex-shrink: 0; display: flex; gap: 8px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
 footer:empty { padding: 0; }
 footer button { min-height: 52px; background: #174d46; color: white; }

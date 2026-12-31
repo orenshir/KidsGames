@@ -42,7 +42,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Translated sentence games for jouer, être, aller, avoir and jardiner, with word-family clues |
-| [French Paths](./branching-stories/index.html) | `branching-stories/` | Seven-scene Victoria story, two endings, independent English toggles and optional on-device French speakers |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | A modern French fable, one sentence at a time, with English translations and optional on-device French speakers |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
@@ -88,9 +88,20 @@ enjoyment outcomes have not yet been validated with learners.
 Companion content lives in `verb-patterns/content.js` and
 `branching-stories/content.js`, with validators run
 by `npm run lint`. French and English are authored locally, not translated
-at runtime. Story translation toggles never navigate; browser Back and the
-in-app Back restore the prior scene's in-session translations. Read again
-clears the reading path, while Choose another path returns to the previous fork.
+at runtime. **Le renard et les raisins** is a modern adaptation of Jean de La
+Fontaine's [French fable](https://fr.wikisource.org/wiki/Fables_de_La_Fontaine_(%C3%A9d._1874)/Le_Renard_et_les_Raisins)
+and [Elizur Wright's English translation](https://en.wikisource.org/wiki/Fables_(La_Fontaine,_tr._Wright)).
+Both sources are public domain. The app's French and English sentences are
+newly written for beginners, not quotations from those editions; the fox's
+jump is added to make his attempt clear. The learner objective is to identify
+details in a short French story: the first sentence models an action, sentence
+translations support reading, and a retryable question asks why the fox cannot
+reach the grapes.
+This connects to [B.C. Grade 6 Core French](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french)
+competencies to comprehend simple stories and key information in simple texts.
+Story translation toggles never navigate; browser Back and Previous sentence
+restore the prior sentence's in-session translation. Read again clears them.
+Learning and enjoyment outcomes for this story have not been validated with learners.
 
 The Pages workflow stages the root directory and all four app directories
 without compiling or bundling.

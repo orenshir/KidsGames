@@ -5,7 +5,7 @@ const actions = document.querySelector('#actions')
 const status = document.querySelector('#status')
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
 let session = crypto.randomUUID()
-let path = [story.start_scene_id]
+let position = 0
 let utterance = null
 let stopWaitingForVoice = null
 const translations = new Set()
@@ -76,38 +76,39 @@ function listen(text) {
   }
 }
 function save(replace = false) {
-  history[replace ? 'replaceState' : 'pushState']({ storySession: session, path: [...path] }, '')
-}
-function translated(entry, kind, scene) {
-  const key = `${scene.id}-${kind}-${entry.id}`
-  const open = translations.has(key)
-  return `<button class="translation" data-toggle="${key}" aria-expanded="${open}" aria-controls="en-${key}">${open ? 'Hide' : 'Show'} English</button>
-    <p id="en-${key}" ${open ? '' : 'hidden'}>${escape(entry.en)}</p>`
+  history[replace ? 'replaceState' : 'pushState']({ storySession: session, position }, '')
 }
 function render(focus = true) {
   stopSpeech()
   document.querySelector('#speech-note').hidden = true
-  const scene = story.scenes.find((entry) => entry.id === path.at(-1))
-  document.querySelector('#leave').hidden = !scene
-  if (!scene) {
+  document.querySelector('#leave').hidden = position < 0
+  if (position < 0) {
     view.innerHTML = `<div class="spoken-row"><h1 tabindex="-1" lang="fr">${escape(story.title)}</h1>${speaker(story.title)}</div><p>${escape(story.summary)}</p><p>Read at your own pace. Show English whenever you like.</p>`
     actions.innerHTML = '<button data-action="replay">Read story</button>'
+  } else if (position === story.sentences.length) {
+    view.innerHTML = `<h1 tabindex="-1">The end</h1><p>${escape(story.credit)}</p>
+      <h2>${escape(story.question.prompt)}</h2>
+      <div class="answers">${story.question.choices.map((choice) => `<div class="spoken-row"><button data-answer="${escape(choice.id)}" lang="fr">${escape(choice.fr)}</button>${speaker(choice.fr)}</div>`).join('')}</div>
+      <p id="feedback" role="status"></p>`
+    actions.innerHTML = '<button data-action="replay">Read again</button><button data-action="back">Review story</button>'
   } else {
-    view.innerHTML = `<div class="spoken-row"><h1 tabindex="-1">${scene.ending_label ? escape(scene.ending_label) : `<span lang="fr">${escape(story.title)}</span>`}</h1>${scene.ending_label ? '' : speaker(story.title)}</div>
-      ${scene.sentences.map((sentence) => `<section><div class="spoken-row"><p lang="fr">${escape(sentence.fr)}</p>${speaker(sentence.fr)}</div>${translated(sentence, 'sentence', scene)}</section>`).join('')}
-      <div class="choices">${scene.choices.map((choice) => `<section>
-        <div class="spoken-row"><button data-choice="${escape(choice.id)}" lang="fr">${escape(choice.fr)}</button>${speaker(choice.fr)}</div>
-        ${translated(choice, 'choice', scene)}</section>`).join('')}</div>`
-    actions.innerHTML = scene.ending_label ?
-      '<button data-action="replay">Read again</button><button data-action="another">Choose another path</button>' :
-      path.length > 1 ? '<button data-action="back">Back to previous scene</button>' : ''
+    const sentence = story.sentences[position]
+    const open = translations.has(sentence.id)
+    view.innerHTML = `<div class="spoken-row"><h1 tabindex="-1" lang="fr">${escape(story.title)}</h1>${speaker(story.title)}</div>
+      <p>Sentence ${position + 1} of ${story.sentences.length}</p>
+      ${position === 0 ? `<p>${escape(story.model)}</p>` : ''}
+      <section><div class="spoken-row"><p lang="fr">${escape(sentence.fr)}</p>${speaker(sentence.fr)}</div>
+        <button class="translation" data-toggle="${escape(sentence.id)}" aria-expanded="${open}" aria-controls="translation">${open ? 'Hide' : 'Show'} English</button>
+        <p id="translation" ${open ? '' : 'hidden'}>${escape(sentence.en)}</p></section>`
+    actions.innerHTML = `${position > 0 ? '<button data-action="back">Previous sentence</button>' : ''}
+      <button data-action="next">${position === story.sentences.length - 1 ? 'Finish story' : 'Next sentence'}</button>`
   }
   view.scrollTop = 0
   if (focus) view.querySelector('h1').focus()
 }
 function replay() {
   session = crypto.randomUUID()
-  path = [story.start_scene_id]
+  position = 0
   translations.clear()
   save(true)
   render()
@@ -126,24 +127,24 @@ document.addEventListener('click', (event) => {
     else translations.delete(key)
     button.setAttribute('aria-expanded', String(open))
     button.textContent = `${open ? 'Hide' : 'Show'} English`
-    document.getElementById(button.getAttribute('aria-controls')).hidden = !open
+    document.getElementById('translation').hidden = !open
     document.querySelector('#announcement').textContent = `English translation ${open ? 'shown' : 'hidden'}.`
   }
-  if (button.dataset.choice) {
-    const scene = story.scenes.find((entry) => entry.id === path.at(-1))
-    const choice = scene.choices.find((entry) => entry.id === button.dataset.choice)
-    path.push(choice.next_scene_id); save(); render()
+  if (button.dataset.answer) {
+    const choice = story.question.choices.find((entry) => entry.id === button.dataset.answer)
+    document.querySelector('#feedback').textContent = choice.feedback
   }
-  if (button.dataset.action === 'back' || button.dataset.action === 'another') history.back()
+  if (button.dataset.action === 'next') { position++; save(); render() }
+  if (button.dataset.action === 'back') history.back()
   if (button.dataset.action === 'replay') replay()
-  if (button.id === 'leave') { path = []; save(); render() }
+  if (button.id === 'leave') { position = -1; save(); render() }
 })
 window.addEventListener('popstate', (event) => {
   // Entries from before a replay or reload are rewritten in place, so newer entries stay valid.
   if (event.state?.storySession !== session) {
-    path = [story.start_scene_id]
+    position = 0
     save(true)
-  } else path = [...event.state.path]
+  } else position = event.state.position
   render()
 })
 window.addEventListener('pagehide', stopSpeech)
