@@ -146,7 +146,8 @@ test.describe('native sentence speech', () => {
     await fitsPhone(page)
   })
 
-  test('waits for delayed voices and keeps playback on a user tap', async ({ page }) => {
+  test('plays delayed voices after one tap without repeating on voice updates', async ({ page }) => {
+    await page.clock.install()
     await page.goto('./')
     await page.locator('[data-id="time_frames"]').click()
     await page.evaluate(() => { window.speechTest.voices = [] })
@@ -162,13 +163,29 @@ test.describe('native sentence speech', () => {
       window.speechTest.voices.push({ name: 'Canadian French', lang: 'fr-CA', localService: true })
       window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
     })
-    await expect(page.locator('#speech-note')).toContainText('A French voice is ready')
-    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
-    await speaker.click()
     await expect(page.locator('#speech-note')).toBeHidden()
+    await page.evaluate(() => window.speechSynthesis.dispatchEvent(new Event('voiceschanged')))
+    await page.clock.fastForward(2500)
     expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
       text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '),
       lang: 'fr-CA', voice: 'Canadian French',
+    }])
+  })
+
+  test('plays after one tap when a voice becomes available without a voice update event', async ({ page }) => {
+    await page.clock.install()
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'French', lang: 'fr-FR', localService: true })
+    })
+    await page.clock.fastForward(2000)
+    await expect(page.locator('#speech-note')).toBeHidden()
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
+      text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '),
+      lang: 'fr-FR', voice: 'French',
     }])
   })
 
