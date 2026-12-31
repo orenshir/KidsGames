@@ -1,4 +1,4 @@
-const CACHE_NAME = 'petit-ancrage-v25'
+const CACHE_NAME = 'petit-ancrage-v26'
 const CACHE_PREFIX = 'petit-ancrage-'
 const CORE = [
   './', './index.html', './styles.css', './app.js', './puzzles.json',

@@ -19,13 +19,17 @@
         <button id="rule" aria-haspopup="dialog">Rule</button>
         <span id="proof-controls" hidden></span>
       </header>
-      <main id="view" tabindex="-1">
-        <section class="loading"><h1>Petit Ancrage</h1><p>Preparing your French practice…</p></section>
-      </main>
+      <div class="view-panel">
+        <main id="view" tabindex="-1" aria-describedby="view-scroll-hint">
+          <section class="loading"><h1>Petit Ancrage</h1><p>Preparing your French practice…</p></section>
+        </main>
+        <p id="view-scroll-hint" class="scroll-hint" hidden></p>
+      </div>
       <footer id="thumb-zone" class="thumb-zone"></footer>
       <div id="peek" class="peek" hidden aria-live="polite"></div>
       <dialog id="drawer" aria-labelledby="drawer-title">
-        <div id="drawer-content"></div>
+        <div id="drawer-content" tabindex="0" role="region" aria-labelledby="drawer-title" aria-describedby="drawer-scroll-hint"></div>
+        <p id="drawer-scroll-hint" class="scroll-hint" hidden></p>
         <button id="close-drawer" class="primary">Back to practice</button>
       </dialog>
       <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>

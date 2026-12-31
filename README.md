@@ -329,7 +329,10 @@ buttons are at least 48px, and the
 bottom thumb-zone actions are at least 52px with safe-area padding. Gameplay
 uses the remaining height for expanding chunk cards instead of
 blank space around a centred puzzle. French puzzle text is at least 20px;
-gameplay instructions are 16px. Rules and progress are in drawers. On desktop,
+gameplay instructions are 16px. Regular portrait play fits without scrolling.
+Shorter screens or longer notices can scroll within the content area, with a
+visible direction hint; primary actions stay fixed below it. Rules and progress
+use scrollable drawers with the same hints and an always-visible close button. On desktop,
 **Frame QA** toggles the `#debug-frame` outline; it is off by default and hidden
 on mobile-sized and installed-app views. Screenshots and regeneration commands
 are in [docs](./docs/README.md).

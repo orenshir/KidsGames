@@ -331,6 +331,22 @@ test.describe('native sentence speech', () => {
     }])
   })
 
+  test('speech notices never clip study content on the smallest phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await page.locator('[data-id="preferences_reasons"]').click()
+    await page.evaluate(() => { window.speechTest.voices = [{ name: 'English', lang: 'en-CA', localService: true }] })
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    await expect(page.locator('#speech-note')).toContainText('No on-device French voice is ready')
+    await expect(page.locator('#view-scroll-hint')).toHaveText('Scroll for more ↓')
+    await page.locator('#view').evaluate((view) => { view.scrollTop = view.scrollHeight })
+    await expect(page.locator('.entry-extra')).toBeInViewport()
+    const sizes = await page.locator('.role-slot').evaluateAll((buttons) =>
+      buttons.map((button) => ({ height: button.clientHeight, content: button.scrollHeight })))
+    for (const size of sizes) expect(size.content).toBeLessThanOrEqual(size.height + 1)
+    await expect(page.locator('[data-action="start"]')).toBeInViewport()
+  })
+
   test('plays after one tap when a voice becomes available without a voice update event', async ({ page }) => {
     await page.clock.install()
     await page.goto('./')
@@ -953,6 +969,46 @@ test.describe('replaceable sentence content', () => {
     })
 
   }
+})
+
+test('short screens keep actions visible and clearly mark scrollable content', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('./')
+  const hint = page.locator('#view-scroll-hint')
+  await expect(hint).toHaveText('Scroll for more ↓')
+  await page.locator('[data-id="comparisons"]').click()
+  await expect(page.locator('.entry')).toBeVisible()
+  const footer = page.locator('#thumb-zone')
+  const bounds = await footer.boundingBox()
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(360)
+  await page.locator('#view').evaluate((view) => { view.scrollTop = view.scrollHeight })
+  await expect(hint).toHaveText('↑ Scroll up')
+  await expect(page.locator('.entry-extra')).toBeInViewport()
+  await page.locator('[data-action="start"]').click()
+  await expect.poll(() => page.locator('#view').evaluate((view) => view.scrollTop)).toBe(0)
+  await expect(page.locator('.round-top')).toBeInViewport()
+  await page.setViewportSize({ width: 480, height: 854 })
+  await expect(hint).toBeHidden()
+  await fitsPhone(page)
+})
+
+test('long drawers advertise scrolling while their close action stays visible', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'How to play' }).click()
+  const hint = page.locator('#drawer-scroll-hint')
+  await expect(hint).toHaveText('Scroll for more ↓')
+  await expect(page.locator('#close-drawer')).toBeInViewport()
+  await page.locator('#drawer-content').focus()
+  await page.keyboard.press('End')
+  await expect(hint).toHaveText('↑ Scroll up')
+  await expect(page.locator('#close-drawer')).toBeInViewport()
+  await page.locator('#close-drawer').click()
+  await page.locator('[data-id="comparisons"]').click()
+  await page.locator('#rule').click()
+  await expect(page.locator('#drawer-content')).toBeFocused()
+  await expect.poll(() => page.locator('#drawer-content').evaluate((content) => content.scrollTop)).toBe(0)
+  await expect(hint).toHaveText('Scroll for more ↓')
 })
 
 for (const width of [320, 480]) {
