@@ -15,7 +15,7 @@ CDNs, remote fonts/audio, analytics, accounts, or external services.
 - `index.html`: application shell, contextual Chapters/Rule header, thumb-zone actions, dialogs, and
   accessible live region.
 - `styles.css`: phone frame and responsive layouts.
-- `app.js`: views, seeded practice journeys, bilingual prompts, pass-and-play,
+- `app.js`: views, seeded practice journeys, bilingual prompts,
   synthesized sound, and local chapter/rule-review progress.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
   Replace key sentences, English meanings, and concepts here; anchor chunks carry local

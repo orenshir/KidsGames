@@ -186,6 +186,22 @@ test('pattern slots keep authored spacing and name the chosen word', async ({ pa
   await expect(sentence.locator('button')).toHaveAccessibleName(/^Sentence [12] slot: n'$/)
 })
 
+test('Back from the builder preserves standalone study actions', async ({ page }) => {
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await page.goBack()
+  await expect(page.locator('.entry')).toBeVisible()
+  await expect(page.locator('#proof-controls')).toBeHidden()
+  await expect(page.locator('#home')).toHaveText('‹ Chapters')
+  await page.locator('[data-action="arrange"]').click()
+  await expect(page.getByRole('heading', { name: 'Arrange the sentence' })).toBeVisible()
+  await expect(page.locator('[data-action="slide-next"]')).toHaveCount(0)
+  await page.goBack()
+  await page.locator('[data-action="proofreader"]').click()
+  await proofread(page, chapters[0])
+  await expect(page.locator('.entry')).toBeVisible()
+})
+
 test('standalone study actions leave guided mode', async ({ page }) => {
   await page.goto('./')
   await openJourney(page, chapters[0])
@@ -280,6 +296,8 @@ test('memory handles mismatches, prevents matching the same card, and completes 
 test('daily uses the same seeded word pool and patterns', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
   await page.goto('./')
+  await expect(page.locator('#thumb-zone button')).toHaveCount(1)
+  await expect(page.locator('#thumb-zone button')).toHaveText('Daily · Start')
   await page.locator('[data-action="daily"]').click()
   const title = await page.locator('h1').textContent()
   const selected = chapters.find((item) => item.title === title)
