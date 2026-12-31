@@ -4,32 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#132c33" />
-    <meta name="description" content="Catchy French sentences: study, hide, recall. English meanings and concepts, available offline for B.C. Core French Grades 6–8." />
-    <link rel="manifest" href="./manifest.json" />
-    <link rel="icon" type="image/png" href="./icon-192.png" />
-    <link rel="apple-touch-icon" href="./icon-192.png" />
-    <link rel="stylesheet" href="./styles.css" />
-    <title>Petit Ancrage · B.C. French</title>
+    <meta name="description" content="Choose a French learning app: sentences, word families, verb patterns, or branching stories." />
+    <link rel="stylesheet" href="./directory.css" />
+    <title>KidsGames · French learning apps</title>
   </head>
   <body>
-    <label class="debug-toggle"><input id="debug-frame" type="checkbox" /> Frame QA</label>
-    <div id="app" class="phone">
-      <header class="micro-header" aria-label="Session controls">
-        <button id="home" aria-label="Home / Chapters">‹ Chapters</button>
-        <button id="rule" aria-haspopup="dialog">Rule</button>
-        <span id="proof-controls" hidden></span>
-      </header>
-      <main id="view" tabindex="-1">
-        <section class="loading"><h1>Petit Ancrage</h1><p>Preparing your French practice…</p></section>
-      </main>
-      <footer id="thumb-zone" class="thumb-zone"></footer>
-      <div id="peek" class="peek" hidden aria-live="polite"></div>
-      <dialog id="drawer" aria-labelledby="drawer-title">
-        <div id="drawer-content"></div>
-        <button id="close-drawer" class="primary">Back to practice</button>
-      </dialog>
-      <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
-    </div>
-    <script type="module" src="./app.js"></script>
+    <main>
+      <h1>French learning apps</h1>
+      <p>Choose your practice.</p>
+      <nav aria-label="Learning apps">
+        <a href="./petit-ancrage/"><strong lang="fr">Petit Ancrage</strong><span>Study and rebuild memorable French sentences.</span></a>
+        <a href="./word-families/"><strong>Word Families</strong><span>Explore related French words and expressions.</span></a>
+        <a href="./verb-patterns/"><strong>Verb Patterns</strong><span>Practise French verb forms.</span></a>
+        <a href="./branching-stories/"><strong>French Paths</strong><span>Read a story and choose what happens next.</span></a>
+      </nav>
+      <p id="status" role="status">Visit each app online to save it for offline use.</p>
+    </main>
+    <script type="module" src="./directory.js"></script>
   </body>
 </html>

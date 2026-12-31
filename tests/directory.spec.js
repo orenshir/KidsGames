@@ -1,0 +1,121 @@
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { expect, test } from '@playwright/test'
+import { chapters, finishSession } from './helpers.js'
+
+const apps = ['petit-ancrage', 'word-families', 'verb-patterns', 'branching-stories']
+
+for (const width of [320, 480]) {
+  test(`app directory links to all four independent apps and fits ${width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./')
+    await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
+    await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+    for (const app of apps) {
+      const link = page.locator(`a[href="./${app}/"]`)
+      await expect(link).toBeInViewport()
+      expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(48)
+    }
+    expect(await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      height: document.documentElement.scrollHeight,
+    }))).toEqual({ width, height: width === 320 ? 640 : 854 })
+    for (const app of apps) {
+      await page.locator(`a[href="./${app}/"]`).click()
+      await expect(page).toHaveURL(new RegExp(`/${app}/$`))
+      await expect(page.locator('h1')).toBeVisible()
+      await expect(page.getByText(/Saved for offline/)).toBeVisible()
+      await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toContain(`/${app}/sw.js`)
+      await page.goto('./')
+    }
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
+    for (const app of apps) {
+      await page.locator(`a[href="./${app}/"]`).click()
+      await expect(page.locator('h1')).toBeVisible()
+      await page.goto('./')
+    }
+  })
+}
+
+test('Petit Ancrage does not mistake the directory worker for a successful offline installation', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.route('**/petit-ancrage/icon-512.png', (route) => route.abort())
+  await page.getByRole('link', { name: /Petit Ancrage/ }).click()
+  await expect(page.getByText('Offline saving is unavailable. Use HTTPS or localhost.')).toBeAttached()
+  await expect(page.getByText('Saved for offline', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.chapter')).toHaveCount(8)
+})
+
+test('updating the old root worker reveals the directory and preserves anchor progress and caches', async ({ browser }) => {
+  const files = ['index.html', 'directory.css', 'directory.js', 'sw.js',
+    ...['index.html', 'app.js', 'styles.css', 'puzzles.json', 'manifest.json',
+      'icon-192.png', 'icon-512.png', 'sw.js', 'tools/make-icons.html'].map((file) => `petit-ancrage/${file}`)]
+  const resources = new Map(await Promise.all(files.map(async (file) => [
+    `/KidsGames/${file}`, await readFile(new URL(`../${file}`, import.meta.url)),
+  ])))
+  let legacy = true
+  const legacyWorker = `
+    self.addEventListener('install', event => event.waitUntil(
+      caches.open('bc-french-anchor-legacy').then(cache => cache.addAll(['./', './index.html'])).then(() => self.skipWaiting())))
+    self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+    self.addEventListener('fetch', event => event.respondWith(
+      caches.open('bc-french-anchor-legacy').then(async cache => (await cache.match(event.request)) || fetch(event.request))))
+  `
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname.replace(/\/$/, '/index.html')
+    const body = legacy && path === '/KidsGames/sw.js' ? legacyWorker
+      : legacy && path === '/KidsGames/index.html'
+        ? '<h1>Legacy anchor</h1><script>navigator.serviceWorker.register("./sw.js")</script>'
+        : resources.get(path)
+    if (!body) { response.writeHead(404).end(); return }
+    const type = path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css'
+      : path.endsWith('.json') ? 'application/json' : path.endsWith('.png') ? 'image/png' : 'text/html'
+    response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }).end(body)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 } })
+  try {
+    const page = await context.newPage()
+    const base = `http://127.0.0.1:${server.address().port}/KidsGames/`
+    await page.goto(base)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+    const progress = { completed: ['time_frames'], sound: true }
+    await page.evaluate(async (saved) => {
+      localStorage.setItem('bc-french-anchor-progress-v1', JSON.stringify(saved))
+      localStorage.setItem('bc-french-proofreader-v1', JSON.stringify({ queue: [] }))
+      await caches.open('word-families-preserved')
+    }, progress)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Legacy anchor' })).toBeVisible()
+    legacy = false
+    await page.evaluate(async () => {
+      const changed = new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+      await (await navigator.serviceWorker.getRegistration()).update()
+      await changed
+    })
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
+    await page.getByRole('link', { name: /Petit Ancrage/ }).click()
+    await expect(page.locator('.chapter')).toHaveCount(8)
+    await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))).toEqual(progress)
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-proofreader-v1')))).toEqual({ queue: [] })
+    const keys = await page.evaluate(() => caches.keys())
+    expect(keys).toEqual(expect.arrayContaining(['bc-french-anchor-legacy', 'word-families-preserved']))
+    expect(keys.some((key) => key.startsWith('petit-ancrage-'))).toBe(true)
+    await context.setOffline(true)
+    await page.reload()
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="start"]').click()
+    await finishSession(page, chapters[0])
+  } finally {
+    await context.close()
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
+  }
+})

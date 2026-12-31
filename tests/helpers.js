@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
 
-export const chapters = JSON.parse(readFileSync(new URL('../puzzles.json', import.meta.url), 'utf8'))
+export const chapters = JSON.parse(readFileSync(new URL('../petit-ancrage/puzzles.json', import.meta.url), 'utf8'))
+
+export const anchorURL = 'http://127.0.0.1:4173/KidsGames/petit-ancrage/'
 
 export async function fitsPhone(page) {
   const problems = await page.evaluate(() => {
