@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { chapters, fitsPhone, solveStep, finishSession } from './helpers.js'
+import { anchorURL, chapters, fitsPhone, solveStep, finishSession } from './helpers.js'
+
+test.use({ baseURL: anchorURL })
 
 test('loads all eight chapters and real PNG manifest icons at a subpath', async ({ page, request }) => {
   const failures = []
@@ -725,7 +727,7 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.goto('./')
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   await page.evaluate(async () => {
-    await caches.open('bc-french-anchor-old')
+    await caches.open('petit-ancrage-old')
     await caches.open('another-app-cache')
     const registration = await navigator.serviceWorker.ready
     registration.active.postMessage('test')
@@ -738,8 +740,8 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await page.reload()
   await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
   const keys = await page.evaluate(() => caches.keys())
-  expect(keys.filter((key) => key.startsWith('bc-french-anchor-'))).toEqual([cacheDeclaration[1]])
-  expect(keys).not.toContain('bc-french-anchor-old')
+  expect(keys.filter((key) => key.startsWith('petit-ancrage-'))).toEqual([cacheDeclaration[1]])
+  expect(keys).not.toContain('petit-ancrage-old')
   expect(keys).toContain('another-app-cache')
   await context.setOffline(true)
   await page.reload()

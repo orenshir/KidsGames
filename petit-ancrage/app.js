@@ -1116,10 +1116,26 @@ async function boot() {
   home()
   if ('serviceWorker' in navigator) {
     try {
-      await navigator.serviceWorker.register('./sw.js')
-      await navigator.serviceWorker.ready
-      if (!navigator.serviceWorker.controller) {
-        await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+      const registration = await navigator.serviceWorker.register('./sw.js')
+      if (!registration.active) await new Promise((resolve, reject) => {
+        const worker = registration.installing || registration.waiting
+        const check = () => {
+          if (worker.state === 'activated') resolve()
+          if (worker.state === 'redundant') reject(new Error('Offline installation failed.'))
+        }
+        worker.addEventListener('statechange', check)
+        check()
+      })
+      if (navigator.serviceWorker.controller?.scriptURL !== registration.active.scriptURL) {
+        await new Promise((resolve) => {
+          const check = () => {
+            if (navigator.serviceWorker.controller?.scriptURL !== registration.active.scriptURL) return
+            navigator.serviceWorker.removeEventListener('controllerchange', check)
+            resolve()
+          }
+          navigator.serviceWorker.addEventListener('controllerchange', check)
+          check()
+        })
       }
       offlineReady = true
       if (screen === 'home') renderHome()
