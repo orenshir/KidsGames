@@ -24,6 +24,10 @@ CDNs, remote fonts/audio, analytics, accounts, or external services.
 - `tests/app.spec.js` and `tests/helpers.js`: browser behavior and layout checks.
 - `tests/screenshots.spec.js`: opt-in documentation screenshot capture.
 - `tools/serve.mjs`: local static server that exercises subpath hosting.
+- `word-families/`, `verb-patterns/`, `branching-stories/`: independent
+  single-player PWA baselines, with local content validators, manifests,
+  icons and scoped workers. They do not save learner data or change anchor
+  progress. Their cache prefixes must remain isolated.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
 
 ## Commands
@@ -91,8 +95,12 @@ the existing CI browser setup is unchanged.
   Delete only old caches with this application's prefix.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
+  Companion assets use their own worker versions. Pages staging includes all
+  three companion directories alongside the anchor files.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.
+  Optional chapter vocabulary uses unique IDs, exact chunk substrings, English
+  meanings and zero-based chunk indices. Show it in Rule, not hidden recall.
 - Keep beginner-friendly vocabulary and a focused teaching purpose. Sentences
   may use up to fourteen words when context or a grammar contrast needs them;
   verify the smallest phone layout. Keep culture in the Rule drawer.

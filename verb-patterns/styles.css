@@ -1,0 +1,19 @@
+:root { font: 18px/1.5 system-ui, sans-serif; color: #173c36; background: #e4eee8; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app { max-width: 480px; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: #fffdf6; }
+header { height: 48px; flex-shrink: 0; padding: 8px 16px; background: #174d46; color: white; }
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; overflow-wrap: anywhere; }
+h1 { font-size: 1.4rem; margin: 0 0 16px; }
+h2 { font-size: 1.15rem; }
+p { margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px 6px; border-bottom: 1px solid #6b8375; text-align: left; }
+.missing { border-bottom: 2px dashed; font-size: 16px; }
+button, summary { font: inherit; min-height: 48px; }
+button { width: 100%; padding: 10px; border: 2px solid #174d46; border-radius: 8px; }
+summary { padding: 12px 0; cursor: pointer; }
+footer { flex-shrink: 0; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+footer button { min-height: 52px; background: #174d46; color: white; }
+#status { flex-shrink: 0; font-size: 14px; padding: 0 12px; margin: 0 0 6px; }
+:focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }

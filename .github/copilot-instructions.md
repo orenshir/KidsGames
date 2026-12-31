@@ -56,6 +56,12 @@
 
 ## Architecture
 
+- `word-families/`, `verb-patterns/` and `branching-stories/` contain separate
+  single-player PWA baselines. Each owns its authored `content.js` validator,
+  manifest, icons and worker cache prefix. They persist no learner data and
+  must not change anchor storage. Companion publication still requires an
+  authorized Pages staging update; the current workflow stages only the anchor.
+
 - `index.html` defines the contextual Chapters/Rule header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
   `styles.css` owns the 480 × 854 phone frame and compact layouts.
@@ -77,6 +83,9 @@
   lookups to the game engine. Chapter totals follow the content file; retired
   completion IDs are preserved in storage but excluded from visible totals.
   Runtime validation rejects invalid content with a specific authoring error.
+  Optional `vocabulary` entries have a unique local ID, exact chunk substring
+  `surface`, English `meaning` and zero-based `chunk_index`. Rule groups these
+  by chunk before More examples; hidden recall never renders this section.
 - Each chapter has one study → hide → rebuild → reveal loop using only the
   exact key sentence. An optional, skippable 3 × 3 sliding puzzle before recall
   uses eight pieces of that sentence and one empty cell, shuffled by legal moves.
