@@ -60,12 +60,15 @@ meanings for words and expressions in the current sentence.
 
 Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
-after recall, independently of the Sound effects toggle. Only on-device French
+after recall, on the locked-in builder sentence, and on validated Busted! notes.
+In **Rule**, speakers beside sentence chunks and vocabulary let you practise
+just that French text. Speakers stay out of hidden recall and unfinished
+exercises, and work independently of the Sound effects toggle. Only on-device French
 voices are used (Canadian French when available), with no external audio or
 speech service. If voices are still loading, the app waits briefly and plays
 the sentence as soon as a French voice is ready, without a second tap. If none is available, it explains how
 to check your browser or enable a French voice in your phone's speech settings. Offline speech requires that
-voice to be installed. Speech stops when you hide the sentence or leave the chapter.
+voice to be installed. Speech stops when you move on or open or close a drawer.
 
 **Hide & recall** hides the sentence and explanations. Tap the shuffled chunks
 to rebuild that exact sentence; tap a placed chunk to undo it. **Check & reveal**
@@ -350,8 +353,9 @@ active chapter before reloading for an update.
 4. Open `https://<username>.github.io/<repo>/`
    (this repository: <https://orenshir.github.io/KidsGames/>).
 
-The workflow tests and stages only the runtime files plus the icon maker in
-`_site`, then uploads that folder to Pages. There is no compilation or bundling.
+The workflow tests the app and companions, stages the anchor runtime, companion
+directories, and icon maker in `_site`, then uploads that folder to Pages.
+There is no compilation or bundling.
 The app uses `./` URLs and needs no routing rewrites or repository-name edits.
 The development server's `/KidsGames/` path deliberately exercises subpath
 hosting. Private repositories need a plan supporting private-repository Pages.

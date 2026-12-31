@@ -59,8 +59,8 @@
 - `word-families/`, `verb-patterns/` and `branching-stories/` contain separate
   single-player PWA baselines. Each owns its authored `content.js` validator,
   manifest, icons and worker cache prefix. They persist no learner data and
-  must not change anchor storage. Companion publication still requires an
-  authorized Pages staging update; the current workflow stages only the anchor.
+  must not change anchor storage. The Pages workflow stages all three companion
+  directories alongside the anchor app.
 
 - `index.html` defines the contextual Chapters/Rule header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
@@ -98,8 +98,8 @@
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
   pattern ordering and memory decks use that seed. Two-player pass-and-play
   repeats the journey with fresh answers and the same seed after a handoff.
-- `sw.js` owns cache-first offline delivery. The Pages workflow stages only
-  runtime files and `tools/make-icons.html` into `_site`, without compiling.
+- `sw.js` owns cache-first offline delivery. The Pages workflow stages runtime
+  files, companions and `tools/make-icons.html` into `_site`, without compiling.
   The icon maker generates the real root PNGs using Canvas.
 
 ## Coupled invariants
@@ -142,8 +142,10 @@
 - Keep content kid-friendly and Canadian Francophone context accurate. Do not
   add analytics, advertising, personal-data collection, or external services.
   Sentence speech uses native text-to-speech with on-device French voices only,
-  preferring Canadian French. Keep its icon in study/results, not hidden recall,
-  and independent of the synthesized Sound effects preference.
+  preferring Canadian French. Offer speakers in study/results, Rule chunks and
+  vocabulary, locked-in builders and validated proofreader notes, not hidden recall
+  or unfinished exercises. Stop playback on view changes and drawer open/close.
+  Speech stays independent of the synthesized Sound effects preference.
 - Target beginner learners around age 12: at most fourteen space-separated words
   in anchors (contractions
   count as one; standalone punctuation does not count). Reuse familiar

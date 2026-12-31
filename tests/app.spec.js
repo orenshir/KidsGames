@@ -150,6 +150,125 @@ test.describe('native sentence speech', () => {
     expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
   })
 
+  for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+    test(`speaks Rule examples and vocabulary without exposing recall at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('./')
+      await page.locator('[data-id="time_frames"]').click()
+      await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+      await page.locator('#rule').click()
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+      for (const chunk of chapters[0].anchor_chunks) {
+        await page.getByRole('button', { name: `Hear example: ${chunk.text}`, exact: true }).click()
+      }
+      for (const entry of chapters[0].vocabulary) {
+        const speaker = page.getByRole('button', { name: `Hear vocabulary: ${entry.surface}`, exact: true })
+        await speaker.click()
+        const bounds = await speaker.boundingBox()
+        expect(bounds.width).toBeGreaterThanOrEqual(48)
+        expect(bounds.height).toBeGreaterThanOrEqual(48)
+        expect(bounds.y).toBeGreaterThanOrEqual(0)
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
+      }
+      expect(await page.evaluate(() => window.speechTest.spoken.map((item) => item.text))).toEqual([
+        chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '),
+        ...chapters[0].anchor_chunks.map((chunk) => chunk.text),
+        ...chapters[0].vocabulary.map((entry) => entry.surface),
+      ])
+      await fitsPhone(page)
+      await page.locator('#close-drawer').click()
+      await expect(page.locator('#drawer')).not.toBeVisible()
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(8)
+      await page.locator('[data-action="start"]').click()
+      await expect(page.locator('#view [data-action="listen"]')).toHaveCount(0)
+      await page.locator('#rule').click()
+      await expect(page.locator('#drawer-content [data-action="listen"]')).toHaveCount(0)
+    })
+
+    test(`speaks only locked-in builders and validated notes at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('./')
+      await page.locator('[data-id="time_frames"]').click()
+      await page.locator('[data-action="journey"]').click()
+      await expect(page.locator('[data-action="listen"]')).toHaveCount(0)
+      for (let index = 0; index < 4; index++) {
+        await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+      }
+      await page.locator('[data-action="builder-check"]').click()
+      await fitsPhone(page)
+      await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+      expect(await page.evaluate(() => window.speechTest.spoken.map((item) => item.text)))
+        .toEqual([chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' ')])
+      await page.locator('[data-action="builder-next"]').click()
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+      await expect(page.locator('[data-action="listen"]')).toHaveCount(0)
+      await page.locator('#home').click()
+      await page.locator('[data-id="time_frames"]').click()
+      await page.locator('[data-action="proofreader"]').click()
+      for (const card of chapters[0].proofreader_cards) {
+        await expect(page.locator('[data-action="listen"]')).toHaveCount(0)
+        for (const error of card.errors) {
+          await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
+          await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+        }
+        await expect(page.locator('[data-action="listen"]')).toHaveCount(0)
+        await page.locator(`[data-action="${card.errors.length ? 'proof-check' : 'proof-valid'}"]`).click()
+        await fitsPhone(page)
+        await page.getByRole('button', { name: 'Hear the validated note' }).click()
+        const text = card.tokens.map((token, index) =>
+          card.errors.find((error) => error.token_index === index)?.correct_fix ?? token).join(' ')
+        expect(await page.evaluate(() => window.speechTest.spoken.at(-1).text)).toBe(text)
+        await page.locator('[data-action="proof-next"]').click()
+      }
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
+    })
+  }
+
+  test('keeps delayed speech and errors in the Rule drawer and cancels them on close', async ({ page }) => {
+    await page.clock.install()
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('#rule').click()
+    const status = page.locator('#drawer').getByRole('status')
+    await expect(status).toHaveCount(1)
+    await expect(status).toHaveAttribute('aria-live', 'polite')
+    await expect(status.locator('#drawer-speech-note')).toBeHidden()
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    await page.getByRole('button', { name: 'Hear vocabulary: Hier', exact: true }).click()
+    await expect(status).toHaveText('Loading on-device French voices…')
+    await expect(status).toBeVisible()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'English', lang: 'en-CA', localService: true })
+    })
+    await page.clock.fastForward(2000)
+    await expect(status).toContainText('No on-device French voice is ready')
+    await fitsPhone(page)
+    await page.getByRole('button', { name: 'Hear vocabulary: Hier', exact: true }).click()
+    await expect(status).toHaveText('Loading on-device French voices…')
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'French', lang: 'fr-FR', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    expect(await page.evaluate(() => window.speechTest.spoken.map((item) => item.text))).toEqual(['Hier'])
+    await expect(status).toHaveCount(1)
+    await expect(status.locator('#drawer-speech-note')).toBeHidden()
+    await page.evaluate(() => window.speechTest.last.onerror({ error: 'synthesis-failed' }))
+    await expect(status).toContainText('The sentence could not be spoken')
+    await expect(status).toBeVisible()
+    await fitsPhone(page)
+    await expect(page.locator('#speech-note')).toBeHidden()
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    await page.getByRole('button', { name: 'Hear vocabulary: Hier', exact: true }).click()
+    await page.locator('#close-drawer').click()
+    await expect(page.locator('#drawer')).not.toBeVisible()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'French', lang: 'fr-FR', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    expect(await page.evaluate(() => window.speechTest.spoken.map((item) => item.text))).toEqual(['Hier'])
+  })
+
   test('reports missing local voices, retries when ready, and reports speech failures', async ({ page }) => {
     await page.goto('./')
     await page.locator('[data-id="questions"]').click()
