@@ -258,17 +258,16 @@ function adjacentCells(index) {
 }
 const arranged = () => session.grid.cells[8] === null &&
   session.grid.cells.slice(0, 8).every((bit, index) => session.grid.bits[bit] === session.grid.bits[index])
-const listenButton = () => action('listen',
+const listenButton = (text = keySentence(), label = 'Hear the chapter sentence') => action('listen',
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  'listen', 'aria-label="Hear the chapter sentence" title="Hear the chapter sentence"')
+  'listen', `data-text="${escape(text)}" aria-label="${escape(label)}" title="${escape(label)}"`)
 function stopSpeech() {
   stopWaitingForVoice?.()
   if (!utterance) return
   utterance = null
   window.speechSynthesis.cancel()
 }
-function speechNotice(message) {
-  const note = $('#speech-note')
+function speechNotice(message, note = $('#speech-note')) {
   if (note) {
     note.textContent = message
     note.hidden = false
@@ -280,32 +279,35 @@ function frenchVoice() {
     voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
   return voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
 }
-function listen() {
-  if (!chapter || !['entry', 'results', 'journey-results'].includes(screen)) return
+function listen(text, note) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    speechNotice('Text-to-speech is unavailable on this device. You can still say the sentence aloud.')
+    speechNotice('Text-to-speech is unavailable on this device. You can still say the sentence aloud.', note)
     return
   }
   stopSpeech()
   try {
     const voice = frenchVoice()
     if (!voice) {
-      speechNotice('Loading on-device French voices…')
+      speechNotice('Loading on-device French voices…', note)
       const synthesis = window.speechSynthesis
       const checkVoice = (finished = false) => {
         try {
+          if (!note?.isConnected || (note.closest('dialog') && !note.closest('dialog').open)) {
+            stopSpeech()
+            return
+          }
           if (frenchVoice()) {
             stopWaitingForVoice()
-            listen()
+            listen(text, note)
           } else if (finished) {
             stopWaitingForVoice()
             speechNotice(synthesis.getVoices().length
               ? 'No on-device French voice is ready. Enable or download a French voice in your phone’s speech settings, then try again.'
-              : 'Your browser has not provided any speech voices. Try again, or check that a French voice is enabled in your phone’s speech settings.')
+              : 'Your browser has not provided any speech voices. Try again, or check that a French voice is enabled in your phone’s speech settings.', note)
           }
         } catch {
           stopSpeech()
-          speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.')
+          speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.', note)
         }
       }
       const onVoicesChanged = () => checkVoice()
@@ -318,21 +320,21 @@ function listen() {
       synthesis.addEventListener('voiceschanged', onVoicesChanged)
       return
     }
-    const sentence = new SpeechSynthesisUtterance(keySentence())
+    const sentence = new SpeechSynthesisUtterance(text)
     sentence.voice = voice
     sentence.lang = voice.lang
     sentence.onend = () => { if (utterance === sentence) utterance = null }
     sentence.onerror = () => {
       if (utterance !== sentence) return
       utterance = null
-      speechNotice('The sentence could not be spoken. Check your phone’s speech settings and try again.')
+      speechNotice('The sentence could not be spoken. Check your phone’s speech settings and try again.', note)
     }
-    $('#speech-note').hidden = true
+    if (note) note.hidden = true
     utterance = sentence
     window.speechSynthesis.speak(sentence)
   } catch {
     stopSpeech()
-    speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.')
+    speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.', note)
   }
 }
 function sound(kind) {
@@ -381,6 +383,7 @@ function header() {
     : ''
 }
 function paint(content, footer) {
+  stopSpeech()
   rememberNavigation($('#drawer').open ? $('#drawer-content').innerHTML : null)
   $('#view').innerHTML = content
   $('#thumb-zone').innerHTML = footer
@@ -465,6 +468,7 @@ function renderBuilder() {
   const word = chapter.word_sentence
   paint(`<section class="screen builder">
     <p class="eyebrow">PLAYER ${session.player} · ANCHOR LOCK-IN</p>
+    <p id="speech-note" class="subtitle" hidden></p>
     <div class="card meaning-prompt">${action('language', 'EN / עב', '', `aria-label="Switch meaning to ${round.language === 'en' ? 'Hebrew' : 'English'}" aria-pressed="${round.language === 'he'}"`)}
       <p lang="${round.language}" dir="${round.language === 'he' ? 'rtl' : 'ltr'}">${escape(word[round.language])}</p></div>
     <div class="builder-tray" role="group" aria-label="Your French sentence">
@@ -477,7 +481,8 @@ function renderBuilder() {
       action('builder-place', escape(tile.text), 'tile',
         `data-index="${tile.index}" lang="fr" ${round.done || round.chosen.includes(tile.index) ? 'disabled' : ''}`)).join('')}</div>
     <p class="builder-feedback" role="status">${escape(round.feedback || 'Tap a placed tile to return it. Choose only the four anchor chunks.')}</p>
-  </section>`, action(round.done ? 'builder-next' : 'builder-check', round.done ? 'Next · Letter slide' : 'Check', 'primary'))
+  </section>`, action(round.done ? 'builder-next' : 'builder-check', round.done ? 'Next · Letter slide' : 'Check', 'primary') +
+    (round.done ? listenButton() : ''))
 }
 function checkBuilder() {
   if (round.done) return
@@ -705,7 +710,9 @@ function renderProofreader() {
     : 'Clean note — tap Valid'}`
   paint(`<section class="screen proofreader" data-type="proofreader">
     <p class="proof-context" title="${escape(context)}">${escape(context)}</p>
-    <div class="round-top"><h1>Busted!</h1><small>Note ${round.index + 1}/${game.cards.length}</small></div>
+    <div class="round-top"><h1>Busted!</h1><small>Note ${round.index + 1}/${game.cards.length}</small>${round.done
+      ? listenButton(card.tokens.map((token, index) => round.repairs[index] ?? token).join(' '), 'Hear the validated note') : ''}</div>
+    <p id="speech-note" class="subtitle" hidden></p>
     <p class="proof-instruction">Tap a trap, then repair it. ␠ means a space.</p>
     <div class="proof-note card" role="group" aria-label="French ${escape(card.note_type.replaceAll('_', ' '))}" lang="fr">
       ${card.tokens.map((token, index) => action('proof-token',
@@ -918,6 +925,7 @@ function renderResults() {
   </section>`, action('home', 'Chapters', 'primary'))
 }
 function openDrawer(content) {
+  stopSpeech()
   hidePeek()
   rememberNavigation(content)
   $('#drawer-content').innerHTML = content
@@ -945,16 +953,19 @@ function openRule() {
   const tags = [...new Set(chapter.anchor_chunks.map((chunk) => chunk.rule_tag))]
   const related = Object.entries(chapter.rule_clauses).filter(([tag]) => !tags.includes(tag))
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
+    <p id="drawer-speech-note" class="subtitle" hidden></p>
     <p>${escape(chapter.micro_rule)}</p>
     <h3>In your sentence</h3>
     ${tags.map((tag) => `<div class="rule-example">
-      <h3 lang="fr">${escape(chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) => chunk.text).join(' … '))}</h3>
+      ${chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) =>
+        `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${screen !== 'play'
+          ? listenButton(chunk.text, `Hear example: ${chunk.text}`) : ''}</div>`).join('')}
       <p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(chapter.rule_clauses[tag])}</p></div>`).join('')}
     ${screen !== 'play' && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
       ${chapter.anchor_chunks.map((chunk, index) => {
         const entries = chapter.vocabulary.filter((entry) => entry.chunk_index === index)
         return entries.length ? `<h4 lang="fr">${escape(chunk.text)}</h4><dl>${entries.map((entry) =>
-          `<dt lang="fr">${escape(entry.surface)}</dt><dd>${escape(entry.meaning)}</dd>`).join('')}</dl>` : ''
+          `<dt class="masthead"><span lang="fr">${escape(entry.surface)}</span>${listenButton(entry.surface, `Hear vocabulary: ${entry.surface}`)}</dt><dd>${escape(entry.meaning)}</dd>`).join('')}</dl>` : ''
       }).join('')}</section>` : ''}
     ${related.length ? `<details class="more-rules"><summary>More examples</summary>${related.map(([, text]) =>
       `<p class="rule-clause">${escape(text)}</p>`).join('')}</details>` : ''}
@@ -983,8 +994,13 @@ function peek() {
 
 $('#home').addEventListener('click', home)
 $('#rule').addEventListener('click', openRule)
-$('#close-drawer').addEventListener('click', () => $('#drawer').close())
+$('#close-drawer').addEventListener('click', () => {
+  stopSpeech()
+  $('#drawer').close()
+})
+$('#drawer').addEventListener('cancel', stopSpeech)
 $('#drawer').addEventListener('close', () => {
+  stopSpeech()
   resetArmed = false
   if (!$('#drawer').open && navigation.get(history.state?.anchorNavigation)?.drawer) history.back()
 })
@@ -1015,7 +1031,8 @@ document.addEventListener('click', (event) => {
     rememberNavigation($('#drawer').open ? $('#drawer-content').innerHTML : null)
     return sound('tap')
   }
-  if (name === 'listen') return listen()
+  if (name === 'listen') return listen(button.dataset.text,
+    $(button.closest('#drawer-content') ? '#drawer-speech-note' : '#speech-note'))
   if (name === 'peek') return peek()
   if (name === 'role') {
     lastRuleTag = chapter.anchor_chunks[index].rule_tag
