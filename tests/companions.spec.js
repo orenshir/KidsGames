@@ -170,6 +170,100 @@ test('Verb Patterns keeps keyboard focus while changing verbs', async ({ page })
   await expect(page.locator('tbody td')).toHaveText(verbs[2].tenses[0].forms.map((form) => form.answer))
 })
 
+test('French Paths speaks visible French independently of reading and answers', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.addInitScript(() => {
+    const listeners = new Set()
+    window.speechTest = {
+      voices: [
+        { name: 'Remote', lang: 'fr-CA', localService: false },
+        { name: 'French', lang: 'fr-FR', localService: true },
+        { name: 'Canadian', lang: 'fr-CA', localService: true },
+      ],
+      spoken: [], cancellations: 0,
+      voicesChanged: () => { for (const listener of listeners) listener() },
+    }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      value: class { constructor(text) { this.text = text } }, configurable: true,
+    })
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        getVoices: () => window.speechTest.voices,
+        speak: (sentence) => {
+          window.speechTest.last = sentence
+          window.speechTest.spoken.push({ text: sentence.text, voice: sentence.voice.name, lang: sentence.lang })
+        },
+        cancel: () => { window.speechTest.cancellations++ },
+        addEventListener: (type, listener) => { if (type === 'voiceschanged') listeners.add(listener) },
+        removeEventListener: (type, listener) => { if (type === 'voiceschanged') listeners.delete(listener) },
+      }, configurable: true,
+    })
+  })
+  await page.goto('./branching-stories/')
+  await expect(page.locator('#status')).toContainText('Saved for offline')
+  await context.setOffline(true)
+  await page.reload()
+  const start = story.sentences[0]
+  const next = story.sentences[1]
+  await page.getByRole('button', { name: `Hear ${story.title}` }).focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText(start.fr)
+  expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([
+    { text: story.title, voice: 'Canadian', lang: 'fr-CA' },
+    { text: start.fr, voice: 'Canadian', lang: 'fr-CA' },
+  ])
+  await page.getByRole('button', { name: 'Next sentence' }).click()
+  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+  await page.getByRole('button', { name: `Hear ${next.fr}` }).click()
+  await page.getByRole('button', { name: 'Previous sentence' }).click()
+  await expect(page.getByRole('button', { name: `Hear ${start.fr}` })).toBeVisible()
+  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
+
+  await page.evaluate(() => { window.speechTest.voices = [{ name: 'Remote', lang: 'fr-CA', localService: false }] })
+  await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
+  await expect(page.locator('#speech-note')).toContainText('No on-device French voice', { timeout: 5000 })
+  await fits(page)
+  expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(3)
+  await page.getByRole('button', { name: `Hear ${story.title}` }).click()
+  await page.evaluate(() => {
+    window.speechTest.voices.push({ name: 'French', lang: 'fr-FR', localService: true })
+    window.speechTest.voicesChanged()
+  })
+  await expect.poll(() => page.evaluate(() => window.speechTest.spoken.at(-1))).toEqual({
+    text: story.title, voice: 'French', lang: 'fr-FR',
+  })
+  await page.evaluate(() => window.speechTest.last.onerror())
+  await expect(page.locator('#speech-note')).toContainText('Could not play speech')
+  await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
+  await page.getByRole('button', { name: 'Leave story' }).click()
+  await expect(page.getByRole('button', { name: 'Read story' })).toBeVisible()
+  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(4)
+  await page.getByRole('button', { name: 'Read story' }).click()
+  await page.evaluate(() => { window.speechTest.voices = [] })
+  await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
+  await page.getByRole('button', { name: 'Next sentence' }).click()
+  await page.evaluate(() => {
+    window.speechTest.voices = [{ name: 'Canadian', lang: 'fr-CA', localService: true }]
+    window.speechTest.voicesChanged()
+  })
+  expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(5)
+  for (let index = 1; index < story.sentences.length; index++) {
+    await page.getByRole('button', { name: index === story.sentences.length - 1 ? 'Finish story' : 'Next sentence' }).click()
+  }
+  const answer = story.question.choices[0]
+  await page.getByRole('button', { name: `Hear ${answer.fr}` }).click()
+  await expect(page.locator('#feedback')).toBeEmpty()
+  await expect.poll(() => page.evaluate(() => window.speechTest.spoken.at(-1))).toEqual({
+    text: answer.fr, voice: 'Canadian', lang: 'fr-CA',
+  })
+  await fits(page)
+  await page.getByRole('button', { name: 'Review story' }).click()
+  await page.evaluate(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }) })
+  await page.getByRole('button', { name: `Hear ${story.sentences.at(-1).fr}` }).click()
+  await expect(page.locator('#speech-note')).toContainText('Text-to-speech is unavailable')
+})
+
 for (const width of [320, 480]) {
   test(`Word Families modelling, building and recall fit ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })

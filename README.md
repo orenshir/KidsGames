@@ -43,7 +43,7 @@ hidden recall. Three single-player companions are independent PWAs:
 | --- | --- | --- |
 | [Word Families](./word-families/index.html) | `word-families/` | Related garden and milk vocabulary: notice word parts, build, hide and recall |
 | [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Present-tense tables for jouer, être and aller, with hidden cells and French speakers |
-| [French Paths](./branching-stories/index.html) | `branching-stories/` | A modern French fable, one sentence at a time, with English translations |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | A modern French fable, one sentence at a time, with English translations and optional on-device French speakers |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
