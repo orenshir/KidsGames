@@ -5,6 +5,33 @@ import { chapters, finishSession } from './helpers.js'
 
 const apps = ['petit-ancrage', 'word-families', 'verb-patterns', 'branching-stories']
 
+test('legacy and relocated manifests preserve the original installed app identity', async ({ page, request }) => {
+  await page.goto('./')
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.json')
+  const legacyURL = new URL('./manifest.json', page.url())
+  const appURL = new URL('./petit-ancrage/manifest.json', page.url())
+  const legacy = await (await request.get(legacyURL.href)).json()
+  const app = await (await request.get(appURL.href)).json()
+  // Manifest IDs resolve against the start URL's origin, not the manifest path.
+  const legacyOrigin = new URL(legacy.start_url, legacyURL).origin
+  const appOrigin = new URL(app.start_url, appURL).origin
+  expect(legacy.id).toBe('./')
+  expect(new URL(app.id, appOrigin).href).toBe(new URL(legacy.id, legacyOrigin).href)
+  expect(new URL(legacy.start_url, legacyURL).href).toBe(new URL(app.start_url, appURL).href)
+  expect(legacy.scope).toBe('./')
+  expect(app.scope).toBe('./')
+  for (const icon of legacy.icons) {
+    expect((await request.get(new URL(icon.src, legacyURL).href)).ok()).toBe(true)
+  }
+})
+
+test('directory reports precache failures after worker registration succeeds', async ({ page, context }) => {
+  await context.route('**/directory.css', (route) => route.abort())
+  await page.goto('./')
+  await expect(page.getByRole('status')).toHaveText('Directory offline saving unavailable. You can still open each app online.')
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+})
+
 for (const width of [320, 480]) {
   test(`app directory links to all four independent apps and fits ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
@@ -51,8 +78,9 @@ test('Petit Ancrage does not mistake the directory worker for a successful offli
   await expect(page.locator('.chapter')).toHaveCount(8)
 })
 
-test('updating the old root worker reveals the directory and preserves anchor progress and caches', async ({ browser }) => {
-  const files = ['index.html', 'directory.css', 'directory.js', 'sw.js',
+for (const standalone of [false, true]) {
+test(`updating the old root worker preserves progress and caches in ${standalone ? 'installed' : 'browser'} launches`, async ({ browser }) => {
+  const files = ['index.html', 'directory.css', 'directory.js', 'sw.js', 'manifest.json',
     ...['index.html', 'app.js', 'styles.css', 'puzzles.json', 'manifest.json',
       'icon-192.png', 'icon-512.png', 'sw.js', 'tools/make-icons.html'].map((file) => `petit-ancrage/${file}`)]
   const resources = new Map(await Promise.all(files.map(async (file) => [
@@ -79,10 +107,15 @@ test('updating the old root worker reveals the directory and preserves anchor pr
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const context = await browser.newContext({ viewport: { width: 320, height: 640 } })
+  if (standalone) await context.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window)
+    window.matchMedia = (query) => query === '(display-mode: standalone)'
+      ? { matches: true } : matchMedia(query)
+  })
   try {
     const page = await context.newPage()
     const base = `http://127.0.0.1:${server.address().port}/KidsGames/`
-    await page.goto(base)
+    await page.goto(`${base}index.html`)
     await page.evaluate(() => navigator.serviceWorker.ready)
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     const progress = { completed: ['time_frames'], sound: true }
@@ -100,8 +133,11 @@ test('updating the old root worker reveals the directory and preserves anchor pr
       await changed
     })
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
-    await page.getByRole('link', { name: /Petit Ancrage/ }).click()
+    if (!standalone) {
+      await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
+      await page.getByRole('link', { name: /Petit Ancrage/ }).click()
+    }
+    await expect(page).toHaveURL(`${base}petit-ancrage/`)
     await expect(page.locator('.chapter')).toHaveCount(8)
     await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))).toEqual(progress)
@@ -119,3 +155,4 @@ test('updating the old root worker reveals the directory and preserves anchor pr
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
   }
 })
+}

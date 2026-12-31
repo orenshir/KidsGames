@@ -22,6 +22,10 @@ anchor runtime filenames below are relative to that directory. Existing local
 progress is preserved because the origin and storage keys have not changed.
 The root worker now caches only the directory, never app routes. Legacy root
 anchor caches are retained but are not used by the new directory or app workers.
+The root `manifest.json` remains available for existing Ancrage installations,
+with the original identity and a start URL in `petit-ancrage/`. The relocated
+manifest uses that same identity. Installed standalone launches at the old root
+redirect to Petit Ancrage; ordinary browser visits still show the directory.
 
 ## Companion experiences
 

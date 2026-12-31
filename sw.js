@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kidsgames-directory-v1'
-const CORE = ['./', './index.html', './directory.css', './directory.js']
+const CACHE_NAME = 'kidsgames-directory-v2'
+const CORE = ['./', './index.html', './directory.css', './directory.js', './manifest.json']
 const coreURLs = new Set(CORE.map((path) => new URL(path, self.registration.scope).href))
 
 self.addEventListener('install', (event) => {
