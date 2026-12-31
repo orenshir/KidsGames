@@ -1,42 +1,32 @@
 export const story = {
-  id: 'afternoon', title: 'Un après-midi à Victoria', summary: 'Choose a friendly afternoon at a park or library in Victoria.',
-  start_scene_id: 'start',
-  scenes: [
-    { id: 'start', sentences: [{ id: 'arrival', fr: "Aujourd'hui, je suis à Victoria avec mon amie Marie.", en: 'Today, I am in Victoria with my friend Marie.' }],
-      choices: [
-        { id: 'park', fr: 'Allons au parc !', en: "Let's go to the park!", next_scene_id: 'park' },
-        { id: 'library', fr: 'Allons à la bibliothèque !', en: "Let's go to the library!", next_scene_id: 'library' },
-      ] },
-    { id: 'park', sentences: [{ id: 'friends', fr: 'Au parc, des amis jouent.', en: 'At the park, some friends are playing.' }, { id: 'music', fr: 'Marie aime la musique.', en: 'Marie likes music.' }],
-      choices: [
-        { id: 'play', fr: 'Je vais jouer avec mes amis.', en: "I'm going to play with my friends.", next_scene_id: 'game' },
-        { id: 'walk', fr: 'Je préfère marcher avec Marie.', en: 'I prefer walking with Marie.', next_scene_id: 'walk' },
-      ] },
-    { id: 'library', sentences: [{ id: 'books', fr: 'À la bibliothèque, nous trouvons un livre sur les parcs.', en: 'At the library, we find a book about parks.' }],
-      choices: [
-        { id: 'read', fr: 'Nous lisons ensemble.', en: 'We read together.', next_scene_id: 'quiet' },
-        { id: 'explore', fr: 'Nous allons voir un parc.', en: 'We go to see a park.', next_scene_id: 'walk' },
-      ] },
-    { id: 'game', sentences: [{ id: 'happy', fr: 'Je joue avec mes amis et je suis content.', en: 'I play with my friends and I am happy.' }],
-      choices: [
-        { id: 'rest', fr: 'Je fais une pause avec Marie.', en: 'I take a break with Marie.', next_scene_id: 'quiet' },
-        { id: 'share', fr: 'Je raconte le jeu à Marie.', en: 'I tell Marie about the game.', next_scene_id: 'together' },
-      ] },
-    { id: 'walk', sentences: [{ id: 'walk', fr: 'Nous marchons près des grands arbres.', en: 'We walk near the tall trees.' }, { id: 'birds', fr: 'Nous écoutons les oiseaux.', en: 'We listen to the birds.' }],
-      choices: [
-        { id: 'sit', fr: 'Nous restons ici pour lire.', en: 'We stay here to read.', next_scene_id: 'quiet' },
-        { id: 'talk', fr: 'Nous parlons de notre promenade.', en: 'We talk about our walk.', next_scene_id: 'together' },
-      ] },
-    { id: 'quiet', ending_label: 'A quiet moment', sentences: [{ id: 'end', fr: "Nous lisons ensemble. C'est un bel après-midi.", en: 'We read together. It is a lovely afternoon.' }], choices: [] },
-    { id: 'together', ending_label: 'A story to share', sentences: [{ id: 'end', fr: 'Marie sourit. Demain, nous allons revenir ensemble.', en: 'Marie smiles. Tomorrow, we are going to come back together.' }], choices: [] },
+  id: 'garden', title: "Le jardin de l'école", summary: 'Two friends help the flowers in their school garden.',
+  credit: 'An original story and English translation written for French Paths.',
+  model: 'In the first sentence, arrivent means “arrive”: it tells what Léa and Malik do.',
+  sentences: [
+    { id: 'arrival', fr: "Léa et Malik arrivent à l'école.", en: 'Léa and Malik arrive at school.' },
+    { id: 'thirsty', fr: 'Dans le jardin, les fleurs ont soif.', en: 'In the garden, the flowers are thirsty.' },
+    { id: 'water', fr: "Léa cherche de l'eau.", en: 'Léa looks for water.' },
+    { id: 'can', fr: 'Malik trouve un arrosoir.', en: 'Malik finds a watering can.' },
+    { id: 'help', fr: 'Ensemble, ils arrosent les fleurs.', en: 'Together, they water the flowers.' },
+    { id: 'bee', fr: 'Une petite abeille arrive dans le jardin.', en: 'A little bee arrives in the garden.' },
+    { id: 'smile', fr: 'Léa sourit : le jardin aide les abeilles.', en: 'Léa smiles: the garden helps the bees.' },
   ],
+  question: {
+    prompt: 'What do Léa and Malik do together to help the flowers?',
+    choices: [
+      { id: 'look', fr: 'Ils regardent les fleurs.', correct: false,
+        feedback: 'Regardent means “look at”. Review the story and try again: the flowers need water.' },
+      { id: 'water', fr: 'Ils arrosent les fleurs.', correct: true,
+        feedback: 'Yes! Ils arrosent means “they water”. Together they give the flowers water.' },
+    ],
+  },
 }
 
 export function validateStory(data) {
   const text = (value) => typeof value === 'string' && value.trim().length > 0
   const require = (valid, path, message) => { if (!valid) throw new Error(`Story ${data?.id || '(unknown)'} ${path}: ${message}`) }
-  require(data && text(data.id) && text(data.title) && text(data.summary) && text(data.credit),
-    'metadata', 'provide ID, title, summary and credit')
+  require(data && text(data.id) && text(data.title) && text(data.summary) && text(data.credit) && text(data.model),
+    'metadata', 'provide ID, title, summary, credit and model')
   require(Array.isArray(data.sentences) && data.sentences.length > 0, 'sentences', 'provide sentences')
   const ids = new Set()
   for (const sentence of data.sentences) {

@@ -43,7 +43,7 @@ hidden recall. Three single-player companions are independent PWAs:
 | --- | --- | --- |
 | [Word Families](./word-families/index.html) | `word-families/` | Related garden and milk vocabulary: notice word parts, build, hide and recall |
 | [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Present-tense tables for jouer, être and aller, with hidden cells and French speakers |
-| [French Paths](./branching-stories/index.html) | `branching-stories/` | Seven-scene Victoria story, two endings, independent English toggles |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | An original French story, one sentence at a time, with English translations |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
@@ -71,9 +71,16 @@ enjoyment outcomes have not yet been validated with learners.
 
 Companion content lives in each directory's `content.js`, with a validator run
 by `npm run lint`. French and English are authored locally, not translated
-at runtime. Story translation toggles never navigate; browser Back and the
-in-app Back restore the prior scene's in-session translations. Read again
-clears the reading path, while Choose another path returns to the previous fork.
+at runtime. **Le jardin de l'école** and its English translation are original
+content written for French Paths, not taken from a published story. The learner
+objective is to identify what the characters do in a short French story:
+the first sentence models an action, sentence translations support reading,
+and a retryable question asks about the friends' action independently.
+This connects to [B.C. Grade 6 Core French](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french)
+competencies to comprehend simple stories and key information in simple texts.
+Story translation toggles never navigate; browser Back and Previous sentence
+restore the prior sentence's in-session translation. Read again clears them.
+Learning and enjoyment outcomes for this story have not been validated with learners.
 
 The Pages workflow stages the root directory and all four app directories
 without compiling or bundling.

@@ -68,6 +68,7 @@ test('companion contracts validate authored content and reject malformed entries
   }
   for (const mutate of [
     (data) => { data.credit = '' },
+    (data) => { data.model = '' },
     (data) => { data.sentences[0].en = '' },
     (data) => { data.sentences[1].id = data.sentences[0].id },
     (data) => { data.sentences = [] },
@@ -80,6 +81,18 @@ test('companion contracts validate authored content and reject malformed entries
     const data = clone(story); mutate(data)
     expect(() => validateStory(data)).toThrow(/Story /)
   }
+})
+
+test('the original story follows one complete translated sequence', () => {
+  expect(story.sentences.map(({ fr, en }) => [fr, en])).toEqual([
+    ["Léa et Malik arrivent à l'école.", 'Léa and Malik arrive at school.'],
+    ['Dans le jardin, les fleurs ont soif.', 'In the garden, the flowers are thirsty.'],
+    ["Léa cherche de l'eau.", 'Léa looks for water.'],
+    ['Malik trouve un arrosoir.', 'Malik finds a watering can.'],
+    ['Ensemble, ils arrosent les fleurs.', 'Together, they water the flowers.'],
+    ['Une petite abeille arrive dans le jardin.', 'A little bee arrives in the garden.'],
+    ['Léa sourit : le jardin aide les abeilles.', 'Léa smiles: the garden helps the bees.'],
+  ])
 })
 
 test('word families teach related vocabulary rather than verb conjugations', () => {

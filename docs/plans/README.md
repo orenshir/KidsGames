@@ -3,8 +3,8 @@
 Status: phases 1–4 have implemented baseline slices, included in Pages staging.
 
 Keep Petit Ancrage focused on a small set of memorable French sentences.
-Use companion apps for vocabulary retrieval, verb tables, and eventually
-branching reading. Companions remain single-player and offline-first.
+Use companion apps for vocabulary retrieval, verb tables, and story reading.
+Companions remain single-player and offline-first.
 
 ## Delivery order
 
@@ -13,7 +13,7 @@ branching reading. Companions remain single-player and offline-first.
 | 1 | Vocabulary support within the existing anchor loop | Existing app | [Anchor baseline](anchor-baseline.md) |
 | 2 | Small Word Families prototype | Phase 1 vocabulary conventions | [Companion apps](companion-apps.md#word-families) |
 | 3 | Small Verb Patterns prototype | Phase 1; reuse lessons from Phase 2 | [Companion apps](companion-apps.md#verb-patterns) |
-| 4 | One complete choose-your-path story | Accepted vocabulary and verb baselines | [Branching stories](branching-stories.md) |
+| 4 | One complete linear story | Accepted vocabulary and verb baselines | [Story reading](branching-stories.md) |
 | Later | General-purpose recall cards | Demonstrated need beyond French | [Companion apps](companion-apps.md#later-recall-cards) |
 
 Baseline means a complete, usable vertical slice with reviewed French,

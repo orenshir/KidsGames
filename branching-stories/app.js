@@ -26,6 +26,7 @@ function render(focus = true) {
     const open = translations.has(sentence.id)
     view.innerHTML = `<h1 tabindex="-1" lang="fr">${escape(story.title)}</h1>
       <p>Sentence ${position + 1} of ${story.sentences.length}</p>
+      ${position === 0 ? `<p>${escape(story.model)}</p>` : ''}
       <section><p lang="fr">${escape(sentence.fr)}</p>
         <button class="translation" data-toggle="${escape(sentence.id)}" aria-expanded="${open}" aria-controls="translation">${open ? 'Hide' : 'Show'} English</button>
         <p id="translation" ${open ? '' : 'hidden'}>${escape(sentence.en)}</p></section>`
