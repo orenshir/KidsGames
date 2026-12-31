@@ -59,8 +59,8 @@
 - `word-families/`, `verb-patterns/` and `branching-stories/` contain separate
   single-player PWA baselines. Each owns its authored `content.js` validator,
   manifest, icons and worker cache prefix. They persist no learner data and
-  must not change anchor storage. Companion publication still requires an
-  authorized Pages staging update; the current workflow stages only the anchor.
+  must not change anchor storage. The Pages workflow stages all three companion
+  directories alongside the anchor app.
 
 - `index.html` defines the contextual Chapters/Rule header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
@@ -98,8 +98,8 @@
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
   pattern ordering and memory decks use that seed. Two-player pass-and-play
   repeats the journey with fresh answers and the same seed after a handoff.
-- `sw.js` owns cache-first offline delivery. The Pages workflow stages only
-  runtime files and `tools/make-icons.html` into `_site`, without compiling.
+- `sw.js` owns cache-first offline delivery. The Pages workflow stages runtime
+  files, companions and `tools/make-icons.html` into `_site`, without compiling.
   The icon maker generates the real root PNGs using Canvas.
 
 ## Coupled invariants

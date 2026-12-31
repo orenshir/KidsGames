@@ -347,8 +347,9 @@ active chapter before reloading for an update.
 4. Open `https://<username>.github.io/<repo>/`
    (this repository: <https://orenshir.github.io/KidsGames/>).
 
-The workflow tests and stages only the runtime files plus the icon maker in
-`_site`, then uploads that folder to Pages. There is no compilation or bundling.
+The workflow tests the app and companions, stages the anchor runtime, companion
+directories, and icon maker in `_site`, then uploads that folder to Pages.
+There is no compilation or bundling.
 The app uses `./` URLs and needs no routing rewrites or repository-name edits.
 The development server's `/KidsGames/` path deliberately exercises subpath
 hosting. Private repositories need a plan supporting private-repository Pages.
