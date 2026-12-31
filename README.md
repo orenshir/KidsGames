@@ -26,6 +26,9 @@ The root `manifest.json` remains available for existing Ancrage installations,
 with the original identity and a start URL in `petit-ancrage/`. The relocated
 manifest uses that same identity. Installed standalone launches at the old root
 redirect to Petit Ancrage; ordinary browser visits still show the directory.
+Manifest IDs resolve against the start URL's origin, not the manifest directory.
+Each companion therefore has its own explicit ID; Petit Ancrage keeps its
+original `./` ID so existing installations retain their identity.
 
 ## Companion experiences
 

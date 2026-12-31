@@ -830,8 +830,8 @@ function renderArrange() {
         action('slide', escape(bits[bit]), 'grid-tile',
           `data-index="${cell}" data-bit="${bit}" data-movable="${!solved && movable.includes(cell)}" lang="fr" aria-label="${escape(bits[bit])}, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}. Tap to hear${!solved && movable.includes(cell) ? ' and slide' : ''}."`)).join('')}</div>
     <p class="feedback" role="status">${solved
-      ? 'Sentence arranged. Say it aloud, then try recalling it.'
-      : 'Tap a piece beside the empty cell, or skip to recall. No timer or penalties.'}</p>
+      ? `Sentence arranged. Say it aloud, then ${session.journey ? 'continue to pattern matching' : 'try recalling it'}.`
+      : `Tap an outlined card, or skip to ${session.journey ? 'pattern matching' : 'recall'}. No timer or penalties.`}</p>
   </section>`, (session.journey ? '' : action('peek', 'Show sentence · 2s', '', 'id="anchor"')) +
     action(session.journey ? 'slide-next' : 'start',
       session.journey ? (solved ? 'Next · Pattern match' : 'Skip to pattern match') : (solved ? 'Hide & recall' : 'Skip to recall'), 'primary'))
@@ -849,7 +849,7 @@ function slide(index) {
   renderArrange()
   listen(text)
   if (arranged()) {
-    announce('Sentence arranged. Ready to hide and recall.')
+    announce(session.journey ? 'Sentence arranged. Ready for pattern matching.' : 'Sentence arranged. Ready to hide and recall.')
     $('[data-action="slide-next"], [data-action="start"]').focus({ preventScroll: true })
   } else {
     $(`[data-action="slide"][data-index="${empty}"]`).focus({ preventScroll: true })

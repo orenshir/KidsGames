@@ -617,6 +617,24 @@ test('solving the optional sentence grid leads to recall without awarding comple
   await expect(page.locator('.results')).toBeVisible()
 })
 
+test('guided word slide instructions and completion lead to pattern matching, not recall', async ({ page }) => {
+  await page.goto('./')
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="journey"]').click()
+  for (let index = 0; index < 4; index++) {
+    await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+  }
+  await page.locator('[data-action="builder-check"]').click()
+  await page.locator('[data-action="builder-next"]').click()
+  await expect(page.locator('.feedback')).toContainText('skip to pattern matching')
+  await solveGrid(page, [0, 1, 2, 3, 4, 5, 6, 7, 8])
+  await expect(page.locator('.feedback')).toContainText('continue to pattern matching')
+  await expect(page.locator('#announcement')).toHaveText('Sentence arranged. Ready for pattern matching.')
+  await expect(page.locator('[data-action="slide-next"]')).toBeFocused()
+  await page.locator('[data-action="slide-next"]').click()
+  await expect(page.locator('.pattern')).toBeVisible()
+})
+
 test('recall retries and reminders have no penalties, and reset requires two taps', async ({ page }) => {
   await page.goto('./')
   await page.locator('[data-id="time_frames"]').click()
