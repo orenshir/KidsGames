@@ -83,16 +83,19 @@ test('companion contracts validate authored content and reject malformed entries
   }
 })
 
-test('the original story follows one complete translated sequence', () => {
+test('the adapted fable follows one complete translated sequence', () => {
   expect(story.sentences.map(({ fr, en }) => [fr, en])).toEqual([
-    ["Léa et Malik arrivent à l'école.", 'Léa and Malik arrive at school.'],
-    ['Dans le jardin, les fleurs ont soif.', 'In the garden, the flowers are thirsty.'],
-    ["Léa cherche de l'eau.", 'Léa looks for water.'],
-    ['Malik trouve un arrosoir.', 'Malik finds a watering can.'],
-    ['Ensemble, ils arrosent les fleurs.', 'Together, they water the flowers.'],
-    ['Une petite abeille arrive dans le jardin.', 'A little bee arrives in the garden.'],
-    ['Léa sourit : le jardin aide les abeilles.', 'Léa smiles: the garden helps the bees.'],
+    ['Un renard voit des raisins.', 'A fox sees some grapes.'],
+    ['Il a faim et il veut les manger.', 'He is hungry and wants to eat them.'],
+    ['Mais les raisins sont trop loin.', 'But the grapes are too far away.'],
+    ['Le renard saute pour les attraper.', 'The fox jumps to reach them.'],
+    ["Il n'arrive pas à les attraper.", "He can't reach them."],
+    ['« Les raisins sont trop verts », dit-il.', '“The grapes are too green,” he says.'],
+    ['Puis, le renard repart.', 'Then the fox leaves.'],
   ])
+  expect(story.question.choices.find((choice) => choice.correct).fr).toBe('Les raisins sont trop loin.')
+  expect(story.question.choices.find((choice) => !choice.correct).fr).toBe('Les raisins sont tout près.')
+  expect(story.credit).toContain('Elizur Wright')
 })
 
 test('word families teach related vocabulary rather than verb conjugations', () => {
