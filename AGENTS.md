@@ -15,7 +15,8 @@ CDNs, remote fonts/audio, analytics, accounts, or external services.
 - `index.html`: application shell, contextual Chapters/Rule header, thumb-zone actions, dialogs, and
   accessible live region.
 - `styles.css`: phone frame and responsive layouts.
-- `app.js`: views, seeded practice sessions, synthesized sound, and progress.
+- `app.js`: views, seeded practice journeys, bilingual prompts, pass-and-play,
+  synthesized sound, and local chapter/rule-review progress.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
   Replace key sentences, English meanings, and concepts here; anchor chunks carry local
   `rule_tag` references, never chapter-specific mappings in game code.
@@ -33,33 +34,41 @@ Run commands from the repository root using Node 24, as specified by `.nvmrc`.
 | --- | --- |
 | Serve, without installing dependencies | `node tools/serve.mjs` |
 | Restore test dependencies | `npm ci` |
-| Install test browser and system dependencies (only if missing and permitted) | `npx playwright install --with-deps chromium` |
 | Check JavaScript syntax | `npm run lint` |
-| Run browser tests | `npm test` |
-| Run browser tests with installed Google Chrome | `npm run test:chrome` |
-| Run application test file | `npm test -- tests/app.spec.js` |
-| Run a focused test | `npm test -- tests/app.spec.js -g "completes time_frames"` |
-| Run syntax and browser checks | `npm run check` |
-| Regenerate documentation screenshots | `npm run screenshots` |
-| Regenerate the complete screenshot gallery | `npm run screenshots:all` |
+| Run browser tests with installed Google Chrome (preferred in interactive sessions) | `npm run test:chrome` |
+| Run browser tests with already-installed bundled Chromium | `npm test` |
+| Run application test file with installed Chrome | `npm run test:chrome -- tests/app.spec.js` |
+| Run a focused test with installed Chrome | `npm run test:chrome -- tests/app.spec.js -g "completes time_frames"` |
+| Run syntax and browser checks with installed Chrome | `PLAYWRIGHT_CHANNEL=chrome npm run check` |
+| Regenerate documentation screenshots with installed Chrome | `PLAYWRIGHT_CHANNEL=chrome npm run screenshots` |
+| Regenerate the complete screenshot gallery with installed Chrome | `PLAYWRIGHT_CHANNEL=chrome npm run screenshots:all` |
 
 The local URL is <http://127.0.0.1:4173/KidsGames/>. Playwright starts the server
 automatically; no pre-test build is needed. Screenshot generation is opt-in:
 see [docs/README.md](docs/README.md).
 
-When Chromium installation is denied but Google Chrome is installed, use
-`npm run test:chrome -- tests/app.spec.js -g "completes time_frames"` for a
-focused test. `PLAYWRIGHT_CHANNEL=chrome` also works with `npm run check` and
-the screenshot scripts. Default commands still use Playwright's bundled
-Chromium. Do not retry a denied installation or create temporary configs.
+In interactive agent sessions, check for existing Google Chrome first with
+`command -v google-chrome || command -v google-chrome-stable`, then use the
+Chrome commands above immediately. Do not first try a Chromium installation.
+Do not run `npx playwright install --with-deps chromium`, other browser-install
+commands, or system-dependency installation unless the user explicitly requests
+that installation in the current conversation. General permission to run tests
+is not permission to install a browser.
+
+If Chrome is absent, use already-installed bundled Chromium with `npm test`.
+If neither browser is available, report browser validation as blocked; do not
+attempt installation, retry a denied installation, or create temporary configs.
+Default package scripts still use bundled Chromium unless Chrome is selected;
+the existing CI browser setup is unchanged.
 
 ## Change safeguards
 
 - Keep effort proportional to the request. For small fixes, inspect only the
   relevant files, implement directly, and run the smallest applicable checks.
   Do not launch subagents, broad audits, or unrelated refactors by default.
-- Reuse installed test tooling and browsers; install dependencies or Chromium
-  only when missing and permitted. Do not run the full browser suite or
+- Reuse installed test tooling and browsers; restore missing test packages only
+  when needed. Browser/system-dependency installation requires an explicit user
+  request as described above. Do not run the full browser suite or
   regenerate documentation screenshots for every task. Use full checks for broad runtime changes and
   screenshots only when requested or when updating the documented captures.
 - When screenshots are needed, use the six-image representative run by default;
@@ -91,15 +100,26 @@ Chromium. Do not retry a denied installation or create temporary configs.
   the exact key sentence. Show English meanings and concept explanations.
   Before recall, allow the optional, skippable 3 x 3 sliding sentence puzzle:
   eight pieces, one empty cell, solvable legal-move shuffles, no completion award.
-  Do not add mutations, detective exercises, or extra recall rounds.
+  Start chapter separately offers the guided bilingual word builder → eight-letter
+  slide → two-sentence pattern match → Busted! proofreader → optional 3 × 4 memory.
+  Preserve the standalone loop as an alternative. Builder lock-in saves completion;
+  bonus rounds never block progress. Guided data lives in each chapter, with local
+  rule_tag/clause_index references and no chapter-ID mappings.
   Preserve repeatable daily seeds and two-second anchor reminders.
   Home has no toolbar. Show sentence · 2s belongs in the recall footer and
   Game effects in Progress. Rule explains sentence chunks before collapsed related examples.
-  Do not add scores, stars,
-  streaks, or penalties for mistakes or reminders.
+  Guided exercises and Busted! use the same-height Home/Rule/Anchor/Sound header.
+  Busted! alone has session-only streaks/points and gentle -1 mistake penalties
+  (floor 0); never penalize anchor reminders or standalone recall.
+  Daily seeds every guided shuffle. Two-player pass-and-play repeats the same
+  seeded journey with fresh answers after a handoff; do not persist players.
 - Keep progress local, allow play when storage is unavailable, and never persist
   unfinished sessions. Preserve the two-tap reset. Store completions
-  and sound preference only; do not track review schedules or daily history.
+  and sound preference only in the anchor save; do not track daily history.
+  A separate `bc-french-proofreader-v1` save holds only rule-review queue records
+  (chapter_id, rule_tag, box, due). Builder, pattern and proofreader mistakes
+  reset a rule to box 0; later due successes advance 1/3/7/14/30 days, capped at 5.
+  Reset clears both saves. Never persist language, answers, scores or streaks.
 - For behavior changes, run the smallest relevant existing test selection and
   syntax checks; add focused regression cases when needed. For layout or offline
   changes, include the relevant phone-fit or offline-completion tests. Report

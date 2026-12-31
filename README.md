@@ -38,8 +38,43 @@ voice to be installed. Speech stops when you hide the sentence or leave the chap
 **Hide & recall** hides the sentence and explanations. Tap the shuffled chunks
 to rebuild that exact sentence; tap a placed chunk to undo it. **Check & reveal**
 checks the order and, when correct, reveals the same sentence, English meaning,
-and concept. If the order is wrong, retry without a penalty. There are no
-mutations, alternate sentences, detective exercises, or extra recall rounds.
+and concept. If the order is wrong, retry without a penalty. This standalone
+recall remains available alongside the guided chapter journey.
+
+### Guided chapter journey
+
+Choose **Start chapter** after studying the Rule and Anchor Card:
+
+1. **Bilingual Word-Sentence Lock-In:** switch the meaning between **EN / עב**
+   (English LTR / Hebrew RTL). Rebuild the exact four-chunk anchor from five or
+   six tiles, leaving grammar near-misses in the pool. Tap placed tiles to return
+   them. A wrong check opens only the matching rule clause. Locking in the anchor
+   saves chapter completion; bonus rounds never hold that completion hostage.
+2. **3 × 3 Letter slide:** arrange the first eight letters of the anchor,
+   ignoring spaces and punctuation. Legal-move shuffles are always solvable.
+   The displayed letter sequence is the goal. Skip to pattern matching at any time;
+   replacement anchors with fewer than eight letters continue there directly.
+3. **Compact Pattern Match:** exactly two sentences and two candidate words.
+   Choose a candidate, tap every slot where it fits, then Check; repeat for the
+   other word. A candidate may fit one, both, or neither sentence. Each check
+   shows one short reason per sentence. Retry incorrect boundaries freely.
+4. **Busted! Proofreader:** tap the one or two faulty tokens and choose among
+   three repairs, then Check. Clean notes require **No Bugs · Valid**.
+   Wrong taps and repairs show only the relevant clause and one-line fix.
+   **␠** makes punctuation spacing visible; this deck explicitly uses a space
+   before `? ! : ;` and inside `« »`, rather than claiming a universal Canadian convention.
+   A correct, mistake-free note adds ten session points and extends its streak;
+   mistakes reset that streak and subtract one point, never below zero.
+   **Busted!** on the study screen also opens this exercise on its own.
+5. **Optional 3 × 4 Memory Flip:** six symbol/meaning or anchor-half pairs.
+   A mismatch stays visible until the next flip. **Skip** is always available;
+   finishing or skipping leads to the chapter reveal.
+
+Home's player toggle enables **two-player pass-and-play**. After Player 1's
+cooldown, pass the phone to Player 2 for a fresh study card and the same seeded
+journey. There are no accounts or player names. **Daily** seeds the word pool,
+letter slide, pattern choices/sentences, and memory deck from local `YYYY-MM-DD`.
+Both players receive the same ordering; their unfinished answers are not shared.
 
 Before recall, **Arrange sentence** offers an optional **3 × 3 sliding puzzle**.
 Eight pieces of the exact sentence are shuffled around one empty cell. Tap a
@@ -54,11 +89,13 @@ keep the original recall activity without the grid.
 schedule or another exercise. Replaying on the same day uses the same shuffle.
 
 Home has no toolbar; **How to play** and **Progress** are beside the completion
-count. Chapter screens have only **Chapters** and **Rule** at the top.
+count. Standalone chapter screens have **Chapters** and **Rule** at the top.
+Guided exercises and Busted! use **Home**, **Rule**, **Anchor · 2s**, and **Sound**
+in the same 48px header.
 During recall, **Show sentence · 2s** sits beside **Check & reveal** and reveals
 the original sentence without counting or penalizing reminders.
 **Game effects** in Progress synthesizes taps, chimes, and a soft buzz using Web
-Audio. There are no scores, stars, streaks, or countdowns. Mistakes show a
+Audio. Standalone recall has no scores, stars, streaks, or countdowns. Its mistakes show a
 memory-focused reminder; retry as often as you like. At the end, the original
 sentence is shown again instead of a scorecard.
 
@@ -67,12 +104,19 @@ an open Rule or Progress drawer first. Forward restores that view. Recall state
 is kept only in memory for navigation and is discarded on reload.
 
 Completed chapters and sound preference are stored in
-`localStorage` under `bc-french-anchor-progress-v1`. This is a casual game:
-there are no review schedules, due dates, or daily-history tracking. Replay
+`localStorage` under `bc-french-anchor-progress-v1`. Replay
 any chapter whenever you like. **Progress** shows completed chapters you can
 replay. Older saves keep their completions and sound preference;
 legacy stars, review queues, and daily history are ignored and removed on the next
-save. **Reset Progress** requires a
+save. Guided builder, pattern, and proofreader mistakes use a separate
+`bc-french-proofreader-v1` save containing only a `queue` of
+`{chapter_id, rule_tag, box, due}` records. Misses reset that rule to box 0, due
+immediately. A later mistake-free due review advances it through 1, 3, 7, 14,
+and 30-day intervals (box 5 repeats at 30 days). Future-due successes do not
+advance a rule again. Due proofreader rules appear first when that exercise
+is reopened; reviewing is never mandatory. No daily history, scores, streaks,
+languages, players, or unfinished exercises are persisted. **Reset Progress** clears
+both saves and requires a
 second confirmation; closing the drawer cancels it. If browser storage is
 unavailable, play still works and the home status reports session-only progress.
 An unfinished session is not saved.
@@ -81,7 +125,7 @@ An unfinished session is not saved.
 
 These are the bundled anchors from `puzzles.json`, not fixed game requirements.
 Balanced clauses, repetition, and contrasts make the grammar pattern audible
-and memorable. The only exercise is rebuilding the exact sentence.
+and memorable. The builder and standalone recall both rebuild the exact anchor.
 
 | Chapter | French anchor | Meaning |
 | --- | --- | --- |
@@ -120,8 +164,8 @@ Concept cards explain the actual words in each anchor with English meanings
 and concrete placement cues, rather than unexplained grammar terms. Keep
 technical definitions and additional forms in the Rule drawer.
 
-The sentences illustrate these concepts; recalling them is the only exercise.
-The Rule drawer can explain related forms, but never tests them:
+The sentences illustrate these concepts; chapter-authored pattern matching and
+proofreading reinforce the same beginner grammar:
 
 | Chapter | Concepts practised |
 | --- | --- |
@@ -141,7 +185,7 @@ reads the key sentence aloud.
 
 ### Replace a sentence without changing the game
 
-Each object in `puzzles.json` is a self-contained chapter. Both game modes,
+Each object in `puzzles.json` is a self-contained chapter. All exercises,
 Daily, reminders, feedback, and final recall read that object; the engine has
 no chapter-ID or French-sentence lookup. The home and progress totals follow
 the content file, so you can add, remove, or reorder chapters.
@@ -155,7 +199,7 @@ To replace an example, edit its chapter in one place:
    Define each tag's explanation in that chapter's `rule_clauses`; tags are
    arbitrary local keys, used for feedback and the highlighted rule drawer.
 3. Keep the English meaning faithful to the French and explain the sentence's
-   grammar in English. No additional exercise data is needed.
+   grammar in English. Update the guided exercise data described below too.
 4. Keep `id` to preserve an existing chapter completion, or give a substantially
    different chapter a new unique ID so it starts uncompleted. Retired IDs do
    not count toward current progress. Update the example table above when
@@ -169,6 +213,34 @@ Content validation reports a specific file location for
 invalid structure or missing rule references before allowing play. Run
 `npm run check` after editing and check the new text at 320 × 640; structural
 validation cannot assess French grammar or guarantee that longer text fits.
+
+### Authoring exercise data
+
+Every chapter also requires these fields. Rule tags are chapter-local keys;
+`clause_index` is the zero-based insertion-order index of the matching key in
+`rule_clauses`. Runtime validation rejects mismatched references with a precise
+`puzzles.json[...]` authoring error.
+
+- `word_sentence`: `en`, `he`, the four exact `target_tiles` in anchor order,
+  one or two distinct `distractor_tiles`, `rule_tag`, and `clause_index`.
+  The selected clause should explain the near-miss grammar. Hebrew translations
+  use masculine singular where a gendered form is necessary.
+- `pattern_match`: `rule_tag`, `clause_index`, two distinct `choices`, and exactly
+  two `sentences` with `before`, `after`, `valid_choice`, and short English `why`.
+  `valid_choice` is one candidate string, or an array if both candidates are legal.
+  Checking each candidate independently supports either sentence, both, or neither.
+- `proofreader_cards`: at least two cards, including a clean card and a sabotaged
+  card. Each has a unique `id`, `rule_tag`, `clause_index`, `note_type` (`text_msg`,
+  `sign`, or `teen_note`), 2–16 separate word/punctuation `tokens`, `errors`, and
+  `clean_explanation`. Use zero to two errors, each with a unique `token_index`,
+  exactly three distinct `fixes`, a changed `correct_fix` contained in those
+  choices, and `one_line_rule`. Leading/trailing spaces in punctuation tokens
+  are meaningful and displayed as `␠`; do not trim them. Author notes to occupy
+  two or three token rows at 480 × 854 before and after repairs; the browser
+  suite measures every bundled card, including feedback and repair-dock states.
+- `memory_pairs`: exactly six `[front_a, front_b]` pairs (twelve distinct short
+  labels), combining punctuation/accent cues with pairs of actual anchor chunks.
+  Keep all text readable at 14px in a 3-column, 4-row grid.
 
 The alignment draws on the official B.C. Core French curriculum:
 
@@ -217,6 +289,8 @@ both icons. Replace the root PNGs and increment the service-worker cache version
 4. Open Rule, use Show sentence · 2s during recall, and complete a chapter.
    Toggle Game effects in Progress.
 5. Try Daily, and reload after completing a recall.
+   Also finish a guided journey offline, try EN / עב, both pattern choices,
+   punctuation repairs, and Skip from Memory Flip.
 6. Verify completed chapters survive the reload.
 7. Restore connectivity. No sign-in or upload is required.
 
@@ -246,25 +320,26 @@ hosting. Private repositories need a plan supporting private-repository Pages.
 Playwright is **test-only tooling**, not a shipped application dependency.
 
 ```sh
-npm ci
-# Only if Chromium is missing and installation is permitted:
-npx playwright install --with-deps chromium
+npm ci # Only if test dependencies are missing
+command -v google-chrome || command -v google-chrome-stable
 npm run lint
-npm test
-npm test -- tests/app.spec.js -g "completes time_frames"
-npm run check
-npm run screenshots
-npm run screenshots:all # Only for a complete gallery refresh
+npm run test:chrome
+npm run test:chrome -- tests/app.spec.js -g "completes time_frames"
+PLAYWRIGHT_CHANNEL=chrome npm run check
+PLAYWRIGHT_CHANNEL=chrome npm run screenshots
+PLAYWRIGHT_CHANNEL=chrome npm run screenshots:all # Only for a complete gallery refresh
 ```
 
-Reuse installed dependencies and browsers before installing anything. If Chromium
-installation is denied but Google Chrome is installed, run `npm run test:chrome`
-or a focused test such as
-`npm run test:chrome -- tests/app.spec.js -g "completes time_frames"`.
-Use `PLAYWRIGHT_CHANNEL=chrome npm run check` for full checks or set the same
-variable with the screenshot scripts. No temporary configuration is needed;
-default commands still use Playwright's bundled Chromium. Do not retry a denied
-installation.
+Interactive agents must check for installed Chrome first and use it immediately,
+not attempt Chromium installation before falling back to Chrome. Do not run
+`npx playwright install --with-deps chromium`, another browser installer, or
+system-dependency installation unless the user explicitly requests that
+installation in the current conversation. General permission to test does not
+authorize browser installation. If Chrome is absent, use already-installed bundled
+Chromium via `npm test`; if neither is available, report validation as blocked
+without installing anything. Do not retry a denied installation or create a
+temporary configuration. Default package scripts and CI still use bundled Chromium
+unless Chrome is selected.
 
 Tests launch the static server automatically. They cover all eight single-recall
 chapters at 320 × 640, English meanings/concepts, desktop and Jelly Star layouts, retries,

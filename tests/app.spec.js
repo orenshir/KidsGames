@@ -682,6 +682,7 @@ test.describe('replaceable sentence content', () => {
       { text: 'et je', role: 'connector', rule_tag: 'completed_action' },
       { text: 'lui souris. »', role: 'pronoun', rule_tag: 'completed_action' },
     ]
+    chapter.word_sentence.target_tiles = chapter.anchor_chunks.map((chunk) => chunk.text)
     await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
     await page.goto('./')
     await page.locator('[data-id="new_sentence"]').click()
@@ -697,6 +698,7 @@ test.describe('replaceable sentence content', () => {
       { text: 'je vais', role: 'third', rule_tag: 'completed_action' },
       { text: 'au parc', role: 'fourth', rule_tag: 'completed_action' },
     ]
+    chapter.word_sentence.target_tiles = chapter.anchor_chunks.map((chunk) => chunk.text)
     const bits = ['oui', 'oui', 'non', 'non', 'je', 'vais', 'au', 'parc']
     await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
     await page.goto('./')

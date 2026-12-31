@@ -1,0 +1,334 @@
+import { expect, test } from '@playwright/test'
+import { chapters, fitsPhone } from './helpers.js'
+
+async function openJourney(page, chapter) {
+  await page.locator(`[data-id="${chapter.id}"]`).click()
+  await page.locator('[data-action="journey"]').click()
+}
+
+async function lockAnchor(page) {
+  for (let index = 0; index < 4; index++) {
+    await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+  }
+  await page.locator('[data-action="builder-check"]').click()
+  await expect(page.locator('.builder-feedback')).toContainText('Anchor locked in')
+}
+
+async function matchPatterns(page, data) {
+  const sentences = await page.locator('.pattern-sentence > p[lang="fr"]').evaluateAll((nodes) =>
+    nodes.map((node) => ({ before: node.firstChild.textContent.trim(), after: node.lastChild.textContent.trim() })))
+  for (let index = 0; index < 2; index++) {
+    const chip = page.locator(`[data-action="pattern-choice"][data-index="${index}"]`)
+    const choice = (await chip.textContent()).trim()
+    await chip.click()
+    for (const [slot, sentence] of sentences.entries()) {
+      const source = data.sentences.find((item) => item.before.trim() === sentence.before && item.after.trim() === sentence.after)
+      expect(source).toBeDefined()
+      if ([source.valid_choice].flat().includes(choice)) {
+        await page.locator(`[data-action="pattern-slot"][data-index="${slot}"]`).click()
+      }
+    }
+    await page.locator('[data-action="pattern-check"]').click()
+    await expect(page.locator('.pattern-why')).toHaveCount(2)
+    if (page.viewportSize().width === 480) {
+      const singleLines = await page.locator('.pattern-why').evaluateAll((nodes) =>
+        nodes.every((node) => node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).lineHeight) + 1))
+      expect(singleLines).toBeTruthy()
+    }
+    await fitsPhone(page)
+  }
+  await page.locator('[data-action="pattern-next"]').click()
+}
+
+async function proofread(page, chapter) {
+  // Journey tests begin with no due reviews, so cards follow authoring order.
+  for (const card of chapter.proofreader_cards) {
+    for (const error of card.errors) {
+      await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
+      await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+    }
+    await page.locator(`[data-action="${card.errors.length ? 'proof-check' : 'proof-valid'}"]`).click()
+    await page.locator('[data-action="proof-next"]').click()
+  }
+}
+
+async function goToMemory(page, chapter) {
+  await lockAnchor(page)
+  await page.locator('[data-action="builder-next"]').click()
+  await expect(page.getByRole('heading', { name: 'Letter slide', exact: true })).toBeVisible()
+  await page.locator('[data-action="slide-next"]').click()
+  const pattern = await patternOrder(page)
+  await matchPatterns(page, chapter.pattern_match)
+  await proofread(page, chapter)
+  await expect(page.locator('.memory')).toBeVisible()
+  return pattern
+}
+
+async function patternOrder(page) {
+  return {
+    choices: await page.locator('.pattern-choices button').allTextContents(),
+    sentences: await page.locator('.pattern-sentence > p[lang="fr"]').allTextContents(),
+  }
+}
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  for (const chapter of chapters) {
+    test(`guided journey ${chapter.id} fits ${viewport.width}×${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('./')
+      await openJourney(page, chapter)
+      await expect(page.locator('.builder-bank button')).toHaveCount(
+        chapter.word_sentence.target_tiles.length + chapter.word_sentence.distractor_tiles.length)
+      await expect(page.locator('.meaning-prompt p')).toHaveText(chapter.word_sentence.en)
+      await expect(page.locator('.meaning-prompt p')).toHaveAttribute('dir', 'ltr')
+      await fitsPhone(page)
+      await page.locator('[data-action="language"]').click()
+      await expect(page.locator('.meaning-prompt p')).toHaveText(chapter.word_sentence.he)
+      await expect(page.locator('.meaning-prompt p')).toHaveAttribute('dir', 'rtl')
+      await fitsPhone(page)
+      for (let index = 0; index < 4; index++) {
+        await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+        await fitsPhone(page)
+      }
+      await page.locator('[data-action="builder-check"]').click()
+      await fitsPhone(page)
+      await page.locator('[data-action="builder-next"]').click()
+      await expect(page.locator('.grid-tile')).toHaveCount(8)
+      const letters = await page.locator('.grid-tile').allTextContents()
+      expect(letters.every((letter) => /^\p{L}$/u.test(letter))).toBeTruthy()
+      await fitsPhone(page)
+      await page.locator('[data-action="slide-next"]').click()
+      await expect(page.locator('.pattern-sentence')).toHaveCount(2)
+      await expect(page.locator('.pattern-choices button')).toHaveCount(2)
+      await fitsPhone(page)
+      await matchPatterns(page, chapter.pattern_match)
+      await proofread(page, chapter)
+      await expect(page.locator('.memory-card')).toHaveCount(12)
+      await fitsPhone(page)
+      const grid = await page.locator('.memory-card').evaluateAll((cards) => ({
+        rows: new Set(cards.map((card) => card.offsetTop)).size,
+        columns: new Set(cards.map((card) => card.offsetLeft)).size,
+        readable: cards.every((card) => card.offsetHeight >= 48 && card.offsetWidth >= 48 &&
+          parseFloat(getComputedStyle(card).fontSize) >= 14),
+      }))
+      expect(grid).toEqual({ rows: 4, columns: 3, readable: true })
+      await page.locator('[data-action="memory-skip"]').click()
+      await expect(page.getByText('CHAPTER PRACTICE COMPLETE', { exact: true })).toBeVisible()
+      await fitsPhone(page)
+      await page.reload()
+      await expect(page.locator(`[data-id="${chapter.id}"] small`)).toHaveText('✓ Completed')
+    })
+  }
+}
+
+test('builder rejects distractors and wrong order with only the matching rule, and tiles can be returned', async ({ page }) => {
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await page.locator('[data-action="builder-place"][data-index="4"]').click()
+  await page.locator('[data-action="builder-check"]').click()
+  await expect(page.locator('#drawer-content .rule-clause')).toHaveCount(1)
+  await expect(page.locator('#drawer-content .highlight')).toHaveText(chapters[0].rule_clauses.future)
+  await page.locator('#close-drawer').click()
+  await page.locator('[data-action="builder-unplace"]').click()
+  await expect(page.locator('[data-action="builder-place"][data-index="4"]')).toBeEnabled()
+  for (const index of [1, 0, 2, 3]) await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+  await page.locator('[data-action="builder-check"]').click()
+  await expect(page.locator('#drawer-content .highlight')).toHaveText(chapters[0].rule_clauses.past)
+  await page.locator('#close-drawer').click()
+  for (let index = 3; index >= 0; index--) await page.locator(`[data-action="builder-unplace"][data-index="${index}"]`).click()
+  await lockAnchor(page)
+  const reviews = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-proofreader-v1')).queue)
+  expect(reviews.map((item) => item.rule_tag).sort()).toEqual(['future', 'past'])
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
+  expect(saved.completed).toEqual(['time_frames'])
+})
+
+test('pattern matching supports Both, rejects incorrect boundaries, and explains exactly two sentences', async ({ page }) => {
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await lockAnchor(page)
+  await page.locator('[data-action="builder-next"]').click()
+  await page.locator('[data-action="slide-next"]').click()
+  await page.locator('[data-action="pattern-check"]').click()
+  await expect(page.locator('.feedback')).toContainText('Choose a candidate')
+  await page.getByRole('button', { name: 'jouer', exact: true }).click()
+  await page.locator('[data-action="pattern-slot"][data-index="0"]').click()
+  await page.locator('[data-action="pattern-check"]').click()
+  await expect(page.locator('.pattern-why')).toHaveCount(2)
+  await expect(page.locator('.feedback')).toContainText('adjust the slots')
+  await expect(page.locator('[data-action="pattern-next"]')).toHaveCount(0)
+  await page.locator('#rule').click()
+  await expect(page.locator('#drawer-content .highlight')).toHaveText(chapters[0].rule_clauses.future)
+  await page.locator('#close-drawer').click()
+  await page.locator('[data-action="pattern-slot"][data-index="1"]').click()
+  await page.locator('[data-action="pattern-check"]').click()
+  await expect(page.locator('.feedback')).toContainText('Now check the other')
+  await page.getByRole('button', { name: 'joué', exact: true }).click()
+  await page.locator('[data-action="pattern-check"]').click()
+  await expect(page.locator('[data-action="pattern-next"]')).toBeVisible()
+})
+
+test('memory handles mismatches, prevents matching the same card, and completes all six pairs', async ({ page }) => {
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await goToMemory(page, chapters[0])
+  const card = (index) => page.locator(`[data-action="memory-flip"][data-index="${index}"]`)
+  await card(0).click()
+  await card(0).click()
+  await expect(page.locator('.memory-card[aria-pressed="true"]')).toHaveCount(1)
+  const seen = new Map()
+  for (let index = 0; index < 12; index++) {
+    if (await card(index).getAttribute('aria-pressed') !== 'true') await card(index).click()
+    seen.set((await card(index).textContent()).trim(), index)
+  }
+  await page.goBack()
+  await page.locator('[data-action="proof-next"]').click()
+  const first = seen.get(chapters[0].memory_pairs[0][0])
+  const different = seen.get(chapters[0].memory_pairs[1][0])
+  const mate = seen.get(chapters[0].memory_pairs[0][1])
+  await card(first).click()
+  await card(different).click()
+  await expect(page.locator('.feedback')).toContainText('Not a pair')
+  await expect(page.locator('.memory-card[aria-pressed="true"]')).toHaveCount(2)
+  await card(mate).click()
+  await expect(card(first)).toHaveAttribute('aria-pressed', 'false')
+  await expect(card(different)).toHaveAttribute('aria-pressed', 'false')
+  await expect(card(mate)).toHaveAttribute('aria-pressed', 'true')
+  for (const pair of chapters[0].memory_pairs) {
+    const first = card(seen.get(pair[0]))
+    const second = card(seen.get(pair[1]))
+    if (!await first.isDisabled()) {
+      await first.click()
+      if (!await second.isDisabled()) await second.click()
+      if (!await first.isDisabled()) {
+        await first.click()
+        if (!await second.isDisabled()) await second.click()
+      }
+    }
+  }
+  await expect(page.locator('.memory-card.matched')).toHaveCount(12)
+  await expect(page.locator('.feedback')).toHaveText('All six pairs found.')
+  await fitsPhone(page)
+  await page.locator('[data-action="journey-finish"]').click()
+  await expect(page.getByText('CHAPTER PRACTICE COMPLETE', { exact: true })).toBeVisible()
+})
+
+test('daily and two-player rotation use the same seeded word pool and patterns, and reset per-player rounds', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-25T12:00:00') })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Toggle two-player pass-and-play' }).click()
+  await page.locator('[data-action="daily"]').click()
+  const title = await page.locator('h1').textContent()
+  const selected = chapters.find((item) => item.title === title)
+  await page.locator('[data-action="journey"]').click()
+  const firstBank = await page.locator('.builder-bank button').allTextContents()
+  const firstPattern = await goToMemory(page, selected)
+  await page.locator('[data-action="memory-skip"]').click()
+  await expect(page.getByRole('heading', { name: 'Pass to Player 2' })).toBeVisible()
+  await page.locator('[data-action="handoff"]').click()
+  await expect(page.locator('.entry')).toBeVisible()
+  await page.locator('[data-action="journey"]').click()
+  await expect(page.locator('.builder-tray button')).toHaveCount(0)
+  expect(await page.locator('.builder-bank button').allTextContents()).toEqual(firstBank)
+  expect(await goToMemory(page, selected)).toEqual(firstPattern)
+  await page.locator('[data-action="memory-skip"]').click()
+  await expect(page.getByText('CHAPTER PRACTICE COMPLETE', { exact: true })).toBeVisible()
+  await page.reload()
+  await page.locator('[data-action="daily"]').click()
+  await page.locator('[data-action="journey"]').click()
+  expect(await page.locator('.builder-bank button').allTextContents()).toEqual(firstBank)
+  await lockAnchor(page)
+  await page.locator('[data-action="builder-next"]').click()
+  await page.locator('[data-action="slide-next"]').click()
+  expect(await patternOrder(page)).toEqual(firstPattern)
+})
+
+test('full guided journey plays offline with local review persistence and no unfinished-session save', async ({ page, context }) => {
+  await page.goto('./')
+  await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+  await context.setOffline(true)
+  await page.reload()
+  await openJourney(page, chapters[0])
+  await page.locator('[data-action="builder-place"][data-index="0"]').click()
+  expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+  await page.reload()
+  await openJourney(page, chapters[0])
+  await expect(page.locator('.builder-tray button')).toHaveCount(0)
+  await goToMemory(page, chapters[0])
+  await page.locator('[data-action="memory-skip"]').click()
+  await page.reload()
+  await expect(page.locator('[data-id="time_frames"] small')).toHaveText('✓ Completed')
+})
+
+test('guided header anchor peeks work in every exercise and Back restores each round', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  const peek = async () => {
+    await page.getByRole('button', { name: 'Show anchor sentence for two seconds' }).click()
+    await expect(page.locator('#peek')).toHaveText(chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '))
+    await page.clock.fastForward(2000)
+    await expect(page.locator('#peek')).toBeHidden()
+  }
+  await peek()
+  await page.getByRole('button', { name: 'Sound: Off' }).click()
+  await expect(page.getByRole('button', { name: 'Sound: On' })).toHaveAttribute('aria-pressed', 'true')
+  await lockAnchor(page)
+  await page.locator('[data-action="builder-next"]').click()
+  await peek()
+  await page.locator('[data-action="slide-next"]').click()
+  await peek()
+  await matchPatterns(page, chapters[0].pattern_match)
+  await peek()
+  await proofread(page, chapters[0])
+  await peek()
+  await page.locator('[data-action="memory-flip"][data-index="0"]').click()
+  await page.goBack()
+  await expect(page.locator('.proofreader')).toBeVisible()
+  await expect(page.locator('[data-action="proof-next"]')).toBeVisible()
+  await page.goForward()
+  await expect(page.locator('.memory-card[aria-pressed="true"]')).toHaveCount(1)
+  await page.goBack()
+  await page.goBack()
+  await expect(page.locator('.pattern')).toBeVisible()
+  await expect(page.locator('[data-action="pattern-next"]')).toBeVisible()
+})
+
+test.describe('guided exercise authoring validation', () => {
+  test.use({ serviceWorkers: 'block' })
+  test('short replacement anchors continue to patterns instead of creating an incomplete letter grid', async ({ page }) => {
+    const chapter = structuredClone(chapters[0])
+    chapter.anchor_chunks = ['Tu', 'es', 'là', '.'].map((text) => ({ text, role: 'sentence part', rule_tag: 'present' }))
+    chapter.meaning = 'You are here.'
+    chapter.word_sentence = {
+      en: chapter.meaning, he: 'אתה כאן.', target_tiles: chapter.anchor_chunks.map((chunk) => chunk.text),
+      distractor_tiles: ['est'], rule_tag: 'present', clause_index: 1,
+    }
+    await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+    await page.goto('./')
+    await openJourney(page, chapter)
+    await lockAnchor(page)
+    await page.locator('[data-action="builder-next"]').click()
+    await expect(page.locator('.pattern')).toBeVisible()
+    await expect(page.locator('.grid-tile')).toHaveCount(0)
+    await expect(page.locator('#announcement')).toContainText('fewer than eight letters')
+  })
+
+  for (const [name, mutate, message] of [
+    ['missing Hebrew', (c) => { delete c.word_sentence.he }, 'provide English and Hebrew'],
+    ['wrong target', (c) => { c.word_sentence.target_tiles[0] = 'wrong' }, 'four exact anchor chunks'],
+    ['too many tiles', (c) => { c.word_sentence.distractor_tiles.push('extra') }, 'one or two distinct near-miss'],
+    ['three sentences', (c) => { c.pattern_match.sentences.push(c.pattern_match.sentences[0]) }, 'exactly two sentences'],
+    ['invalid candidate', (c) => { c.pattern_match.sentences[0].valid_choice = 'wrong' }, 'valid candidate choices'],
+    ['wrong memory size', (c) => { c.memory_pairs.pop() }, 'six pairs'],
+  ]) {
+    test(`reports ${name}`, async ({ page }) => {
+      const chapter = structuredClone(chapters[0])
+      mutate(chapter)
+      await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+      await page.goto('./')
+      await expect(page.getByRole('heading', { name: 'Practice content needs fixing' })).toBeVisible()
+      await expect(page.locator('#view')).toContainText(message)
+    })
+  }
+})

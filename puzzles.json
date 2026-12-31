@@ -36,7 +36,69 @@
         "rule_tag": "future"
       }
     ],
-    "meaning": "Yesterday, I played. Today, I play. Tomorrow, I am going to play."
+    "meaning": "Yesterday, I played. Today, I play. Tomorrow, I am going to play.",
+    "word_sentence": {
+      "en": "Yesterday, I played. Today, I play. Tomorrow, I am going to play.",
+      "he": "אתמול שיחקתי. היום אני משחק. מחר אני הולך לשחק.",
+      "target_tiles": ["Hier, j'ai joué.", "Aujourd'hui, je joue.", "Demain,", "je vais jouer."],
+      "distractor_tiles": ["je vais joué.", "je vais joue."],
+      "rule_tag": "future",
+      "clause_index": 2
+    },
+    "pattern_match": {
+      "rule_tag": "future",
+      "clause_index": 2,
+      "choices": ["jouer", "joué"],
+      "sentences": [
+        {
+          "before": "Demain, je vais ",
+          "after": ".",
+          "valid_choice": "jouer",
+          "why": "After vais, keep jouer in the infinitive."
+        },
+        {
+          "before": "Nous allons ",
+          "after": " au parc.",
+          "valid_choice": "jouer",
+          "why": "After allons, use the infinitive for a future plan."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["é", "Acute accent"],
+      ["ç", "Soft c: a/o/u"],
+      ["l'", "Vowel elision"],
+      ["Hier, j'ai joué.", "Aujourd'hui, je joue."],
+      ["Demain,", "je vais jouer."]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "tf-pr-1",
+        "rule_tag": "future",
+        "clause_index": 2,
+        "note_type": "text_msg",
+        "tokens": ["Demain", ",", "je", "vais", "joué", "au", "parc", "avec", "Paul", "."],
+        "errors": [
+          {
+            "token_index": 4,
+            "fixes": ["jouer", "joue", "joué"],
+            "correct_fix": "jouer",
+            "one_line_rule": "After vais, keep jouer in the infinitive."
+          }
+        ],
+        "clean_explanation": "Valid: demain and je vais jouer describe a plan for tomorrow."
+      },
+      {
+        "id": "tf-pr-2",
+        "rule_tag": "present",
+        "clause_index": 1,
+        "note_type": "teen_note",
+        "tokens": ["Aujourd'hui", ",", "je", "joue", "au", "parc", "avec", "mes", "amis", "."],
+        "errors": [],
+        "clean_explanation": "No bugs: je joue is the present form."
+      }
+    ]
   },
   {
     "id": "phonics_liaison",
@@ -48,7 +110,8 @@
     "rule_clauses": {
       "liaison": "Say les amis like lez-amis and les enfants like lez-enfants. Say des idées like dez-idées and des envies like dez-envies. The z sound joins the words; keep the spelling unchanged. This joining is called liaison.",
       "silent": "Before a consonant sound, do not add z: in les vélos (the bikes), the s in les is silent.",
-      "practice": "Use the speaker beside the sentence to hear French if your device has a French voice. Say it aloud, then rebuild it. The activity checks word order, not your pronunciation."
+      "practice": "Use the speaker beside the sentence to hear French if your device has a French voice. Say it aloud, then rebuild it. The activity checks word order, not your pronunciation.",
+      "spelling": "Write les amis and des idées. Liaison adds a z sound, not a written z."
     },
     "contrast_example": "Les‿amis / les‿enfants / des‿idées / des‿envies : /z/",
     "anchor_chunks": [
@@ -73,7 +136,69 @@
         "rule_tag": "liaison"
       }
     ],
-    "meaning": "The friends have ideas, the children have wishes."
+    "meaning": "The friends have ideas, the children have wishes.",
+    "word_sentence": {
+      "en": "The friends have ideas, the children have wishes.",
+      "he": "לחברים יש רעיונות, לילדים יש משאלות.",
+      "target_tiles": ["Les amis", "ont des idées,", "les enfants", "ont des envies."],
+      "distractor_tiles": ["Les zamis", "ont des zidées,"],
+      "rule_tag": "spelling",
+      "clause_index": 3
+    },
+    "pattern_match": {
+      "rule_tag": "spelling",
+      "clause_index": 3,
+      "choices": ["amis", "zamis"],
+      "sentences": [
+        {
+          "before": "Les ",
+          "after": " jouent.",
+          "valid_choice": "amis",
+          "why": "The linking z is a sound, not a written letter."
+        },
+        {
+          "before": "Les ",
+          "after": " arrivent.",
+          "valid_choice": "amis",
+          "why": "Keep amis unchanged when linking it to les."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["é", "Acute accent"],
+      ["ç", "Soft c: a/o/u"],
+      ["l'", "Vowel elision"],
+      ["Les amis", "ont des idées,"],
+      ["les enfants", "ont des envies."]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "liaison-pr-1",
+        "rule_tag": "spelling",
+        "clause_index": 3,
+        "note_type": "text_msg",
+        "tokens": ["Les", "zamis", "ont", "des", "idées", "pour", "jouer", "au", "parc", "."],
+        "errors": [
+          {
+            "token_index": 1,
+            "fixes": ["ami", "amis", "zamis"],
+            "correct_fix": "amis",
+            "one_line_rule": "Write amis without z; the linking z is only a sound."
+          }
+        ],
+        "clean_explanation": "Valid: les amis links with a z sound but keeps its normal spelling."
+      },
+      {
+        "id": "liaison-pr-2",
+        "rule_tag": "spelling",
+        "clause_index": 3,
+        "note_type": "teen_note",
+        "tokens": ["Les", "amis", "ont", "des", "idées", "pour", "jouer", "au", "parc", "."],
+        "errors": [],
+        "clean_explanation": "No bugs: les amis and des idées keep their written s."
+      }
+    ]
   },
   {
     "id": "avoir_vs_etre_states",
@@ -111,7 +236,75 @@
         "rule_tag": "etre"
       }
     ],
-    "meaning": "I'm hungry, I'm thirsty, but I'm happy."
+    "meaning": "I'm hungry, I'm thirsty, but I'm happy.",
+    "word_sentence": {
+      "en": "I'm hungry, I'm thirsty, but I'm happy.",
+      "he": "אני רעב, אני צמא, אבל אני שמח.",
+      "target_tiles": ["J'ai faim,", "j'ai soif,", "mais", "je suis content."],
+      "distractor_tiles": ["Je suis faim,", "je suis soif,"],
+      "rule_tag": "avoir",
+      "clause_index": 0
+    },
+    "pattern_match": {
+      "rule_tag": "subject",
+      "clause_index": 2,
+      "choices": ["J'ai", "Je suis"],
+      "sentences": [
+        {
+          "before": "",
+          "after": " faim.",
+          "valid_choice": "J'ai",
+          "why": "With je, avoir becomes ai; hunger uses avoir."
+        },
+        {
+          "before": "",
+          "after": " content.",
+          "valid_choice": "Je suis",
+          "why": "With je, être becomes suis; content is an adjective."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["é", "Acute accent"],
+      ["ç", "Soft c: a/o/u"],
+      ["l'", "Vowel elision"],
+      ["J'ai faim,", "j'ai soif,"],
+      ["mais", "je suis content."]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "states-pr-1",
+        "rule_tag": "etre",
+        "clause_index": 1,
+        "note_type": "text_msg",
+        "tokens": ["Elle", "a", "fatigué", "mais", "elle", "joue", "au", "parc", "."],
+        "errors": [
+          {
+            "token_index": 1,
+            "fixes": ["a", "est", "as"],
+            "correct_fix": "est",
+            "one_line_rule": "Use est with the adjective fatiguée."
+          },
+          {
+            "token_index": 2,
+            "fixes": ["fatigués", "fatigué", "fatiguée"],
+            "correct_fix": "fatiguée",
+            "one_line_rule": "Add e to fatigué because the adjective describes elle."
+          }
+        ],
+        "clean_explanation": "Valid: elle est fatiguée uses être and feminine agreement."
+      },
+      {
+        "id": "states-pr-2",
+        "rule_tag": "avoir",
+        "clause_index": 0,
+        "note_type": "teen_note",
+        "tokens": ["J'ai", "faim", "et", "j'ai", "soif", "après", "le", "match", "."],
+        "errors": [],
+        "clean_explanation": "No bugs: hunger and thirst both use avoir."
+      }
+    ]
   },
   {
     "id": "negation_sandwich",
@@ -150,7 +343,69 @@
         "rule_tag": "never"
       }
     ],
-    "meaning": "I don't have a bike, but I never walk alone."
+    "meaning": "I don't have a bike, but I never walk alone.",
+    "word_sentence": {
+      "en": "I don't have a bike, but I never walk alone.",
+      "he": "אין לי אופניים, אבל אני אף פעם לא הולך לבד.",
+      "target_tiles": ["Je n'ai", "pas de vélo,", "mais je ne", "marche jamais seul."],
+      "distractor_tiles": ["Je ne ai"],
+      "rule_tag": "elision",
+      "clause_index": 1
+    },
+    "pattern_match": {
+      "rule_tag": "elision",
+      "clause_index": 1,
+      "choices": ["ne", "n'"],
+      "sentences": [
+        {
+          "before": "Je ",
+          "after": "ai pas de vélo.",
+          "valid_choice": "n'",
+          "why": "Ne becomes n' before the vowel sound in ai."
+        },
+        {
+          "before": "Je ",
+          "after": " joue pas.",
+          "valid_choice": "ne",
+          "why": "Keep ne before the consonant sound in joue."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["é", "Acute accent"],
+      ["ç", "Soft c: a/o/u"],
+      ["l'", "Vowel elision"],
+      ["Je n'ai", "pas de vélo,"],
+      ["mais je ne", "marche jamais seul."]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "negative-pr-1",
+        "rule_tag": "article",
+        "clause_index": 2,
+        "note_type": "text_msg",
+        "tokens": ["Je", "n'ai", "pas", "un", "vélo", "pour", "aller", "au", "parc", "."],
+        "errors": [
+          {
+            "token_index": 3,
+            "fixes": ["une", "de", "des"],
+            "correct_fix": "de",
+            "one_line_rule": "For a simple negative with avoir, un vélo becomes pas de vélo."
+          }
+        ],
+        "clean_explanation": "Valid: je n'ai pas de vélo says that I don't have a bike."
+      },
+      {
+        "id": "negative-pr-2",
+        "rule_tag": "never",
+        "clause_index": 3,
+        "note_type": "teen_note",
+        "tokens": ["Je", "ne", "marche", "jamais", "seul", "pour", "aller", "au", "parc", "."],
+        "errors": [],
+        "clean_explanation": "No bugs: ne and jamais surround marche."
+      }
+    ]
   },
   {
     "id": "questions",
@@ -164,7 +419,8 @@
       "elision": "Est-ce que becomes est-ce qu' before on, il, elle, ils, or elles. Before tu or vous, keep que.",
       "order": "Keep statement order after est-ce que: subject, then verb. Comment est-ce que tu vas au parc ?",
       "subject": "Il / elle joue; ils / elles jouent. Tu vas; vous allez.",
-      "response": "Match answers to questions: pourquoi → parce que…, quand → après l'école, où → au parc, comment → à vélo."
+      "response": "Match answers to questions: pourquoi → parce que…, quand → après l'école, où → au parc, comment → à vélo.",
+      "spacing": "In these notes, put a space before ? ! : ; and inside « ». The ␠ symbol makes spaces visible."
     },
     "contrast_example": "Où ? → Au parc. / Quand ? → Demain. / Comment ? → À vélo.",
     "anchor_chunks": [
@@ -189,7 +445,69 @@
         "rule_tag": "order"
       }
     ],
-    "meaning": "Where are we going, and when are we leaving?"
+    "meaning": "Where are we going, and when are we leaving?",
+    "word_sentence": {
+      "en": "Where are we going, and when are we leaving?",
+      "he": "לאן אנחנו הולכים, ומתי אנחנו יוצאים?",
+      "target_tiles": ["Où", "est-ce qu'on va,", "et quand", "est-ce qu'on part ?"],
+      "distractor_tiles": ["est-ce que on va,", "est-ce que on part ?"],
+      "rule_tag": "elision",
+      "clause_index": 1
+    },
+    "pattern_match": {
+      "rule_tag": "elision",
+      "clause_index": 1,
+      "choices": ["que", "qu'"],
+      "sentences": [
+        {
+          "before": "Est-ce ",
+          "after": "on part ?",
+          "valid_choice": "qu'",
+          "why": "Que becomes qu' before on."
+        },
+        {
+          "before": "Est-ce ",
+          "after": " tu pars ?",
+          "valid_choice": "que",
+          "why": "Keep que before tu."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["␠?", "Space: these notes"],
+      ["é", "Acute accent"],
+      ["l'", "Vowel elision"],
+      ["Où", "est-ce qu'on va,"],
+      ["et quand", "est-ce qu'on part ?"]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "question-pr-1",
+        "rule_tag": "spacing",
+        "clause_index": 5,
+        "note_type": "text_msg",
+        "tokens": ["Où", "est-ce", "qu'on", "va", "après", "l'école", "avec", "les", "amis", "?"],
+        "errors": [
+          {
+            "token_index": 9,
+            "fixes": ["?", " ?", " !"],
+            "correct_fix": " ?",
+            "one_line_rule": "For these notes, add a space before the question mark: ␠?."
+          }
+        ],
+        "clean_explanation": "Valid: this question ends with a spaced question mark, shown as ␠?."
+      },
+      {
+        "id": "question-pr-2",
+        "rule_tag": "question",
+        "clause_index": 0,
+        "note_type": "text_msg",
+        "tokens": ["Quand", "est-ce", "qu'on", "part", "au", "parc", "avec", "les", "amis", " ?"],
+        "errors": [],
+        "clean_explanation": "No bugs: quand asks when, and the question mark has a space."
+      }
+    ]
   },
   {
     "id": "preferences_reasons",
@@ -228,7 +546,69 @@
         "rule_tag": "reason"
       }
     ],
-    "meaning": "I like walking, but I prefer dancing, because it feels good."
+    "meaning": "I like walking, but I prefer dancing, because it feels good.",
+    "word_sentence": {
+      "en": "I like walking, but I prefer dancing, because it feels good.",
+      "he": "אני אוהב ללכת, אבל אני מעדיף לרקוד, כי זה עושה לי טוב.",
+      "target_tiles": ["J'aime marcher,", "mais je préfère danser,", "parce que", "ça fait du bien."],
+      "distractor_tiles": ["pourquoi"],
+      "rule_tag": "reason",
+      "clause_index": 0
+    },
+    "pattern_match": {
+      "rule_tag": "elision",
+      "clause_index": 2,
+      "choices": ["parce que", "parce qu'"],
+      "sentences": [
+        {
+          "before": "Je marche ",
+          "after": "il fait beau.",
+          "valid_choice": "parce qu'",
+          "why": "Parce que becomes parce qu' before il."
+        },
+        {
+          "before": "Je danse ",
+          "after": " ça fait du bien.",
+          "valid_choice": "parce que",
+          "why": "Keep parce que before the consonant sound in ça."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["é", "Acute accent"],
+      ["ç", "Soft c: a/o/u"],
+      ["l'", "Vowel elision"],
+      ["J'aime marcher,", "mais je préfère danser,"],
+      ["parce que", "ça fait du bien."]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "likes-pr-1",
+        "rule_tag": "subject",
+        "clause_index": 4,
+        "note_type": "text_msg",
+        "tokens": ["Je", "prefere", "danser", "parce", "que", "ça", "fait", "du", "bien", "."],
+        "errors": [
+          {
+            "token_index": 1,
+            "fixes": ["préfère", "préférer", "préfères"],
+            "correct_fix": "préfère",
+            "one_line_rule": "With je, write préfère with é then è."
+          }
+        ],
+        "clean_explanation": "Valid: je préfère danser keeps the accents and the infinitive danser."
+      },
+      {
+        "id": "likes-pr-2",
+        "rule_tag": "reason",
+        "clause_index": 0,
+        "note_type": "teen_note",
+        "tokens": ["J'aime", "marcher", "parce", "que", "c'est", "rapide", "et", "facile", "."],
+        "errors": [],
+        "clean_explanation": "No bugs: parce que introduces the complete reason c'est rapide."
+      }
+    ]
   },
   {
     "id": "comparisons",
@@ -266,7 +646,69 @@
         "rule_tag": "comparison"
       }
     ],
-    "meaning": "Paul is tall, but Marie is taller than Paul."
+    "meaning": "Paul is tall, but Marie is taller than Paul.",
+    "word_sentence": {
+      "en": "Paul is tall, but Marie is taller than Paul.",
+      "he": "פול גבוה, אבל מארי גבוהה יותר מפול.",
+      "target_tiles": ["Paul est grand,", "mais Marie", "est plus grande", "que Paul."],
+      "distractor_tiles": ["est plus grand"],
+      "rule_tag": "agreement",
+      "clause_index": 1
+    },
+    "pattern_match": {
+      "rule_tag": "agreement",
+      "clause_index": 1,
+      "choices": ["grand", "grande"],
+      "sentences": [
+        {
+          "before": "Paul est ",
+          "after": ".",
+          "valid_choice": "grand",
+          "why": "Grand agrees with Paul."
+        },
+        {
+          "before": "Marie est plus ",
+          "after": " que Paul.",
+          "valid_choice": "grande",
+          "why": "Grande agrees with Marie, not Paul."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["é", "Acute accent"],
+      ["ç", "Soft c: a/o/u"],
+      ["l'", "Vowel elision"],
+      ["Paul est grand,", "mais Marie"],
+      ["est plus grande", "que Paul."]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "compare-pr-1",
+        "rule_tag": "agreement",
+        "clause_index": 1,
+        "note_type": "teen_note",
+        "tokens": ["Marie", "est", "plus", "grand", "que", "Paul", "et", "Marc", "."],
+        "errors": [
+          {
+            "token_index": 3,
+            "fixes": ["grands", "grand", "grande"],
+            "correct_fix": "grande",
+            "one_line_rule": "Use grande because the adjective describes Marie, not Paul."
+          }
+        ],
+        "clean_explanation": "Valid: grande agrees with Marie in the comparison."
+      },
+      {
+        "id": "compare-pr-2",
+        "rule_tag": "comparison",
+        "clause_index": 0,
+        "note_type": "teen_note",
+        "tokens": ["Marie", "est", "plus", "grande", "que", "Paul", "et", "Marc", "."],
+        "errors": [],
+        "clean_explanation": "No bugs: plus grande que means taller than."
+      }
+    ]
   },
   {
     "id": "pronoun_order",
@@ -307,6 +749,74 @@
         "rule_tag": "order"
       }
     ],
-    "meaning": "I talk to her, I smile at her, then I'm going to say hello to her."
+    "meaning": "I talk to her, I smile at her, then I'm going to say hello to her.",
+    "word_sentence": {
+      "en": "I talk to her, I smile at her, then I'm going to say hello to her.",
+      "he": "אני מדבר איתה, אני מחייך אליה, ואז אני הולך להגיד לה שלום.",
+      "target_tiles": ["Je lui parle,", "je lui souris,", "puis je vais", "lui dire bonjour."],
+      "distractor_tiles": ["Je parle lui,", "dire lui bonjour."],
+      "rule_tag": "order",
+      "clause_index": 0
+    },
+    "pattern_match": {
+      "rule_tag": "order",
+      "clause_index": 0,
+      "choices": ["lui parle", "lui parler"],
+      "sentences": [
+        {
+          "before": "Je ",
+          "after": ".",
+          "valid_choice": "lui parle",
+          "why": "Place lui before the conjugated verb parle."
+        },
+        {
+          "before": "Je vais ",
+          "after": ".",
+          "valid_choice": "lui parler",
+          "why": "After vais, place lui before the infinitive parler."
+        }
+      ]
+    },
+    "memory_pairs": [
+      ["« »", "French quotes"],
+      ["é", "Acute accent"],
+      ["ç", "Soft c: a/o/u"],
+      ["l'", "Vowel elision"],
+      ["Je lui parle,", "je lui souris,"],
+      ["puis je vais", "lui dire bonjour."]
+    ],
+    "proofreader_cards": [
+      {
+        "id": "pronoun-pr-1",
+        "rule_tag": "order",
+        "clause_index": 0,
+        "note_type": "text_msg",
+        "tokens": ["Je", "parle", "lui", "au", "parc", "avec", "mes", "amis", "."],
+        "errors": [
+          {
+            "token_index": 1,
+            "fixes": ["parle", "lui", "je"],
+            "correct_fix": "lui",
+            "one_line_rule": "Move lui before the conjugated verb parle."
+          },
+          {
+            "token_index": 2,
+            "fixes": ["parler", "parle", "lui"],
+            "correct_fix": "parle",
+            "one_line_rule": "After je lui, use the conjugated verb parle."
+          }
+        ],
+        "clean_explanation": "Valid: je lui parle puts the single object pronoun before the verb."
+      },
+      {
+        "id": "pronoun-pr-2",
+        "rule_tag": "order",
+        "clause_index": 0,
+        "note_type": "teen_note",
+        "tokens": ["Je", "vais", "lui", "parler", "au", "parc", "avec", "mes", "amis", "."],
+        "errors": [],
+        "clean_explanation": "No bugs: with vais, lui goes immediately before the infinitive parler."
+      }
+    ]
   }
 ]
