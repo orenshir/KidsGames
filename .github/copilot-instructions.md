@@ -1,5 +1,15 @@
 # Petit Ancrage repository instructions
 
+## Purpose and design approach
+
+Petit Ancrage helps beginner learners around age 12 remember B.C. Core French
+grammar through short, memorable example sentences. Keep its exact-sentence
+study → hide → rebuild → reveal loop central; optional guided mini-games reinforce
+chapter content, while low-pressure practice matters more than scores or streaks.
+The app is offline-first and designed for small portrait phones, including
+3-inch screens: support 320 × 640 through 480 × 854, prevent horizontal overflow,
+keep primary actions visible, and use thumb-friendly controls.
+
 ## Commands and cloud-agent environment
 
 - Runtime is vanilla HTML/CSS/ES modules. There is **no application dependency

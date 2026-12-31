@@ -12,6 +12,13 @@ portrait screens. The runtime is vanilla HTML, CSS, and ES modules, with no
 application dependencies or build step. Do not introduce frameworks, bundlers,
 CDNs, remote fonts/audio, analytics, accounts, or external services.
 
+The app helps beginner learners (around age 12) remember useful French grammar
+through short, memorable example sentences. Keep the sentence-centered study →
+hide → rebuild → reveal loop primary; optional guided mini-games reinforce the
+same chapter content without making bonus rounds or scores the goal. Design for
+small portrait phones (320 × 640 through 480 × 854, including 3-inch screens),
+with visible primary actions, no horizontal overflow, and thumb-friendly controls.
+
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js`: app directory,
   with an offline cache limited to its own files. Do not intercept app routes or
   delete legacy anchor caches.
