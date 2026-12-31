@@ -109,10 +109,13 @@ Choose **Start chapter** after studying the Rule and Anchor Card:
    six tiles, leaving grammar near-misses in the pool. Tap placed tiles to return
    them. A wrong check opens only the matching rule clause. Locking in the anchor
    saves chapter completion; bonus rounds never hold that completion hostage.
-2. **3 × 3 Letter slide:** arrange the first eight letters of the anchor,
-   ignoring spaces and punctuation. Legal-move shuffles are always solvable.
-   The displayed letter sequence is the goal. Skip to pattern matching at any time;
-   replacement anchors with fewer than eight letters continue there directly.
+2. **3 × 3 Word slide:** arrange the complete anchor in eight cards containing
+   whole words or short phrases, preserving accents and punctuation.
+   Tap any card to hear its French using an on-device voice, independently of
+   game effects. Outlined cards also slide into the empty cell; colours stay
+   with their cards as they move. Legal-move shuffles are always solvable.
+   Skip to pattern matching at any time; replacement anchors with fewer than
+   eight words continue there directly.
 3. **Compact Pattern Match:** exactly two sentences and two candidate words.
    Choose a candidate, tap every slot where it fits, then Check; repeat for the
    other word. A candidate may fit one, both, or neither sentence. Each check
@@ -129,12 +132,12 @@ Choose **Start chapter** after studying the Rule and Anchor Card:
    A mismatch stays visible until the next flip. **Skip** is always available;
    finishing or skipping leads to the chapter reveal.
 
-**Daily** seeds the word pool, letter slide, pattern choices/sentences, and
+**Daily** seeds the word pool, word slide, pattern choices/sentences, and
 memory deck from local `YYYY-MM-DD`.
 
 Before recall, **Arrange sentence** offers an optional **3 × 3 sliding puzzle**.
 Eight pieces of the exact sentence are shuffled around one empty cell. Tap a
-neighbouring piece to slide it; arrange the sentence left to right, row by row,
+piece to hear it, or a neighbouring outlined piece to hear and slide it; arrange the sentence left to right, row by row,
 with the empty cell at the bottom right. Every shuffle is solvable. Use
 **Show sentence · 2s** for a reminder and **Skip to recall** at any time, or
 finish arranging and tap **Hide & recall**. Arranging alone does not mark a

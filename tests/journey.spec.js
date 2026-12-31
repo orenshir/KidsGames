@@ -60,7 +60,7 @@ async function proofread(page, chapter) {
 async function goToMemory(page, chapter) {
   await lockAnchor(page)
   await page.locator('[data-action="builder-next"]').click()
-  await expect(page.getByRole('heading', { name: 'Letter slide', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Word slide', exact: true })).toBeVisible()
   await page.locator('[data-action="slide-next"]').click()
   const pattern = await patternOrder(page)
   await matchPatterns(page, chapter.pattern_match)
@@ -99,8 +99,9 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       await fitsPhone(page)
       await page.locator('[data-action="builder-next"]').click()
       await expect(page.locator('.grid-tile')).toHaveCount(8)
-      const letters = await page.locator('.grid-tile').allTextContents()
-      expect(letters.every((letter) => /^\p{L}$/u.test(letter))).toBeTruthy()
+      const pieces = await page.locator('.grid-tile').evaluateAll((tiles) =>
+        [...tiles].sort((a, b) => Number(a.dataset.bit) - Number(b.dataset.bit)).map((tile) => tile.textContent))
+      expect(pieces.join(' ')).toBe(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
       await fitsPhone(page)
       await page.locator('[data-action="slide-next"]').click()
       await expect(page.locator('.pattern-sentence')).toHaveCount(2)
@@ -371,7 +372,7 @@ test('guided header anchor peeks work in every exercise and Back restores each r
 
 test.describe('guided exercise authoring validation', () => {
   test.use({ serviceWorkers: 'block' })
-  test('short replacement anchors continue to patterns instead of creating an incomplete letter grid', async ({ page }) => {
+  test('short replacement anchors continue to patterns instead of creating an incomplete word grid', async ({ page }) => {
     const chapter = structuredClone(chapters[0])
     chapter.anchor_chunks = ['Tu', 'es', 'là', '.'].map((text) => ({ text, role: 'sentence part', rule_tag: 'present' }))
     chapter.vocabulary = []
@@ -387,7 +388,7 @@ test.describe('guided exercise authoring validation', () => {
     await page.locator('[data-action="builder-next"]').click()
     await expect(page.locator('.pattern')).toBeVisible()
     await expect(page.locator('.grid-tile')).toHaveCount(0)
-    await expect(page.locator('#announcement')).toContainText('fewer than eight letters')
+    await expect(page.locator('#announcement')).toContainText('fewer than eight words')
   })
 
   for (const [name, mutate, message] of [

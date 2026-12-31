@@ -78,7 +78,7 @@
   Home hides the header and offers How to play and Progress. The two-second
   Show sentence reminder lives in the recall footer; Game effects lives in Progress.
   Rule explains the current sentence first, with related clauses collapsed under More examples.
-  Start chapter runs the guided builder → letter slide → pattern match →
+  Start chapter runs the guided builder → word slide → pattern match →
   proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
   in the same 48px header. Standalone recall and sentence sliding remain available.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
@@ -98,7 +98,7 @@
   uses eight pieces of that sentence and one empty cell, shuffled by legal moves.
   It never awards completion or persists unfinished play. The separate guided
   journey adds chapter-authored bilingual four-chunk lock-in (5–6 bank tiles),
-  an eight-letter 3 × 3 slide, exactly two pattern sentences and two candidates,
+  an eight-piece whole-word/phrase 3 × 3 slide, exactly two pattern sentences and two candidates,
   Busted! notes, and optional six-pair 3 × 4 memory. Builder success completes
   the chapter; bonus rounds never block it. Daily is an optional picker with a repeatable local-date
   seed. Introductions and results show the English meaning and concept.
@@ -153,6 +153,8 @@
   vocabulary, locked-in builders and validated proofreader notes, not hidden recall
   or unfinished exercises. Stop playback on view changes and drawer open/close.
   Speech stays independent of the synthesized Sound effects preference.
+  Sliding word/phrase cards also speak on tap using the same on-device French
+  voices; only outlined cards beside the empty cell move. Never use isolated letters.
 - Target beginner learners around age 12: at most fourteen space-separated words
   in anchors (contractions
   count as one; standalone punctuation does not count). Reuse familiar
