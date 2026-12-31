@@ -16,7 +16,10 @@ async function lockAnchor(page) {
 
 async function matchPatterns(page, data) {
   const sentences = await page.locator('.pattern-sentence > p[lang="fr"]').evaluateAll((nodes) =>
-    nodes.map((node) => ({ before: node.firstChild.textContent.trim(), after: node.lastChild.textContent.trim() })))
+    nodes.map((node) => {
+      const slot = node.querySelector('button')
+      return { before: (slot.previousSibling?.textContent ?? '').trim(), after: (slot.nextSibling?.textContent ?? '').trim() }
+    }))
   for (let index = 0; index < 2; index++) {
     const chip = page.locator(`[data-action="pattern-choice"][data-index="${index}"]`)
     const choice = (await chip.textContent()).trim()
@@ -166,6 +169,66 @@ test('pattern matching supports Both, rejects incorrect boundaries, and explains
   await page.getByRole('button', { name: 'joué', exact: true }).click()
   await page.locator('[data-action="pattern-check"]').click()
   await expect(page.locator('[data-action="pattern-next"]')).toBeVisible()
+})
+
+test('pattern slots keep authored spacing and name the chosen word', async ({ page }) => {
+  await page.goto('./')
+  const chapter = chapters.find((item) => item.pattern_match.choices.includes("n'"))
+  await openJourney(page, chapter)
+  await lockAnchor(page)
+  await page.locator('[data-action="builder-next"]').click()
+  await page.locator('[data-action="slide-next"]').click()
+  await expect(page.getByRole('button', { name: /slot: blank$/ })).toHaveCount(2)
+  await page.getByRole('button', { name: "n'", exact: true }).click()
+  const sentence = page.locator('.pattern-sentence > p[lang="fr"]', { hasText: 'ai pas de vélo.' })
+  await sentence.locator('button').click()
+  await expect(sentence).toHaveText("Je n'ai pas de vélo.", { useInnerText: true })
+  await expect(sentence.locator('button')).toHaveAccessibleName(/^Sentence [12] slot: n'$/)
+})
+
+test('standalone study actions after a handoff leave guided mode', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Toggle two-player pass-and-play' }).click()
+  await openJourney(page, chapters[0])
+  await goToMemory(page, chapters[0])
+  await page.locator('[data-action="memory-skip"]').click()
+  await page.locator('[data-action="handoff"]').click()
+  await page.locator('[data-action="arrange"]').click()
+  await expect(page.getByRole('heading', { name: 'Arrange the sentence' })).toBeVisible()
+  await expect(page.locator('[data-action="slide-next"]')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.locator('[data-action="journey"]')).toHaveText('Player 2 · Start')
+  await page.locator('[data-action="proofreader"]').click()
+  await proofread(page, chapters[0])
+  await expect(page.locator('.entry')).toBeVisible()
+})
+
+test('Forward keeps each proofreader note with its own round', async ({ page }) => {
+  await page.goto('./')
+  await page.locator(`[data-id="${chapters[0].id}"]`).click()
+  await page.locator('[data-action="proofreader"]').click()
+  await page.locator('#rule').click()
+  await page.locator('#close-drawer').click()
+  await expect(page.locator('#drawer')).toBeHidden()
+  for (const error of chapters[0].proofreader_cards[0].errors) {
+    await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
+    await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+  }
+  await page.locator('[data-action="proof-check"]').click()
+  await page.locator('[data-action="proof-next"]').click()
+  await expect(page.locator('.proofreader .round-top small')).toContainText('Note 2/')
+  await page.goForward()
+  await expect(page.locator('#drawer')).toBeVisible()
+  await expect(page.locator('.proofreader .round-top small')).toContainText('Note 1/')
+})
+
+test('memory announces each revealed card', async ({ page }) => {
+  await page.goto('./')
+  await openJourney(page, chapters[0])
+  await goToMemory(page, chapters[0])
+  const card = page.locator('[data-action="memory-flip"][data-index="0"]')
+  await card.click()
+  await expect(page.locator('#announcement')).toHaveText(`Card 1: ${await card.textContent()}. Choose another card.`)
 })
 
 test('memory handles mismatches, prevents matching the same card, and completes all six pairs', async ({ page }) => {

@@ -265,7 +265,7 @@ function frenchVoice() {
   return voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
 }
 function listen() {
-  if (!chapter || !['entry', 'results'].includes(screen)) return
+  if (!chapter || !['entry', 'results', 'journey-results'].includes(screen)) return
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
     speechNotice('Text-to-speech is unavailable on this device. You can still say the sentence aloud.')
     return
@@ -512,9 +512,9 @@ function renderPattern() {
     <h1>Where does it fit?</h1>
     <p class="instruction">Choose a word. Tap where it fits, then Check. Test both words.</p>
     <div class="pattern-sentences">${round.sentences.map((sentence, index) => `<div class="card pattern-sentence">
-      <p lang="fr">${escape(sentence.before)} ${action('pattern-slot',
+      <p lang="fr">${escape(sentence.before)}${action('pattern-slot',
         round.candidate !== null && round.selections[round.candidate].includes(index) ? escape(choice) : '[ ___ ]',
-        'pattern-slot', `data-index="${index}" aria-label="Sentence ${index + 1} slot" aria-pressed="${round.candidate !== null && round.selections[round.candidate].includes(index)}" ${round.candidate === null || round.checked.includes(round.candidate) ? 'disabled' : ''}`)} ${escape(sentence.after)}</p>
+        'pattern-slot', `data-index="${index}" aria-label="Sentence ${index + 1} slot: ${round.candidate !== null && round.selections[round.candidate].includes(index) ? escape(choice) : 'blank'}" aria-pressed="${round.candidate !== null && round.selections[round.candidate].includes(index)}" ${round.candidate === null || round.checked.includes(round.candidate) ? 'disabled' : ''}`)}${escape(sentence.after)}</p>
       ${round.revealed ? `<p class="pattern-why">${fitsPattern(sentence, choice) ? 'Fits' : 'Does not fit'}: ${escape(sentence.why)}</p>` : ''}
     </div>`).join('')}</div>
     <div class="pattern-choices" role="group" aria-label="Candidate words">${round.choices.map((candidate, index) =>
@@ -594,7 +594,7 @@ function flipMemory(index) {
       sound('tap')
     }
   } else sound('tap')
-  announce(round.feedback)
+  announce(`Card ${index + 1}: ${card.text}. ${round.feedback}`)
   renderMemory()
 }
 function finishJourney() {
@@ -618,7 +618,9 @@ function renderHandoff() {
 }
 function renderJourneyResults() {
   paint(`<section class="screen results"><p class="eyebrow">CHAPTER PRACTICE COMPLETE</p>
-    <h1>Your key sentence</h1><div class="card"><p class="result-sentence" lang="fr">${escape(keySentence())}</p>
+    <div class="masthead"><h1>Your key sentence</h1>${listenButton()}</div>
+    <p id="speech-note" class="subtitle" hidden></p>
+    <div class="card"><p class="result-sentence" lang="fr">${escape(keySentence())}</p>
     <p class="meaning">${escape(chapter.meaning)}</p></div>
     <div class="card rule-card"><p>${escape(chapter.micro_rule)}</p></div>
     <p class="subtitle">Your anchor is saved. Bonus exercises never block chapter completion.</p></section>`,
@@ -628,7 +630,7 @@ function openExerciseRule(tag) {
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
     <p class="rule-clause highlight">${escape(chapter.rule_clauses[tag])}</p>`)
 }
-const proofCard = () => session.proofreader.cards[session.proofreader.index]
+const proofCard = () => session.proofreader.cards[round.index]
 const proofTokenText = (token) => token.replaceAll(' ', '␠').replaceAll('\u00a0', '␠')
 function saveProofreaderQueue() {
   try {
@@ -666,15 +668,15 @@ function beginProofreader() {
     item.chapter_id === chapter.id && item.due <= Date.now()).map((item) => item.rule_tag))
   session.proofreader = {
     cards: [...chapter.proofreader_cards].sort((a, b) => Number(due.has(b.rule_tag)) - Number(due.has(a.rule_tag))),
-    index: 0, streak: 0, points: 0,
+    streak: 0, points: 0,
   }
   screen = 'proofreader'
   nextProofreaderRound()
 }
-function nextProofreaderRound() {
+function nextProofreaderRound(index = 0) {
   hidePeek()
   lastRuleTag = null
-  round = { selected: null, repairs: {}, feedback: '', showClause: false, oneLine: '', done: false, missed: false }
+  round = { index, selected: null, repairs: {}, feedback: '', showClause: false, oneLine: '', done: false, missed: false }
   focusAfterRender = true
   renderProofreader()
 }
@@ -687,7 +689,7 @@ function renderProofreader() {
     : 'Clean note — tap Valid'}`
   paint(`<section class="screen proofreader" data-type="proofreader">
     <p class="proof-context" title="${escape(context)}">${escape(context)}</p>
-    <div class="round-top"><h1>Busted!</h1><small>Note ${game.index + 1}/${game.cards.length}</small></div>
+    <div class="round-top"><h1>Busted!</h1><small>Note ${round.index + 1}/${game.cards.length}</small></div>
     <p class="proof-instruction">Tap a trap, then repair it. ␠ means a space.</p>
     <div class="proof-note card" role="group" aria-label="French ${escape(card.note_type.replaceAll('_', ' '))}" lang="fr">
       ${card.tokens.map((token, index) => action('proof-token',
@@ -998,6 +1000,8 @@ document.addEventListener('click', (event) => {
     $('#role-info').textContent = chapter.anchor_chunks[index].role
     return sound('tap')
   }
+  // Standalone study actions leave guided mode; history keeps the saved handoff session.
+  if (screen === 'entry' && ['start', 'arrange', 'proofreader'].includes(name)) session = { seed: session.seed }
   if (name === 'start') return beginSession()
   if (name === 'journey' && screen === 'entry') return beginJourney()
   if (screen === 'builder') {
@@ -1057,11 +1061,10 @@ document.addEventListener('click', (event) => {
     if (name === 'proof-check') return checkProofreader(false)
     if (name === 'proof-valid') return checkProofreader(true)
     if (name === 'proof-next' && round.done) {
-      if (session.proofreader.index + 1 === session.proofreader.cards.length) {
+      if (round.index + 1 === session.proofreader.cards.length) {
         return session.journey ? beginMemory() : entry(chapter)
       }
-      session.proofreader.index++
-      return nextProofreaderRound()
+      return nextProofreaderRound(round.index + 1)
     }
     return
   }
