@@ -18,6 +18,12 @@ summary { padding: 12px 0; cursor: pointer; }
 .assembled > span { border-style: dashed; align-content: center; }
 .model strong { font-weight: 600; }
 .instruction { font-size: 16px; }
+.choices { display: grid; gap: 6px; }
+.choices button { text-align: left; }
+.spoken-row, .feedback-row { display: flex; align-items: center; gap: 8px; }
+.spoken-row > :first-child, .feedback-row > :first-child { flex: 1; min-width: 0; }
+.speaker { flex: 0 0 48px; width: 48px; height: 48px; padding: 10px; }
+.speaker svg { fill: currentColor; }
 button:disabled { opacity: .55; cursor: default; }
 details { border-top: 1px solid #b4c9bc; margin-top: 12px; }
 footer { flex-shrink: 0; display: flex; gap: 8px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }

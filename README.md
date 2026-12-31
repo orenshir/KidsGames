@@ -41,7 +41,7 @@ hidden recall. Three single-player companions are independent PWAs:
 
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
-| [Word Families](./word-families/index.html) | `word-families/` | Two regular verb families: notice parts, tap to build, hide and recall |
+| [Word Families](./word-families/index.html) | `word-families/` | Two regular verb families: model, build, recall and solve meaning clues |
 | [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Authored present tense of jouer, two hidden cells, full-table reveal, and French speakers |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | Seven-scene Victoria story, two endings, independent English toggles |
 
@@ -58,11 +58,16 @@ does not block use. Anchor completions and its existing guided exercises remain
 unchanged. Optional scheduling, spelling entry, extra tenses and generic Recall
 Cards remain deferred. Word Families teaches six forms of marcher and jouer,
 with labelled subjects, shared stems and changing endings. Say and finger-trace
-the model, optionally build it from parts, then recall and compare. Extra examples
+the model, optionally build it from parts, then recall and compare. Family detective
+asks learners to choose another form for its meaning, explains mistakes, and
+reinforces the ending and an example after a correct choice. Extra examples
 and explanations are collapsed to keep the main activity within a small phone
 screen; actions stay visible. Retry and Next word are choices, not mastery scores.
+Optional speakers read models, examples and confirmed answers using an on-device
+French voice, preferring Canadian French; speech is not needed to play.
 Word parts are morphemes, not syllables; these OG-informed activities
-do not constitute a complete Orton-Gillingham intervention.
+do not constitute a complete Orton-Gillingham intervention. Learning and
+enjoyment outcomes have not yet been validated with learners.
 
 Companion content lives in each directory's `content.js`, with a validator run
 by `npm run lint`. French and English are authored locally, not translated

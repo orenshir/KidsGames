@@ -10,6 +10,41 @@ The app is offline-first and designed for small portrait phones, including
 3-inch screens: support 320 × 640 through 480 × 854, prevent horizontal overflow,
 keep primary actions visible, and use thumb-friendly controls.
 
+## Learning design and definition of done
+
+For every new or changed learning activity, start with a specific learner
+objective and map its French content and communication purpose to the
+[B.C. Core French curriculum](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french)
+at the appropriate grade. Use familiar, accurate French and meaningful context;
+do not equate clicking through an activity with learning.
+
+Apply Orton–Gillingham-informed principles: explicitly model one small pattern,
+connect form to meaning, practise with support and feedback, revisit prior
+patterns, and give learners a chance to apply the pattern independently.
+Offer visual and optional spoken or tactile routes without making hearing,
+speech or colour essential. Adapt these principles to French rather than
+importing English phonics rules. This is not individualized, diagnostic OG
+instruction or a substitute for a qualified teacher; do not claim treatment,
+mastery, or proven learning gains from gameplay.
+
+Make the learning action the game: a clear, age-respectful goal, meaningful
+choices, immediate explanatory feedback, unlimited retries and agency without
+timers, penalties, or pressure. A change is **done** only when:
+
+- The objective, curriculum connection and correct model are documented;
+  examples, translations, contrasts and feedback are reviewed for accuracy.
+- A learner can move from model to supported practice to a meaningful
+  independent retrieval or transfer challenge, with a way to retry and review.
+- Focused tests cover correct and incorrect choices, feedback, retry and the
+  complete loop; affected layouts fit the supported phones and work by
+  keyboard, offline and without relying on colour or audio.
+- The experience has been checked for clarity and enjoyment with representative
+  learners when feasible; otherwise explicitly label learning and enjoyment
+  outcomes as unvalidated rather than claiming effectiveness.
+
+These are design and release criteria, not evidence that learning has improved.
+See the [OG Academy's description of the approach](https://www.ortonacademy.org/resources/og-approach-principles-2/).
+
 ## Commands and cloud-agent environment
 
 - Runtime is vanilla HTML/CSS/ES modules. There is **no application dependency
