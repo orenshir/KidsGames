@@ -46,12 +46,12 @@ function render(focus = true) {
       <h2 lang="fr">${escape(item.surface)}</h2>
       ${item.morphemes ? `<div class="parts model" aria-label="Word parts">${item.morphemes.map((part) =>
         `<span><strong lang="fr">${escape(part.text.trim())}</strong><small>${escape(part.kind)}</small></span>`).join('')}</div>
-        <p class="instruction">Keep the stem; change the ending. Say the word while tracing it with your finger.</p>` : ''}
+        <p class="instruction">Notice the base and ending. Say the word while tracing it with your finger.</p>` : ''}
       <details><summary>Meaning, pattern &amp; family</summary>
         <p lang="fr">${escape(item.example.fr)}</p><p>${escape(item.example.en)}</p>
         ${item.morphemes ? `<p>These are meaning and grammar parts, not syllables.</p>${item.morphemes.map((part) =>
           `<p><strong lang="fr">${escape(part.text.trim())}</strong>: ${escape(part.explanation)}</p>`).join('')}` : ''}
-        ${['word_family_ids', 'contrast_pair_ids'].map((field) => item[field]?.length ? `<p>${field === 'word_family_ids' ? 'Same stem, different forms' : 'Useful contrast'}: ${item[field].map((id) => {
+        ${['word_family_ids', 'contrast_pair_ids'].map((field) => item[field]?.length ? `<p>${field === 'word_family_ids' ? 'Related words' : 'Useful contrast'}: ${item[field].map((id) => {
           const related = items.find((entry) => entry.id === id)
           return `<span lang="fr">${escape(related.surface)}</span> (${escape(related.meaning)})`
         }).join(', ')}</p>` : '').join('')}
@@ -87,7 +87,7 @@ actions.addEventListener('click', (event) => {
   if (action === 'check') {
     const item = items[index]
     built = placed.map((slot) => item.morphemes[slot].text).join('') === item.surface
-    feedback = built ? 'The parts fit. Say the word, then try it from memory.' : 'Not quite. Put the subject first (if there is one), then the stem and ending. Tap a part to try again.'
+    feedback = built ? 'The parts fit. Say the word, then try it from memory.' : 'Not quite. Put the base first, then the ending. Tap a part to try again.'
     render(false)
     view.querySelector('#feedback').setAttribute('tabindex', '-1')
     view.querySelector('#feedback').focus()

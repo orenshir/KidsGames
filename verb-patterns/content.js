@@ -12,6 +12,34 @@ export const verbs = [{
       { subject_id: 'ils', subject: 'ils / elles', answer: 'jouent', segments: [{ text: 'jou', label: 'stem' }, { text: 'ent', label: 'ending' }] },
     ],
   }],
+}, {
+  id: 'etre', infinitive: 'être', meaning: 'to be',
+  tenses: [{
+    id: 'present', label: 'Present · now or regularly',
+    construction_note: 'Être is irregular: learn each whole form with its subject.',
+    forms: [
+      { subject_id: 'je', subject: 'je', answer: 'suis' },
+      { subject_id: 'tu', subject: 'tu', answer: 'es' },
+      { subject_id: 'il', subject: 'il / elle / on', answer: 'est' },
+      { subject_id: 'nous', subject: 'nous', answer: 'sommes' },
+      { subject_id: 'vous', subject: 'vous', answer: 'êtes' },
+      { subject_id: 'ils', subject: 'ils / elles', answer: 'sont' },
+    ],
+  }],
+}, {
+  id: 'aller', infinitive: 'aller', meaning: 'to go',
+  tenses: [{
+    id: 'present', label: 'Present · now or regularly',
+    construction_note: 'Aller is irregular: learn each whole form with its subject.',
+    forms: [
+      { subject_id: 'je', subject: 'je', answer: 'vais' },
+      { subject_id: 'tu', subject: 'tu', answer: 'vas' },
+      { subject_id: 'il', subject: 'il / elle / on', answer: 'va' },
+      { subject_id: 'nous', subject: 'nous', answer: 'allons' },
+      { subject_id: 'vous', subject: 'vous', answer: 'allez' },
+      { subject_id: 'ils', subject: 'ils / elles', answer: 'vont' },
+    ],
+  }],
 }]
 
 export function validateVerbs(data) {

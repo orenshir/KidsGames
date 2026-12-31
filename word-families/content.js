@@ -1,16 +1,16 @@
 export const items = [
-  { id: 'walk', surface: 'marcher', meaning: 'to walk', example: { fr: "J'aime marcher.", en: 'I like walking.' },
-    morphemes: [{ text: 'march', kind: 'stem', explanation: 'The stem carries the walking action.' }, { text: 'er', kind: 'ending', explanation: 'Use -er for the infinitive: “to walk”.' }], word_family_ids: ['walking', 'we-walk'] },
-  { id: 'walking', surface: 'je marche', meaning: 'I walk', example: { fr: 'Je marche avec Paul.', en: 'I walk with Paul.' },
-    morphemes: [{ text: 'je ', kind: 'subject', explanation: 'je means “I”.' }, { text: 'march', kind: 'stem', explanation: 'Keep the same walking stem.' }, { text: 'e', kind: 'ending', explanation: 'Use -e with je in the present.' }], word_family_ids: ['walk', 'we-walk'] },
-  { id: 'we-walk', surface: 'nous marchons', meaning: 'we walk', example: { fr: 'Nous marchons au parc.', en: 'We walk in the park.' },
-    morphemes: [{ text: 'nous ', kind: 'subject', explanation: 'nous means “we”.' }, { text: 'march', kind: 'stem', explanation: 'Keep the same walking stem.' }, { text: 'ons', kind: 'ending', explanation: 'Use -ons with nous in the present.' }], word_family_ids: ['walk', 'walking'] },
-  { id: 'play', surface: 'jouer', meaning: 'to play', example: { fr: 'Je vais jouer.', en: "I'm going to play." },
-    morphemes: [{ text: 'jou', kind: 'stem', explanation: 'The stem carries the playing action.' }, { text: 'er', kind: 'ending', explanation: 'Use -er for the infinitive: “to play”.' }], word_family_ids: ['playing', 'we-play'] },
-  { id: 'playing', surface: 'je joue', meaning: 'I play', example: { fr: 'Je joue avec Paul.', en: 'I play with Paul.' },
-    morphemes: [{ text: 'je ', kind: 'subject', explanation: 'je means “I”.' }, { text: 'jou', kind: 'stem', explanation: 'Keep the same playing stem.' }, { text: 'e', kind: 'ending', explanation: 'Use -e with je in the present.' }], word_family_ids: ['play', 'we-play'] },
-  { id: 'we-play', surface: 'nous jouons', meaning: 'we play', example: { fr: 'Nous jouons au parc.', en: 'We play in the park.' },
-    morphemes: [{ text: 'nous ', kind: 'subject', explanation: 'nous means “we”.' }, { text: 'jou', kind: 'stem', explanation: 'Keep the same playing stem.' }, { text: 'ons', kind: 'ending', explanation: 'Use -ons with nous in the present.' }], word_family_ids: ['play', 'playing'] },
+  { id: 'garden', surface: 'jardiner', meaning: 'to garden', example: { fr: "J'aime jardiner.", en: 'I like gardening.' },
+    morphemes: [{ text: 'jardin', kind: 'base', explanation: 'Jardin means “garden”.' }, { text: 'er', kind: 'ending', explanation: 'Here -er makes the action “to garden”.' }], word_family_ids: ['gardening', 'gardener'] },
+  { id: 'gardening', surface: 'jardinage', meaning: 'gardening', example: { fr: "J'aime le jardinage.", en: 'I like gardening.' },
+    morphemes: [{ text: 'jardin', kind: 'base', explanation: 'Jardin means “garden”.' }, { text: 'age', kind: 'ending', explanation: 'Here -age names the activity.' }], word_family_ids: ['garden', 'gardener'] },
+  { id: 'gardener', surface: 'jardinier', meaning: 'a gardener', example: { fr: 'Le jardinier plante une fleur.', en: 'The gardener plants a flower.' },
+    morphemes: [{ text: 'jardin', kind: 'base', explanation: 'Jardin means “garden”.' }, { text: 'ier', kind: 'ending', explanation: 'Here -ier names a person who works in a garden.' }], word_family_ids: ['garden', 'gardening'] },
+  { id: 'milkman', surface: 'laitier', meaning: 'a milkman', example: { fr: 'Le laitier apporte du lait.', en: 'The milkman brings milk.' },
+    morphemes: [{ text: 'lait', kind: 'base', explanation: 'Lait means “milk”.' }, { text: 'ier', kind: 'ending', explanation: 'Here -ier names a person who delivers milk.' }], word_family_ids: ['dairy', 'milk-product'] },
+  { id: 'dairy', surface: 'laiterie', meaning: 'a dairy', example: { fr: "La laiterie est près d'ici.", en: 'The dairy is near here.' },
+    morphemes: [{ text: 'lait', kind: 'base', explanation: 'Lait means “milk”.' }, { text: 'erie', kind: 'ending', explanation: 'Here -erie names a place connected with milk.' }], word_family_ids: ['milkman', 'milk-product'] },
+  { id: 'milk-product', surface: 'laitage', meaning: 'a dairy product', example: { fr: 'Je mange un laitage.', en: 'I eat a dairy product.' },
+    morphemes: [{ text: 'lait', kind: 'base', explanation: 'Lait means “milk”.' }, { text: 'age', kind: 'ending', explanation: 'Here -age helps name a milk product.' }], word_family_ids: ['milkman', 'dairy'] },
 ]
 
 export function validateItems(data) {

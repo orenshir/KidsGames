@@ -10,7 +10,8 @@ p { margin: 12px 0; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px 6px; border-bottom: 1px solid #6b8375; text-align: left; }
 .missing { border-bottom: 2px dashed; font-size: 16px; }
-button, summary { font: inherit; min-height: 48px; }
+button, select, summary { font: inherit; min-height: 48px; }
+select { display: block; width: 100%; padding: 8px; border: 2px solid #174d46; border-radius: 8px; background: white; color: #173c36; }
 button { width: 100%; padding: 10px; border: 2px solid #174d46; border-radius: 8px; }
 summary { padding: 12px 0; cursor: pointer; }
 footer { flex-shrink: 0; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
