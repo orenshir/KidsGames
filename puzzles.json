@@ -1,6 +1,11 @@
 [
   {
     "id": "time_frames",
+    "vocabulary": [
+      { "id": "yesterday", "surface": "Hier", "meaning": "Yesterday", "chunk_index": 0 },
+      { "id": "today", "surface": "Aujourd'hui", "meaning": "Today", "chunk_index": 1 },
+      { "id": "tomorrow", "surface": "Demain", "meaning": "Tomorrow", "chunk_index": 2 }
+    ],
     "title": "Yesterday / tomorrow",
     "learning_goal": "Remember past, present, and near-future forms of jouer.",
     "bc_strand": "Grade 8: past, present, and future time frames",
@@ -102,6 +107,10 @@
   },
   {
     "id": "phonics_liaison",
+    "vocabulary": [
+      { "id": "friends", "surface": "Les amis", "meaning": "The friends", "chunk_index": 0 },
+      { "id": "ideas", "surface": "des idées", "meaning": "Some ideas", "chunk_index": 1 }
+    ],
     "title": "Link sounds",
     "learning_goal": "Link les and des to the next word with a z sound.",
     "bc_strand": "Grades 6–8: French letter patterns and pronunciation",
@@ -202,6 +211,11 @@
   },
   {
     "id": "avoir_vs_etre_states",
+    "vocabulary": [
+      { "id": "hungry", "surface": "J'ai faim", "meaning": "I'm hungry", "chunk_index": 0 },
+      { "id": "thirsty", "surface": "j'ai soif", "meaning": "I'm thirsty", "chunk_index": 1 },
+      { "id": "happy", "surface": "je suis content", "meaning": "I'm happy", "chunk_index": 3 }
+    ],
     "title": "Feelings & states",
     "learning_goal": "Remember avoir for hunger and thirst, être for an adjective.",
     "bc_strand": "Grade 6: emotions and physical states; Grade 8: reasons for states",
@@ -308,6 +322,10 @@
   },
   {
     "id": "negation_sandwich",
+    "vocabulary": [
+      { "id": "bike", "surface": "vélo", "meaning": "Bike", "chunk_index": 1 },
+      { "id": "never-alone", "surface": "jamais seul", "meaning": "Never alone", "chunk_index": 3 }
+    ],
     "title": "Say no",
     "learning_goal": "Remember how to say not and never.",
     "bc_strand": "Grades 6–8: common sentence structures and negation",
@@ -409,6 +427,11 @@
   },
   {
     "id": "questions",
+    "vocabulary": [
+      { "id": "where", "surface": "Où", "meaning": "Where", "chunk_index": 0 },
+      { "id": "when", "surface": "quand", "meaning": "When", "chunk_index": 2 },
+      { "id": "leaving", "surface": "est-ce qu'on part", "meaning": "Are we leaving", "chunk_index": 3 }
+    ],
     "title": "Ask a question",
     "learning_goal": "Remember how to ask where and when.",
     "bc_strand": "Grades 6–8: common questions and reciprocal interactions",
@@ -511,6 +534,11 @@
   },
   {
     "id": "preferences_reasons",
+    "vocabulary": [
+      { "id": "walking", "surface": "J'aime marcher", "meaning": "I like walking", "chunk_index": 0 },
+      { "id": "because", "surface": "parce que", "meaning": "Because", "chunk_index": 2 },
+      { "id": "feels-good", "surface": "ça fait du bien", "meaning": "It feels good", "chunk_index": 3 }
+    ],
     "title": "Likes & reasons",
     "learning_goal": "Remember how to express a like, a preference, and a reason.",
     "bc_strand": "Grades 6–8: reasons for likes, dislikes, and preferences",
@@ -612,6 +640,10 @@
   },
   {
     "id": "comparisons",
+    "vocabulary": [
+      { "id": "tall", "surface": "grand", "meaning": "Tall", "chunk_index": 0 },
+      { "id": "taller", "surface": "plus grande", "meaning": "Taller (describing Marie)", "chunk_index": 2 }
+    ],
     "title": "Compare people",
     "learning_goal": "Remember how to compare and make an adjective feminine.",
     "bc_strand": "Grade 7: simple comparisons; Grade 8: comparisons and contrasts",
@@ -712,6 +744,11 @@
   },
   {
     "id": "pronoun_order",
+    "vocabulary": [
+      { "id": "speak", "surface": "Je lui parle", "meaning": "I speak to him or her", "chunk_index": 0 },
+      { "id": "smile", "surface": "je lui souris", "meaning": "I smile at him or her", "chunk_index": 1 },
+      { "id": "hello", "surface": "dire bonjour", "meaning": "Say hello", "chunk_index": 3 }
+    ],
     "title": "One little word",
     "learning_goal": "Remember where lui goes with a verb or an infinitive.",
     "bc_strand": "Grades 6–8: sentence structures; supported single-object-pronoun extension",

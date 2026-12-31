@@ -114,6 +114,22 @@ function validateChapters(items) {
       require(chunk && text(chunk.text) && text(chunk.role), location, 'provide text and role')
       rule(chunk.rule_tag, `${location}.rule_tag`)
     })
+    if (item.vocabulary !== undefined) {
+      require(Array.isArray(item.vocabulary), `${path}.vocabulary`, 'provide an array')
+      const vocabularyIds = new Set()
+      item.vocabulary.forEach((entry, slot) => {
+        const location = `${path}.vocabulary[${slot}]`
+        require(entry && text(entry.id) && !vocabularyIds.has(entry.id),
+          `${location}.id`, 'provide a non-empty, unique vocabulary ID')
+        vocabularyIds.add(entry.id)
+        require(Number.isInteger(entry.chunk_index) && entry.chunk_index >= 0 &&
+          entry.chunk_index < item.anchor_chunks.length,
+        `${location}.chunk_index`, 'reference an existing anchor chunk')
+        require(text(entry.surface) && item.anchor_chunks[entry.chunk_index].text.includes(entry.surface),
+          `${location}.surface`, 'provide an exact substring of the referenced chunk')
+        require(text(entry.meaning), `${location}.meaning`, 'provide a non-empty English meaning')
+      })
+    }
     require(Array.isArray(item.proofreader_cards) && item.proofreader_cards.length >= 2,
       `${path}.proofreader_cards`, 'provide at least two proofreader cards')
     const cardIds = new Set()
@@ -934,6 +950,12 @@ function openRule() {
     ${tags.map((tag) => `<div class="rule-example">
       <h3 lang="fr">${escape(chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) => chunk.text).join(' … '))}</h3>
       <p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(chapter.rule_clauses[tag])}</p></div>`).join('')}
+    ${screen !== 'play' && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
+      ${chapter.anchor_chunks.map((chunk, index) => {
+        const entries = chapter.vocabulary.filter((entry) => entry.chunk_index === index)
+        return entries.length ? `<h4 lang="fr">${escape(chunk.text)}</h4><dl>${entries.map((entry) =>
+          `<dt lang="fr">${escape(entry.surface)}</dt><dd>${escape(entry.meaning)}</dd>`).join('')}</dl>` : ''
+      }).join('')}</section>` : ''}
     ${related.length ? `<details class="more-rules"><summary>More examples</summary>${related.map(([, text]) =>
       `<p class="rule-clause">${escape(text)}</p>`).join('')}</details>` : ''}
     <h3>Francophone connection</h3><p lang="fr">${escape(chapter.culture_note)}</p><small>${escape(chapter.bc_strand)}</small>`)

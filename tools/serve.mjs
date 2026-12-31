@@ -14,8 +14,15 @@ createServer(async (request, response) => {
       return
     }
     if (!url.pathname.startsWith(base)) { response.writeHead(404).end(); return }
-    const file = resolve(root, decodeURIComponent(url.pathname.slice(base.length)) || 'index.html')
+    let file = resolve(root, decodeURIComponent(url.pathname.slice(base.length)) || 'index.html')
     if (!file.startsWith(`${root}${sep}`)) { response.writeHead(403).end(); return }
+    if ((await stat(file)).isDirectory()) {
+      if (!url.pathname.endsWith('/')) {
+        response.writeHead(302, { location: `${url.pathname}/${url.search}` }).end()
+        return
+      }
+      file = resolve(file, 'index.html')
+    }
     if (!(await stat(file)).isFile()) { response.writeHead(404).end(); return }
     response.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' })
     response.end(await readFile(file))

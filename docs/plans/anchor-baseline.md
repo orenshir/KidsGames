@@ -1,6 +1,6 @@
 # Phase 1: anchor vocabulary baseline
 
-Status: proposed. Depends on the existing eight-chapter app.
+Status: implemented for all eight chapters. Depends on the existing app.
 
 ## Goal and non-goals
 
@@ -71,12 +71,12 @@ duplicate content or add a new exercise.
 
 ## Implementation checklist
 
-- [ ] Extend chapter validation and add focused valid/invalid content cases.
-- [ ] Author and review vocabulary for the existing anchors.
-- [ ] Render the optional section using the current drawer conventions.
-- [ ] Update the README content-authoring contract.
-- [ ] Bump the service-worker cache version for changed runtime files.
-- [ ] Run syntax checks, focused drawer/recall tests, phone-fit tests, and
+- [x] Extend chapter validation and add focused valid/invalid content cases.
+- [x] Author vocabulary for the existing anchors and check in-context meanings.
+- [x] Render the optional section using the current drawer conventions.
+- [x] Update the README content-authoring contract.
+- [x] Bump the service-worker cache version for changed runtime files.
+- [x] Run syntax checks, focused drawer/recall tests, phone-fit tests, and
   offline chapter completion.
 
 ## Acceptance criteria

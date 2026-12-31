@@ -31,6 +31,7 @@ jobs:
           mkdir -p _site/tools
           cp index.html styles.css app.js puzzles.json manifest.json sw.js icon-192.png icon-512.png _site/
           cp tools/make-icons.html _site/tools/
+          cp -R word-families verb-patterns branching-stories _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

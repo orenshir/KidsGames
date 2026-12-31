@@ -688,6 +688,7 @@ test.describe('replaceable sentence content', () => {
     ...JSON.parse(JSON.stringify(chapters[0])
       .replaceAll('jou', 'dans').replaceAll('"past"', '"completed_action"')),
     id: 'new_sentence',
+    vocabulary: undefined,
     title: 'Dance at the park',
     learning_goal: 'Talk about dancing at the park.',
   })
@@ -778,6 +779,26 @@ test.describe('replaceable sentence content', () => {
   })
 
   const invalidContent = [
+    { name: 'invalid vocabulary chunk', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = [{ id: 'bad', surface: 'Hier', meaning: 'Yesterday', chunk_index: 4 }]
+      return [chapter]
+    }, message: 'vocabulary[0].chunk_index: reference an existing anchor chunk' },
+    { name: 'duplicate vocabulary IDs', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = Array(2).fill({ id: 'same', surface: 'Hier', meaning: 'Yesterday', chunk_index: 0 })
+      return [chapter]
+    }, message: 'vocabulary[1].id: provide a non-empty, unique vocabulary ID' },
+    { name: 'mismatched vocabulary surface', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = [{ id: 'bad', surface: 'demain', meaning: 'Tomorrow', chunk_index: 0 }]
+      return [chapter]
+    }, message: 'vocabulary[0].surface: provide an exact substring' },
+    { name: 'missing vocabulary translation', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = [{ id: 'bad', surface: 'Hier', meaning: '', chunk_index: 0 }]
+      return [chapter]
+    }, message: 'vocabulary[0].meaning: provide a non-empty English meaning' },
     { name: 'empty curriculum', content: () => [], message: 'provide at least one chapter' },
     { name: 'duplicate IDs', content: () => [replacement(), replacement()], message: 'chapter IDs must be unique' },
     { name: 'missing chunk rule', content: () => {
@@ -809,8 +830,33 @@ test.describe('replaceable sentence content', () => {
       await expect(page.locator('#view')).toContainText(message)
       await expect(page.locator('[data-action="start"]')).toHaveCount(0)
     })
+
   }
 })
+
+for (const width of [320, 480]) {
+  test(`vocabulary is grouped in Rule but not hidden recall at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.goto('./')
+    await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+    await page.context().setOffline(true)
+    await page.reload()
+    for (const chapter of chapters) {
+      await page.locator(`[data-id="${chapter.id}"]`).click()
+      await page.locator('#rule').click()
+      await expect(page.locator('.vocabulary dt')).toHaveText(chapter.vocabulary.map((entry) => entry.surface))
+      await expect(page.locator('.vocabulary dd')).toHaveText(chapter.vocabulary.map((entry) => entry.meaning))
+      await fitsPhone(page)
+      await page.locator('#close-drawer').click()
+      await page.locator('[data-action="start"]').click()
+      await page.locator('#rule').click()
+      await expect(page.locator('.vocabulary')).toHaveCount(0)
+      await page.locator('#close-drawer').click()
+      await finishSession(page, chapter)
+      await page.locator('[data-action="home"]').click()
+    }
+  })
+}
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 360, height: 640 }, { width: 480, height: 854 }, { width: 1280, height: 1000 }]) {
   test(`fits the phone and drawers at ${viewport.width}×${viewport.height}`, async ({ page }) => {

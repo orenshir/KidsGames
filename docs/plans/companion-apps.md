@@ -1,6 +1,8 @@
 # Phases 2 and 3: focused memorization companions
 
-Status: proposed. See the [roadmap](README.md) for shared constraints.
+Status: Word Families and Verb Patterns baseline slices are implemented in
+separate directories and included in Pages staging.
+See the [roadmap](README.md) for shared constraints.
 Do not add these activities or their storage fields to Petit Ancrage.
 
 ## Word Families
@@ -55,11 +57,11 @@ If included, Daily remains a separate deterministic picker.
 
 ### Acceptance
 
-- [ ] Complete the full loop offline with reviewed French and English.
-- [ ] Keep colour cues supplementary and explanations explicit.
-- [ ] Permit retries and unscheduled practice without penalties.
-- [ ] Support phone layouts, keyboard navigation, and screen readers.
-- [ ] Keep playing if storage fails and explain that progress is session-only.
+- [x] Complete the full loop offline with checked French and English.
+- [x] Keep colour cues supplementary and explanations explicit.
+- [x] Permit retries and unscheduled practice without penalties.
+- [x] Support phone layouts, keyboard navigation, and semantic screen-reader controls.
+- [x] Keep playing if storage fails and explain that progress is session-only.
 - [ ] If scheduling ships, test transitions, reloads, local-date boundaries,
   invalid saved data, and isolation from anchor progress.
 
@@ -103,12 +105,12 @@ Any review queue belongs to this companion and must not alter anchor storage.
 
 ### Acceptance
 
-- [ ] Six correct subject/form pairs, with two masked cells in the first version.
-- [ ] Full-table reveal and retry work offline without typing or a timer.
-- [ ] No answer leakage through hidden text or accessible labels before reveal.
-- [ ] Pronoun labels, tense meaning, and answer controls fit both phone sizes.
+- [x] Six correct subject/form pairs, with two masked cells in the first version.
+- [x] Full-table reveal and retry work offline without typing or a timer.
+- [x] No answer leakage through hidden text or accessible labels before reveal.
+- [x] Pronoun labels, tense meaning, and answer controls fit both phone sizes.
 - [ ] Irregular and multiword forms are represented explicitly when introduced.
-- [ ] Existing anchor progress, caches, and installed app identity are untouched.
+- [x] Existing anchor progress, caches, and installed app identity are untouched.
 
 ## Later: Recall Cards
 
@@ -119,7 +121,12 @@ service in advance.
 
 ## Delivery safeguards
 
-Decide deployment directories or repositories before implementation. Each
+Deployment uses `word-families/` and `verb-patterns/` in this repository. Each
 companion needs scoped offline caching, its own manifest/icons, isolated local
 storage, and focused functional, phone-fit, and offline tests.
 Share conventions first; extract code only after duplication is demonstrated.
+
+The baseline persists no progress: self-assessment allows immediate retry or
+advances to the next item, without scheduling or a mastery claim. Both apps
+report session-only operation when storage is denied. Optional review queues,
+typing, sentence substitution and additional tenses remain future increments.

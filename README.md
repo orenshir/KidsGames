@@ -5,12 +5,35 @@ The runtime is vanilla HTML, CSS, and JavaScript: no framework, build step,
 CDN, fonts, external audio, accounts, or analytics. All app resources are
 relative to the repository subpath.
 
-## Planned companion experiences
+## Companion experiences
 
-See the [learning app roadmap](docs/plans/README.md) for the proposed anchor
-vocabulary baseline, separate vocabulary and verb memorization apps, and later
-branching short stories with sentence-by-sentence English translation.
-These are plans, not currently shipped features.
+The [learning app roadmap](docs/plans/README.md) has four implemented baseline
+slices. Anchor vocabulary appears in Rule, grouped by sentence chunk, outside
+hidden recall. Three single-player companions are independent PWAs:
+
+| App | Local URL suffix after `/KidsGames/` | Baseline |
+| --- | --- | --- |
+| [Word Families](./word-families/index.html) | `word-families/` | Eight words/expressions: study, hide, reveal, self-assess |
+| [Verb Patterns](./verb-patterns/index.html) | `verb-patterns/` | Authored present tense of jouer, two hidden cells, full-table reveal |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | Seven-scene Victoria story, two endings, independent English toggles |
+
+Visit each companion online and wait for **Saved for offline** before installing
+or disconnecting. Each has a separate manifest identity, worker scope and cache
+prefix; the icons reuse the local anchor artwork. No companion saves answers,
+review queues or reading state. Reload restarts practice; unavailable storage
+does not block use. Anchor completions and its existing guided exercises remain
+unchanged. Optional scheduling, spelling entry, extra tenses and generic Recall
+Cards remain deferred. Word parts are morphemes, not syllables; these activities
+do not constitute a complete Orton-Gillingham intervention.
+
+Companion content lives in each directory's `content.js`, with a validator run
+by `npm run lint`. French and English are authored locally, not translated
+at runtime. Story translation toggles never navigate; browser Back and the
+in-app Back restore the prior scene's in-session translations. Read again
+clears the reading path, while Choose another path returns to the previous fork.
+
+The Pages workflow stages all three companion directories alongside the anchor
+app without compiling or bundling.
 
 ## Run locally
 
@@ -32,6 +55,8 @@ concept in English and gives the sentence's English meaning. Say the French
 sentence aloud and study its four coloured chunks. Tap a chunk to see its role;
 **Rule** explains the chunks in the current sentence first. Related grammar is
 collapsed under **More examples**, followed by the cultural connection.
+Optional **Vocabulary** appears before More examples, with natural English
+meanings for words and expressions in the current sentence.
 
 Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
@@ -220,6 +245,12 @@ Content validation reports a specific file location for
 invalid structure or missing rule references before allowing play. Run
 `npm run check` after editing and check the new text at 320 × 640; structural
 validation cannot assess French grammar or guarantee that longer text fits.
+
+Optional `vocabulary` entries have a chapter-unique nonempty `id`, a `surface`
+that is an exact substring of the referenced anchor chunk, a natural English
+`meaning`, and a zero-based integer `chunk_index`. Omit the array or use `[]`
+for chapters without vocabulary. Update these entries when replacing a sentence;
+invalid references, duplicate IDs and mismatched text are authoring errors.
 
 ### Authoring exercise data
 
