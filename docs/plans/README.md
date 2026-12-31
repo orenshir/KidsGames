@@ -68,7 +68,9 @@ apps' caches. Do not regenerate screenshots unless updating documented captures.
 Documentation-only planning changes need no browser run.
 
 Extract shared code only after two working apps demonstrate the same need.
-Deployment uses separate directories in this repository: `word-families/`,
+Word Families and Verb Patterns now share the Verb Memory runtime; the former
+directory is a compatibility shell. The phase descriptions above are historical.
+Deployment still includes these directories in this repository: `word-families/`,
 `verb-patterns/` and `branching-stories/`. Each contains its own manifest, icons
 and scoped worker. The Pages workflow stages all three directories alongside
 the original app, without a build step.

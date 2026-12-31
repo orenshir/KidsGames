@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { chapters, finishSession } from './helpers.js'
 
-const apps = ['petit-ancrage', 'word-families', 'verb-patterns', 'branching-stories']
+const apps = ['petit-ancrage', 'verb-patterns', 'branching-stories']
 
 test('legacy and relocated manifests preserve the original installed app identity', async ({ page, request }) => {
   await page.goto('./')
@@ -26,7 +26,7 @@ test('legacy and relocated manifests preserve the original installed app identit
   }
 })
 
-test('all five apps expose distinct installed names, identities and PNG artwork', async ({ page, context, request }) => {
+test('app installations and the legacy verb shell preserve distinct identities and PNG artwork', async ({ page, context, request }) => {
   const cdp = await context.newCDPSession(page)
   const identities = new Set()
   const names = new Set()
@@ -35,8 +35,8 @@ test('all five apps expose distinct installed names, identities and PNG artwork'
   for (const [path, name] of [
     ['', 'KidsGames · French learning apps'],
     ['petit-ancrage/', 'Petit Ancrage · B.C. Core French'],
-    ['word-families/', 'Word Families'],
-    ['verb-patterns/', 'Verb Patterns'],
+    ['word-families/', 'Verb Memory · legacy'],
+    ['verb-patterns/', 'Verb Memory'],
     ['branching-stories/', 'French Paths'],
   ]) {
     await page.goto(`./${path}`)
@@ -82,22 +82,22 @@ test('installed directory opens its own start URL online and offline without the
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3)
 })
 
 test('directory reports precache failures after worker registration succeeds', async ({ page, context }) => {
   await context.route('**/directory.css', (route) => route.abort())
   await page.goto('./')
   await expect(page.getByRole('status')).toHaveText('Directory offline saving unavailable. You can still open each app online.')
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3)
 })
 
 for (const width of [320, 480]) {
-  test(`app directory links to all four independent apps and fits ${width}px offline`, async ({ page, context }) => {
+  test(`app directory links to three learning apps and fits ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
     await page.goto('./')
     await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
-    await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+    await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3)
     await page.evaluate(() => navigator.serviceWorker.ready)
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     for (const app of apps) {

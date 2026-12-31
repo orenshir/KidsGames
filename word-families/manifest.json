@@ -1,7 +1,7 @@
 {
   "id": "./word-families/",
-  "name": "Word Families",
-  "short_name": "Word Families",
+  "name": "Verb Memory · legacy",
+  "short_name": "Verb Memory (old)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

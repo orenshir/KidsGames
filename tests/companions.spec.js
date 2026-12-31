@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { items, validateItems } from '../word-families/content.js'
 import { verbs, validateVerbs } from '../verb-patterns/content.js'
 import { story, validateStory } from '../branching-stories/content.js'
 
@@ -34,37 +33,21 @@ async function fits(page) {
   }
 }
 
-async function wordActivityFits(page) {
-  await fits(page)
-  const main = page.locator('main')
-  expect(await main.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1)
-}
-
 test('companion contracts validate authored content and reject malformed entries', () => {
-  expect(() => validateItems(items)).not.toThrow()
   expect(() => validateVerbs(verbs)).not.toThrow()
   expect(() => validateStory(story)).not.toThrow()
-  for (const mutate of [
-    (data) => { data[1].id = data[0].id },
-    (data) => { data[0].example.en = '' },
-    (data) => { data[0].morphemes[0].text = 'wrong' },
-    (data) => { data[0].word_family_ids = ['missing'] },
-    (data) => { data[0].contrast_pair_ids = [data[0].id] },
-    (data) => { data[0].word_family_ids = [] },
-    (data) => { data[1].meaning = data[0].meaning },
-    (data) => { data[0].contrast_pair_ids = ['walk'] },
-  ]) {
-    const data = clone(items); mutate(data)
-    expect(() => validateItems(data)).toThrow(/Word Families items\[/)
-  }
   for (const mutate of [
     (data) => { data[0].tenses[0].forms.pop() },
     (data) => { data[0].tenses[0].forms[0].answer = '' },
     (data) => { data[0].tenses[0].forms[0].segments[0].text = 'wrong' },
     (data) => { data[0].tenses[0].forms[0].subject_id = 'tu' },
+    (data) => { data[0].tenses[0].forms[0].meaning = '' },
+    (data) => { data[0].tenses[0].forms[0].chunks[1] = 'wrong' },
+    (data) => { data[0].family[0].en = '' },
+    (data) => { data[1].tenses[0].forms.forEach((form) => { form.answer = 'est'; form.chunks[1] = 'est' }) },
   ]) {
     const data = clone(verbs); mutate(data)
-    expect(() => validateVerbs(data)).toThrow(/Verb Patterns verbs\[/)
+    expect(() => validateVerbs(data)).toThrow(/Verb Memory verbs\[/)
   }
   for (const mutate of [
     (data) => { data.credit = '' },
@@ -98,14 +81,7 @@ test('the adapted fable follows one complete translated sequence', () => {
   expect(story.credit).toContain('Elizur Wright')
 })
 
-test('word families teach related vocabulary rather than verb conjugations', () => {
-  expect(items.map((item) => item.surface)).toEqual([
-    'jardiner', 'jardinage', 'jardinier', 'laitier', 'laiterie', 'laitage',
-  ])
-  expect(items.every((item) => item.word_family_ids.length === 2)).toBe(true)
-})
-
-test('Word Families speaks models and confirmed answers with local French voices only', async ({ page }) => {
+test('Verb Memory speaks models with local French voices, not unfinished exercises', async ({ page }) => {
   await page.addInitScript(() => {
     window.speechTest = {
       voices: [
@@ -123,51 +99,132 @@ test('Word Families speaks models and confirmed answers with local French voices
         getVoices: () => window.speechTest.voices,
         speak: (sentence) => { window.speechTest.spoken.push({ text: sentence.text, voice: sentence.voice.name }) },
         cancel: () => { window.speechTest.cancellations++ },
+        addEventListener: () => {},
+        removeEventListener: () => {},
       }, configurable: true,
     })
   })
-  await page.goto('./word-families/')
-  await page.getByRole('button', { name: 'Hear the French form' }).click()
-  await page.locator('summary').click()
-  await page.getByRole('button', { name: 'Hear the example sentence' }).click()
-  await page.locator('summary').click()
-  await expect.poll(() => page.evaluate(() => window.speechTest.cancellations)).toBe(2)
-  await page.getByRole('button', { name: 'Hide French' }).click()
-  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+  await page.goto('./verb-patterns/')
+  await page.getByRole('button', { name: 'Hear Je joue au parc.' }).click()
+  await page.getByRole('button', { name: 'Hide & rebuild' }).click()
+  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
   await expect(page.locator('[data-speak]')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Reveal French' }).click()
-  await page.getByRole('button', { name: 'Family detective' }).click()
-  await expect(page.locator('[data-speak]')).toHaveCount(0)
-  await page.locator(`[data-choice="${items[0].word_family_ids[0]}"]`).click()
-  await page.getByRole('button', { name: 'Hear the correct form and example' }).click()
-  const target = items.find((item) => item.id === items[0].word_family_ids[0])
+  await page.getByRole('button', { name: 'Review model' }).click()
+  await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
   expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([
-    { text: items[0].surface, voice: 'Canadian' },
-    { text: items[0].example.fr, voice: 'Canadian' },
-    { text: `${target.surface}. ${target.example.fr}`, voice: 'Canadian' },
+    { text: 'Je joue au parc.', voice: 'Canadian' },
+    { text: 'jouer', voice: 'Canadian' },
   ])
-  await page.getByRole('button', { name: 'Another clue' }).click()
-  expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
-  await page.getByRole('button', { name: 'Back to word' }).click()
   await page.evaluate(() => { window.speechTest.voices = [{ name: 'Remote', lang: 'fr-CA', localService: false }] })
-  await page.getByRole('button', { name: 'Hear the French form' }).click()
+  await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
   await expect(page.locator('#speech-note')).toContainText('No on-device French voice')
-  expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(3)
+  expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(2)
 })
 
-test('Verb Patterns keeps keyboard focus while changing verbs', async ({ page }) => {
+for (const app of ['verb-patterns', 'word-families']) {
+  test(`Verb Memory stops speech and pending voices on lifecycle changes through ${app}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const listeners = new Set()
+      window.speechTest = {
+        voices: [{ name: 'Canadian', lang: 'fr-CA', localService: true }],
+        spoken: [], cancellations: 0,
+        voicesChanged: () => { for (const listener of listeners) listener() },
+      }
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+        value: class { constructor(text) { this.text = text } }, configurable: true,
+      })
+      Object.defineProperty(window, 'speechSynthesis', {
+        value: {
+          getVoices: () => window.speechTest.voices,
+          speak: (sentence) => window.speechTest.spoken.push(sentence),
+          cancel: () => { window.speechTest.cancellations++ },
+          addEventListener: (type, listener) => { if (type === 'voiceschanged') listeners.add(listener) },
+          removeEventListener: (type, listener) => { if (type === 'voiceschanged') listeners.delete(listener) },
+        }, configurable: true,
+      })
+    })
+    await page.goto(`./${app}/`)
+    await page.getByRole('button', { name: 'Hear Je joue au parc.' }).click()
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    await page.evaluate(() => window.speechTest.spoken[0].onerror())
+    await expect(page.locator('#speech-note')).toBeEmpty()
+    await page.evaluate(() => window.speechTest.spoken[1].onerror())
+    await expect(page.locator('#speech-note')).toContainText('Could not play speech')
+
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+    await page.evaluate(() => window.speechTest.spoken[2].onerror())
+    await expect(page.locator('#speech-note')).toBeEmpty()
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+      window.speechTest.voices = []
+    })
+    for (const event of ['visibilitychange', 'pagehide']) {
+      await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+      await expect(page.locator('#speech-note')).toContainText('Loading')
+      await page.evaluate((event) => {
+        if (event === 'visibilitychange') {
+          Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+          document.dispatchEvent(new Event(event))
+          Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+        } else window.dispatchEvent(new Event(event))
+        window.speechTest.voices = [{ name: 'Canadian', lang: 'fr-CA', localService: true }]
+        window.speechTest.voicesChanged()
+      }, event)
+      expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(3)
+      await page.evaluate(() => { window.speechTest.voices = [] })
+    }
+    await page.evaluate(() => { window.speechTest.voices = [{ name: 'Canadian', lang: 'fr-CA', localService: true }] })
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
+  })
+}
+
+test('Verb Memory keeps keyboard focus while changing verbs', async ({ page }) => {
   await page.goto('./verb-patterns/')
-  await page.getByRole('button', { name: 'Hide two forms' }).click()
+  await page.getByRole('button', { name: 'Hide & rebuild' }).click()
   await page.locator('#verb').focus()
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('#verb')).toHaveValue('1')
   await expect(page.locator('#verb')).toBeFocused()
-  await expect(page.locator('.missing')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Study the model' })).toBeVisible()
   await expect(page.locator('tbody td')).toHaveText(verbs[1].tenses[0].forms.map((form) => form.answer))
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('#verb')).toHaveValue('2')
   await expect(page.locator('#verb')).toBeFocused()
   await expect(page.locator('tbody td')).toHaveText(verbs[2].tenses[0].forms.map((form) => form.answer))
+})
+
+test('Verb Memory revisits every subject and offers review or skipping without penalties', async ({ page }) => {
+  await page.goto('./verb-patterns/')
+  await page.locator('#verb').selectOption('3')
+  const forms = verbs[3].tenses[0].forms
+  for (let round = 0; round < 6; round++) {
+    await expect(page.locator('.sentence')).toHaveText(
+      forms[round].chunks.join(' ').replace(/' /g, "'").replace(/ \./g, '.'))
+    await page.getByRole('button', { name: 'Practise a variation' }).click()
+    await expect(page.locator('[data-choice]')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Skip to rebuild' }).click()
+    for (const slot of [0, 1, 2, 3]) await page.locator(`[data-part="${slot}"]`).click()
+    await page.getByRole('button', { name: 'Check sentence' }).click()
+    await page.getByRole('button', { name: 'Try a new subject' }).click()
+    await page.locator('#answer').fill(forms[(round + 3) % 6].answer)
+    await page.getByRole('button', { name: 'Check form' }).click()
+    await page.getByRole('button', { name: 'Another variation' }).click()
+  }
+  await expect(page.locator('.sentence')).toHaveText("J'ai faim.")
+  await page.getByRole('button', { name: 'Hide & rebuild' }).click()
+  await page.locator('[data-part="1"]').click()
+  await page.getByRole('button', { name: 'Review model' }).click()
+  await expect(page.locator('.sentence')).toHaveText("J'ai faim.")
+  await page.getByRole('button', { name: 'Hide & rebuild' }).click()
+  await expect(page.locator('[data-undo]')).toHaveCount(0)
 })
 
 test('French Paths speaks visible French independently of reading and answers', async ({ page, context }) => {
@@ -265,169 +322,73 @@ test('French Paths speaks visible French independently of reading and answers', 
 })
 
 for (const width of [320, 480]) {
-  test(`Word Families modelling, building and recall fit ${width}px offline`, async ({ page, context }) => {
-    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
-    await page.goto('./word-families/')
-    await expect(page.locator('#status')).toContainText('Saved for offline')
-    await context.setOffline(true)
-    await page.reload()
-    for (const item of items) {
-      await page.locator('#item').selectOption(String(items.indexOf(item)))
-      await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
-      await expect(page.locator('details')).not.toHaveAttribute('open', '')
-      await expect(page.locator('#view')).not.toContainText(/No timer|Self-assessment|mastery score/)
-      await wordActivityFits(page)
-      await page.getByRole('button', { name: 'Build French' }).focus()
-      await page.keyboard.press('Enter')
-      await expect(page.getByRole('button', { name: 'Check word' })).toBeDisabled()
-      for (let slot = item.morphemes.length - 1; slot >= 0; slot--) {
-        await page.locator(`[data-part="${slot}"]`).click()
-      }
-      await page.getByRole('button', { name: 'Check word' }).click()
-      await expect(page.locator('#feedback')).toContainText('Not quite')
-      await wordActivityFits(page)
-      for (let slot = 0; slot < item.morphemes.length; slot++) {
-        await page.locator(`[data-undo="${slot}"]`).click()
-      }
-      for (let slot = 0; slot < item.morphemes.length; slot++) {
-        await page.locator(`[data-part="${slot}"]`).focus()
+  for (const app of ['verb-patterns', 'word-families']) {
+    test(`Verb Memory complete learning loop through ${app} fits ${width}px offline`, async ({ page, context }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+      await page.goto(`./${app}/`)
+      await expect(page.locator('#status')).toContainText('Saved for offline')
+      await context.setOffline(true)
+      await page.reload()
+      for (const [index, verb] of verbs.entries()) {
+        const forms = verb.tenses[0].forms
+        await page.locator('#verb').selectOption(String(index))
+        await expect(page.locator('.sentence')).toContainText(forms[0].answer)
+        await expect(page.locator('#view')).toContainText(forms[0].meaning)
+        await page.locator('summary').click()
+        await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
+        await expect(page.locator('details')).toContainText(verb.family_note)
+        await fits(page)
+        await page.getByRole('button', { name: 'Practise a variation' }).click()
+        await expect(page.locator('details, [data-speak]')).toHaveCount(0)
+        const wrong = forms.find((form) => form.answer !== forms[1].answer).answer
+        await page.locator(`[data-choice="${wrong}"]`).click()
+        await expect(page.locator('#feedback')).toContainText('Not quite')
+        await expect(page.locator('#feedback')).toBeFocused()
+        await fits(page)
+        await page.locator(`[data-choice="${forms[1].answer}"]`).focus()
         await page.keyboard.press('Enter')
-      }
-      await page.getByRole('button', { name: 'Check word' }).click()
-      await expect(page.locator('#feedback')).toContainText('The parts fit')
-      await expect(page.locator('[data-undo] span[lang="fr"]')).toHaveText(item.morphemes.map((part) => part.text.trim()))
-      await wordActivityFits(page)
-      await page.getByRole('button', { name: 'Hide French' }).focus()
-      await page.keyboard.press('Enter')
-      await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
-      await expect(page.locator('#view')).toContainText(item.meaning)
-      await expect(page.locator('details, [data-part], [data-undo]')).toHaveCount(0)
-      await wordActivityFits(page)
-      await page.getByRole('button', { name: 'Reveal French' }).click()
-      await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
-      await wordActivityFits(page)
-      await page.locator('summary').click()
-      await expect(page.locator('details')).toContainText(item.example.fr)
-      for (const id of item.word_family_ids) {
-        await expect(page.locator('details')).toContainText(items.find((entry) => entry.id === id).surface)
-      }
-      await fits(page)
-      await page.locator('summary').click()
-      await page.getByRole('button', { name: 'Practise again' }).click()
-      await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
-      await page.getByRole('button', { name: 'Reveal French' }).click()
-      await page.getByRole('button', { name: 'Next word' }).click()
-      await expect(page.getByRole('heading', { name: items[(items.indexOf(item) + 1) % items.length].surface, exact: true })).toBeVisible()
-    }
-  })
-
-  test(`Word Families can skip assembly and change words during a build at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
-    await page.goto('./word-families/')
-    await page.getByRole('button', { name: 'Build French' }).click()
-    await page.locator('[data-part="1"]').click()
-    await page.locator('#item').selectOption('1')
-    await expect(page.getByRole('heading', { name: items[1].surface, exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Build French' }).click()
-    await expect(page.locator('[data-undo]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Hide French' }).click()
-    await expect(page.locator('#view [lang="fr"]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Reveal French' }).click()
-    await expect(page.getByRole('heading', { name: items[1].surface, exact: true })).toBeVisible()
-    await wordActivityFits(page)
-  })
-
-  test(`Word Families detective applies family meanings with feedback at ${width}px offline`, async ({ page, context }) => {
-    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
-    await page.goto('./word-families/')
-    await expect(page.locator('#status')).toContainText('Saved for offline')
-    await context.setOffline(true)
-    await page.reload()
-    for (const [index, item] of items.entries()) {
-      await page.locator('#item').selectOption(String(index))
-      await expect(page.locator('.instruction')).toContainText(item.morphemes.at(-1).explanation)
-      await page.getByRole('button', { name: 'Hide French' }).click()
-      await page.getByRole('button', { name: 'Reveal French' }).click()
-      await page.getByRole('button', { name: 'Family detective' }).click()
-      for (const id of item.word_family_ids) {
-        const target = items.find((entry) => entry.id === id)
-        await expect(page.locator('.prompt')).toContainText(target.meaning)
-        await expect(page.locator('[data-choice]')).toHaveCount(item.word_family_ids.length + 1)
-        await wordActivityFits(page)
-        await page.locator(`[data-choice="${item.id}"]`).focus()
+        await expect(page.locator('#feedback')).toContainText(forms[1].meaning)
+        await expect(page.locator('#feedback')).toBeFocused()
+        await page.getByRole('button', { name: 'Hide & rebuild' }).click()
+        await expect(page.locator('.sentence, details, [data-speak]')).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'Check sentence' })).toBeDisabled()
+        for (const slot of [1, 0, 2, 3]) await page.locator(`[data-part="${slot}"]`).click()
+        await page.getByRole('button', { name: 'Check sentence' }).click()
+        await expect(page.locator('#feedback')).toContainText('Not quite')
+        await expect(page.locator('#feedback')).toBeFocused()
+        await fits(page)
+        while (await page.locator('[data-undo]').count()) await page.locator('[data-undo]').last().click()
+        for (const slot of [0, 1, 2, 3]) {
+          await page.locator(`[data-part="${slot}"]`).focus()
+          await page.keyboard.press('Enter')
+        }
+        await page.getByRole('button', { name: 'Check sentence' }).click()
+        await expect(page.locator('#feedback')).toContainText('exact model')
+        await expect(page.locator('#view')).toContainText(forms[0].meaning)
+        await fits(page)
+        await page.getByRole('button', { name: 'Rebuild again' }).click()
+        await expect(page.locator('[data-undo]')).toHaveCount(0)
+        await page.getByRole('button', { name: 'Review model' }).click()
+        await page.getByRole('button', { name: 'Hide & rebuild' }).click()
+        for (const slot of [0, 1, 2, 3]) await page.locator(`[data-part="${slot}"]`).click()
+        await page.getByRole('button', { name: 'Check sentence' }).click()
+        await page.getByRole('button', { name: 'Try a new subject' }).click()
+        await expect(page.locator('[data-part], [data-choice], [data-speak], details')).toHaveCount(0)
+        await page.locator('#answer').fill('wrong')
         await page.keyboard.press('Enter')
-        await expect(page.locator('#feedback')).toContainText(`${item.surface} means ${item.meaning}`)
-        await expect(page.locator('#feedback [lang="fr"]')).toHaveText([item.surface])
-        await expect(page.locator(`[data-choice="${id}"]`)).toBeEnabled()
-        await wordActivityFits(page)
-        await page.locator(`[data-choice="${id}"]`).focus()
+        await expect(page.locator('#feedback')).toContainText('Not quite')
+        await expect(page.locator('#answer')).toHaveValue('wrong')
+        await fits(page)
+        await page.locator('#answer').fill(forms[3].answer)
         await page.keyboard.press('Enter')
-        await expect(page.locator('#feedback')).toContainText(target.morphemes.at(-1).explanation)
-        await expect(page.locator('#feedback')).toContainText(target.example.fr)
-        await expect(page.locator('#feedback [lang="fr"]')).toHaveText([target.surface, target.example.fr])
-        await expect(page.locator('[data-choice]:not(:disabled)')).toHaveCount(0)
-        await wordActivityFits(page)
-        await page.getByRole('button', { name: 'Another clue' }).click()
+        await expect(page.locator('#view')).toContainText(forms[3].meaning)
+        await expect(page.locator('#feedback')).toContainText('fits the new subject')
+        await fits(page)
+        await page.getByRole('button', { name: 'Another variation' }).click()
+        await expect(page.locator('#view')).toContainText(forms[1].meaning)
       }
-      await page.getByRole('button', { name: 'Back to word' }).click()
-      await expect(page.getByRole('heading', { name: item.surface, exact: true })).toBeVisible()
-    }
-  })
-
-  test(`Verb Patterns masks exactly two cells without leaking answers at ${width}px offline`, async ({ page, context }) => {
-    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
-    await page.goto('./verb-patterns/')
-    await expect(page.locator('#status')).toContainText('Saved for offline')
-    await context.setOffline(true)
-    await page.reload()
-    const forms = verbs[0].tenses[0].forms
-    await expect(page.locator('tbody th')).toHaveText(forms.map((form) => form.subject))
-    await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
-    await expect(page.locator('[data-speak]')).toHaveCount(7)
-    await fits(page)
-    await page.getByRole('button', { name: 'Hide two forms' }).click()
-    for (let attempt = 0; attempt < 6; attempt++) {
-      await expect(page.locator('.missing')).toHaveCount(2)
-      await expect(page.locator('details')).toHaveCount(0)
-      const masked = page.locator('tbody tr').filter({ has: page.locator('.missing') })
-      expect(await masked.locator('td').allTextContents()).toEqual(['Missing form', 'Missing form'])
-      expect(await masked.locator('td').evaluateAll((nodes) => nodes.every((node) =>
-        !node.querySelector('[aria-label], [title], [hidden]')))).toBe(true)
-      await fits(page)
-      await page.getByRole('button', { name: 'Reveal complete table' }).click()
-      await expect(page.locator('tbody td')).toHaveText(forms.map((form) => form.answer))
-      await page.getByRole('button', { name: 'Try two more cells' }).click()
-    }
-  })
-
-  test(`Verb Patterns changes verbs and resets recall at ${width}px offline`, async ({ page, context }) => {
-    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
-    await page.goto('./verb-patterns/')
-    await expect(page.locator('#status')).toContainText('Saved for offline')
-    await context.setOffline(true)
-    await page.reload()
-    const tables = [
-      ['joue', 'joues', 'joue', 'jouons', 'jouez', 'jouent'],
-      ['suis', 'es', 'est', 'sommes', 'êtes', 'sont'],
-      ['vais', 'vas', 'va', 'allons', 'allez', 'vont'],
-    ]
-    for (let index = 0; index < tables.length; index++) {
-      await page.locator('#verb').selectOption(String(index))
-      await expect(page.locator('tbody td')).toHaveText(tables[index])
-      await expect(page.getByRole('button', { name: 'Hide two forms' })).toBeVisible()
-      await fits(page)
-      await page.getByRole('button', { name: 'Hide two forms' }).click()
-      await expect(page.locator('.missing')).toHaveCount(2)
-      await expect(page.locator('details')).toHaveCount(0)
-      await fits(page)
-      await page.getByRole('button', { name: 'Reveal complete table' }).click()
-      await expect(page.locator('tbody td')).toHaveText(tables[index])
-      await page.getByRole('button', { name: 'Try two more cells' }).click()
-    }
-    await page.locator('#verb').selectOption('0')
-    await expect(page.locator('.missing')).toHaveCount(0)
-    await expect(page.locator('tbody td')).toHaveText(tables[0])
-  })
+    })
+  }
 
   test(`story sentences, translations and navigation work at ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
@@ -549,9 +510,8 @@ for (const app of apps) {
     await expect(page.locator('h1')).toBeVisible()
     if (app !== 'branching-stories') {
       await expect(page.locator('#status')).toContainText('session-only')
-      if (app === 'word-families') await page.getByRole('button', { name: 'Hide French' }).click()
-      else await page.locator('footer button').first().click()
-      await expect(page.getByRole('button', { name: app === 'word-families' ? 'Reveal French' : 'Reveal complete table' })).toBeVisible()
+      await page.getByRole('button', { name: 'Hide & rebuild' }).click()
+      await expect(page.getByRole('button', { name: 'Check sentence' })).toBeVisible()
     } else {
       await page.getByRole('button', { name: 'Next sentence' }).click()
       await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)

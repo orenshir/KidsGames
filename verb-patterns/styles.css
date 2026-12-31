@@ -13,6 +13,22 @@ th, td { padding: 10px 6px; border-bottom: 1px solid #6b8375; text-align: left; 
 button, select, summary { font: inherit; min-height: 48px; }
 select { display: block; width: 100%; padding: 8px; border: 2px solid #174d46; border-radius: 8px; background: white; color: #173c36; }
 button { width: 100%; padding: 10px; border: 2px solid #174d46; border-radius: 8px; }
+.sentence { font-size: 1.25rem; font-weight: 650; }
+.bank, .assembled { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.assembled { min-height: 64px; padding: 8px; border: 2px dashed #174d46; border-radius: 8px; }
+.assembled p { grid-column: 1 / -1; margin: 0; }
+button { color: #173c36; background: #edf4ed; overflow-wrap: anywhere; }
+button:disabled { opacity: .6; }
+input { font: inherit; width: 100%; min-height: 48px; padding: 8px; border: 2px solid #174d46; border-radius: 8px; }
+footer { display: flex; gap: 8px; }
+footer button { flex: 1; min-width: 0; }
+#feedback { font-size: 16px; }
+@media (max-height: 700px) {
+  :root { font-size: 16px; line-height: 1.35; }
+  main { padding: 10px 12px; }
+  h1 { margin-bottom: 8px; }
+  h2, p { margin: 8px 0; }
+}
 summary { padding: 12px 0; cursor: pointer; }
 footer { flex-shrink: 0; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
 footer button { min-height: 52px; background: #174d46; color: white; }

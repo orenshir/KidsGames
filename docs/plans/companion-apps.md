@@ -1,7 +1,10 @@
 # Phases 2 and 3: focused memorization companions
 
-Status: Word Families and Verb Patterns baseline slices are implemented in
-separate directories and included in Pages staging.
+Status: the original Word Families and Verb Patterns slices below are historical.
+They are now merged into **Verb Memory** at `verb-patterns/`; `word-families/`
+shares the same runtime for old links and installations. See the root README
+for the current learning loop, content and curriculum connection. Both
+directories remain included in Pages staging.
 See the [roadmap](README.md) for shared constraints.
 Do not add these activities or their storage fields to Petit Ancrage.
 

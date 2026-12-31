@@ -42,9 +42,59 @@ export const verbs = [{
   }],
 }]
 
+verbs.push({
+  id: 'avoir', infinitive: 'avoir', meaning: 'to have',
+  tenses: [{
+    id: 'present', label: 'Present · now or regularly',
+    construction_note: 'Avoir is irregular. Learn each whole form; avoir faim means to be hungry, not to have an object.',
+    forms: ['ai', 'as', 'a', 'avons', 'avez', 'ont'].map((answer, index) => ({
+      subject_id: ['je', 'tu', 'il', 'nous', 'vous', 'ils'][index],
+      subject: ['je', 'tu', 'il / elle / on', 'nous', 'vous', 'ils / elles'][index], answer,
+    })),
+  }],
+}, {
+  id: 'jardiner', infinitive: 'jardiner', meaning: 'to garden',
+  tenses: [{
+    id: 'present', label: 'Present · now or regularly',
+    construction_note: 'Like jouer, jardiner keeps its stem and changes the ending to match the subject.',
+    forms: ['e', 'es', 'e', 'ons', 'ez', 'ent'].map((ending, index) => ({
+      subject_id: ['je', 'tu', 'il', 'nous', 'vous', 'ils'][index],
+      subject: ['je', 'tu', 'il / elle / on', 'nous', 'vous', 'ils / elles'][index],
+      answer: `jardin${ending}`,
+      segments: [{ text: 'jardin', label: 'stem' }, { text: ending, label: 'ending' }],
+    })),
+  }],
+})
+
+const examples = [
+  { context: 'au parc', meanings: ['I play at the park.', 'You play at the park.', 'She plays at the park.', 'We play at the park.', 'You play at the park.', 'They play at the park.'],
+    family: [{ fr: 'le jeu', en: 'the game' }, { fr: 'le joueur', en: 'the player (masculine)' }, { fr: 'la joueuse', en: 'the player (feminine)' }],
+    note: 'Jouer names the action; joueur and joueuse name a person who plays. Related words are not conjugated forms.' },
+  { context: 'à la maison', meanings: ['I am at home.', 'You are at home.', 'She is at home.', 'We are at home.', 'You are at home.', 'They are at home.'],
+    family: [], note: 'Suis, es, est, sommes, êtes and sont are forms of the same verb, être, not separate word-family nouns.' },
+  { context: 'au parc', meanings: ['I go to the park.', 'You go to the park.', 'She goes to the park.', 'We go to the park.', 'You go to the park.', 'They go to the park.'],
+    family: [], note: 'Aller ends in -er but is irregular. Do not copy the regular jouer endings onto it.' },
+  { context: 'faim', meanings: ['I am hungry.', 'You are hungry.', 'She is hungry.', 'We are hungry.', 'You are hungry.', 'They are hungry.'],
+    family: [], note: 'French uses avoir faim for being hungry. Translate the meaning of the expression, not each word separately.' },
+  { context: 'dans le jardin', meanings: ['I garden in the garden.', 'You garden in the garden.', 'She gardens in the garden.', 'We garden in the garden.', 'You garden in the garden.', 'They garden in the garden.'],
+    family: [{ fr: 'le jardin', en: 'the garden' }, { fr: 'le jardinage', en: 'gardening' }, { fr: 'le jardinier', en: 'the gardener (masculine)' }],
+    note: 'Jardin is the shared base: jardiner names the action, jardinage the activity, and jardinier a person.' },
+]
+verbs.forEach((verb, index) => {
+  const example = examples[index]
+  verb.family = example.family
+  verb.family_note = example.note
+  verb.tenses[0].forms.forEach((form, row) => {
+    form.chunks = [[verb.id === 'avoir' ? "J'" : 'Je', 'Tu', 'Elle', 'Nous', 'Vous', 'Elles'][row], form.answer, example.context, '.']
+    form.meaning = example.meanings[row]
+  })
+})
+
+export const sentence = (chunks) => chunks.join(' ').replace(/(['’]) /g, '$1').replace(/ \./g, '.')
+
 export function validateVerbs(data) {
   const text = (value) => typeof value === 'string' && value.trim().length > 0
-  const require = (valid, path, message) => { if (!valid) throw new Error(`Verb Patterns ${path}: ${message}`) }
+  const require = (valid, path, message) => { if (!valid) throw new Error(`Verb Memory ${path}: ${message}`) }
   require(Array.isArray(data) && data.length > 0, 'verbs', 'provide verbs')
   const ids = new Set()
   data.forEach((verb, index) => {
@@ -52,6 +102,8 @@ export function validateVerbs(data) {
     require(verb && text(verb.id) && !ids.has(verb.id), `${path}.id`, 'provide a unique ID')
     ids.add(verb.id)
     require(text(verb.infinitive) && text(verb.meaning), path, 'provide an infinitive and English meaning')
+    require(text(verb.family_note) && Array.isArray(verb.family) &&
+      verb.family.every((word) => text(word?.fr) && text(word?.en)), `${path}.family`, 'provide translated family clues and a note')
     require(Array.isArray(verb.tenses) && verb.tenses.length > 0, `${path}.tenses`, 'provide authored tenses')
     const tenseIds = new Set()
     verb.tenses.forEach((tense, slot) => {
@@ -64,11 +116,16 @@ export function validateVerbs(data) {
       tense.forms.forEach((form, row) => {
         require(form && form.subject_id === subjects[row] && text(form.subject) && text(form.answer),
           `${location}.forms[${row}]`, 'provide the ordered subject and complete answer')
+        require(text(form.meaning) && Array.isArray(form.chunks) && form.chunks.length === 4 &&
+          form.chunks.every(text) && form.chunks[1] === form.answer && form.chunks[3] === '.',
+        `${location}.forms[${row}].chunks`, 'provide four exact sentence chunks and an English meaning')
         if (form.segments !== undefined) require(Array.isArray(form.segments) && form.segments.length > 0 &&
           form.segments.every((part) => part && text(part.text) && text(part.label)) &&
           form.segments.map((part) => part.text).join('') === form.answer,
         `${location}.forms[${row}].segments`, 'label segments that reconstruct the exact answer')
       })
+      require(new Set(tense.forms.map((form) => form.answer)).size > 1,
+        `${location}.forms`, 'provide distinct forms for the variation choices')
     })
   })
 }

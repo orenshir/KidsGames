@@ -51,10 +51,11 @@ learning gains from completion alone.
 - `tests/app.spec.js` and `tests/helpers.js`: browser behavior and layout checks.
 - `tests/screenshots.spec.js`: opt-in documentation screenshot capture.
 - `tools/serve.mjs`: local static server that exercises subpath hosting.
-- `word-families/`, `verb-patterns/`, `branching-stories/`: independent
-  single-player PWA baselines, with local content validators, manifests,
-  icons and scoped workers. They do not save learner data or change anchor
-  progress. Their cache prefixes must remain isolated.
+- `verb-patterns/`: Verb Memory, merging verb forms and word-family clues into
+  translated sentence games. `word-families/` is a compatibility shell importing
+  this same runtime, with its old install identity and a scoped worker caching
+  the shared assets. `branching-stories/` remains independent. They save no
+  learner data or anchor progress; cache prefixes remain isolated.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
 
 ## Commands
