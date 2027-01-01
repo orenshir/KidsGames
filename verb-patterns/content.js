@@ -53,15 +53,27 @@ verbs.push({
     })),
   }],
 }, {
-  id: 'jardiner', infinitive: 'jardiner', meaning: 'to garden',
+  id: 'aimer', infinitive: 'aimer', meaning: 'to like',
   tenses: [{
     id: 'present', label: 'Present · now or regularly',
-    construction_note: 'Like jouer, jardiner keeps its stem and changes the ending to match the subject.',
+    construction_note: 'Like jouer, aimer keeps its stem and changes the ending to match the subject.',
     forms: ['e', 'es', 'e', 'ons', 'ez', 'ent'].map((ending, index) => ({
       subject_id: ['je', 'tu', 'il', 'nous', 'vous', 'ils'][index],
       subject: ['je', 'tu', 'il / elle / on', 'nous', 'vous', 'ils / elles'][index],
-      answer: `jardin${ending}`,
-      segments: [{ text: 'jardin', label: 'stem' }, { text: ending, label: 'ending' }],
+      answer: `aim${ending}`,
+      segments: [{ text: 'aim', label: 'stem' }, { text: ending, label: 'ending' }],
+    })),
+  }],
+})
+
+verbs.push({
+  id: 'faire', infinitive: 'faire', meaning: 'to do / to make',
+  tenses: [{
+    id: 'present', label: 'Present · now or regularly',
+    construction_note: 'Faire is irregular. Learn each whole form with its subject; faire du vélo means to ride a bike.',
+    forms: ['fais', 'fais', 'fait', 'faisons', 'faites', 'font'].map((answer, index) => ({
+      subject_id: ['je', 'tu', 'il', 'nous', 'vous', 'ils'][index],
+      subject: ['je', 'tu', 'il / elle / on', 'nous', 'vous', 'ils / elles'][index], answer,
     })),
   }],
 })
@@ -76,16 +88,18 @@ const examples = [
     family: [], note: 'Aller ends in -er but is irregular. Do not copy the regular jouer endings onto it.' },
   { context: 'faim', meanings: ['I am hungry.', 'You are hungry.', 'She is hungry.', 'We are hungry.', 'You are hungry.', 'They are hungry.'],
     family: [], note: 'French uses avoir faim for being hungry. Translate the meaning of the expression, not each word separately.' },
-  { context: 'dans le jardin', meanings: ['I garden in the garden.', 'You garden in the garden.', 'She gardens in the garden.', 'We garden in the garden.', 'You garden in the garden.', 'They garden in the garden.'],
-    family: [{ fr: 'le jardin', en: 'the garden' }, { fr: 'le jardinage', en: 'gardening' }, { fr: 'le jardinier', en: 'the gardener (masculine)' }],
-    note: 'Jardin is the shared base: jardiner names the action, jardinage the activity, and jardinier a person.' },
+  { context: 'la musique', meanings: ['I like music.', 'You like music.', 'She likes music.', 'We like music.', 'You like music.', 'They like music.'],
+    family: [{ fr: 'un ami', en: 'a friend (masculine)' }, { fr: 'une amie', en: 'a friend (feminine)' }],
+    note: 'Aimer expresses liking. Ami and amie are related nouns, not conjugated forms of aimer.' },
+  { context: 'du vélo', meanings: ['I ride a bike.', 'You ride a bike.', 'She rides a bike.', 'We ride a bike.', 'You ride a bike.', 'They ride a bike.'],
+    family: [], note: 'Faire du vélo names an activity. Translate the whole expression, not faire on its own.' },
 ]
 verbs.forEach((verb, index) => {
   const example = examples[index]
   verb.family = example.family
   verb.family_note = example.note
   verb.tenses[0].forms.forEach((form, row) => {
-    form.chunks = [[verb.id === 'avoir' ? "J'" : 'Je', 'Tu', 'Elle', 'Nous', 'Vous', 'Elles'][row], form.answer, example.context, '.']
+    form.chunks = [[['avoir', 'aimer'].includes(verb.id) ? "J'" : 'Je', 'Tu', 'Elle', 'Nous', 'Vous', 'Elles'][row], form.answer, example.context, '.']
     form.meaning = example.meanings[row]
   })
 })

@@ -4,22 +4,49 @@ const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
 const status = document.querySelector('#status')
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
-let phase = 'study'
+let phase = 'home'
 let attempt = 0
 let verbIndex = 0
 let selected = []
 let feedback = ''
 let solved = false
+let choiceRound = 0
+let checkRound = 0
+let assisted = false
+let resetPending = false
+const progressKey = 'verb-patterns-recall-v1'
+let recalled = {}
 const notices = []
 let utterance = null
 let stopWaitingForVoice = null
 let storageAvailable = true
 try {
-  localStorage.setItem('verb-patterns-storage-check', '1')
-  localStorage.removeItem('verb-patterns-storage-check')
-} catch { storageAvailable = false }
+  const saved = JSON.parse(localStorage.getItem(progressKey) || '{}')
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Invalid verb recall save.')
+  for (const verb of verbs) {
+    if (saved[verb.id] === undefined) continue
+    if (!Array.isArray(saved[verb.id])) throw new Error('Invalid verb recall subjects.')
+    recalled[verb.id] = [...new Set(saved[verb.id].filter((id) =>
+      verb.tenses[0].forms.some((form) => form.subject_id === id)))]
+  }
+} catch (error) {
+  console.error('Verb Memory could not load progress', error)
+  storageAvailable = false
+  notices.push('Could not load saved recall progress.')
+}
+function saveProgress() {
+  try {
+    localStorage.setItem(progressKey, JSON.stringify(recalled))
+    storageAvailable = true
+  }
+  catch (error) {
+    console.error('Verb Memory could not save progress', error)
+    storageAvailable = false
+  }
+  notice()
+}
 function notice() {
-  status.textContent = [...notices, storageAvailable ? 'Practice stays in this session.' : 'Storage unavailable. Practice is session-only.'].join(' ')
+  status.textContent = [...notices, storageAvailable ? 'Recall checks save on this device.' : 'Progress saving unavailable. You can still practise.'].join(' ')
 }
 const speakerIcon = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
 function stopSpeech() {
@@ -86,64 +113,76 @@ function listen(text) {
 }
 function render(focus = true) {
   stopSpeech()
+  const button = (action, label, disabled = false) => `<button data-action="${action}" ${disabled ? 'disabled' : ''}>${label}</button>`
+  if (phase === 'home') {
+    view.innerHTML = `<h1 tabindex="-1">Choose a verb</h1><p>Talk about yourself, interests and everyday activities.</p>
+      <div class="verb-grid">${verbs.map((verb, index) => {
+        const count = recalled[verb.id]?.length || 0
+        return `<button data-verb="${index}"><strong lang="fr">${escape(verb.infinitive)}</strong>
+          <span>${escape(verb.meaning)}</span><small>${count ? `${count}/6 forms recalled` : 'Not checked yet'}</small></button>`
+      }).join('')}</div><p class="hint">Recalled = answered without help in a check. It is a snapshot, not mastery.</p>`
+    actions.innerHTML = button('reset', resetPending ? 'Confirm reset' : 'Reset recall') +
+      (resetPending ? button('cancel-reset', 'Keep progress') : '')
+    if (focus) view.querySelector('h1').focus()
+    return
+  }
   const verb = verbs[verbIndex]
   const tense = verb.tenses[0]
   const model = tense.forms[attempt % 6]
-  const practice = tense.forms[(attempt + 1) % 6]
-  const transfer = tense.forms[(attempt + 3) % 6]
+  const practice = tense.forms[(attempt + choiceRound + 1) % 6]
+  const transfer = tense.forms[(attempt + checkRound + 3) % 6]
   const choices = [practice.answer, tense.forms.find((form) => form.answer !== practice.answer).answer]
   if ((attempt + verbIndex) % 2) choices.reverse()
   const bank = [2, 0, 3, 1].map((slot) => (slot + attempt + verbIndex) % 4)
   const hear = (text) => `<button class="speaker" data-speak="${escape(text)}" aria-label="Hear ${escape(text)}">${speakerIcon}</button>`
   const example = (form) => `<p class="sentence" lang="fr">${escape(sentence(form.chunks))}</p><p>${escape(form.meaning)}</p>${hear(sentence(form.chunks))}`
-  view.innerHTML = `<h1 tabindex="-1"><span lang="fr">${escape(verb.infinitive)}</span> · ${escape(verb.meaning)} <button class="speaker" data-speak="${escape(verb.infinitive)}" aria-label="Hear ${escape(verb.infinitive)}" title="Hear ${escape(verb.infinitive)}">${speakerIcon}</button></h1>
-    <label for="verb">Choose a verb</label><select id="verb">${verbs.map((entry, index) =>
-      `<option value="${index}" ${index === verbIndex ? 'selected' : ''}>${escape(entry.infinitive)} · ${escape(entry.meaning)}</option>`).join('')}</select>
-    <h2>${({ study: 'Study the model', choice: 'Switch the subject', build: 'Rebuild from memory', reveal: 'Compare with the model', transfer: 'Try a new subject', result: 'Review your variation' })[phase]}</h2>
+  view.innerHTML = `<h1 tabindex="-1"><span lang="fr">${escape(verb.infinitive)}</span><span class="verb-meaning"> · ${escape(verb.meaning)}</span> <button class="speaker" data-speak="${escape(verb.infinitive)}" aria-label="Hear ${escape(verb.infinitive)}" title="Hear ${escape(verb.infinitive)}">${speakerIcon}</button></h1>
+    <h2>${({ study: 'Study the model', choice: `Switch the subject · ${choiceRound + 1}/3`, build: 'Sentence builder', reveal: 'Compare with the model', transfer: `Memory check · ${checkRound + 1}/6`, result: 'Check complete', reference: 'Forms & word-family clues' })[phase]}</h2>
     ${phase === 'study' ? `${example(model)}<p>${escape(tense.construction_note)}</p>
-      <details><summary>Forms &amp; word-family clues</summary><p>${escape(verb.family_note)}</p>
+      <p>Read, say or finger-trace the subject and verb. Play two games, then check all six subjects without a word bank.</p>` : ''}
+    ${phase === 'reference' ? `<p>${escape(verb.family_note)}</p>
       ${verb.family.map((word) => `<p><span lang="fr">${escape(word.fr)}</span> · ${escape(word.en)}</p>`).join('')}
-      <table><caption>${escape(tense.label)} · vous can mean plural or polite you</caption><tbody>${tense.forms.map((form) => `<tr><th scope="row" lang="fr">${escape(form.subject)}</th><td lang="fr">${escape(form.answer)}</td></tr>`).join('')}</tbody></table>
-      ${model.segments ? `<p>${model.segments.map((part) => `${escape(part.text)} (${escape(part.label)})`).join(' + ')}</p>` : ''}</details>` : ''}
+      <table><caption>${escape(tense.label)} · vous can mean plural or polite you. Recall snapshot:</caption><tbody>${tense.forms.map((form) => `<tr><th scope="row" lang="fr">${escape(form.subject)}</th><td lang="fr">${escape(form.answer)}</td><td class="hint">${recalled[verb.id]?.includes(form.subject_id) ? 'Recalled' : 'Not yet'}</td></tr>`).join('')}</tbody></table>
+      ${model.segments ? `<p>${model.segments.map((part) => `${escape(part.text)} (${escape(part.label)})`).join(' + ')}</p>` : ''}` : ''}
     ${phase === 'choice' ? `<p>${escape(practice.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([practice.chunks[0], '____', ...practice.chunks.slice(2)]))}</p>
       <p>Choose the form for this subject.</p><div class="bank">${choices.map((answer) => `<button data-choice="${escape(answer)}" lang="fr" ${solved ? 'disabled' : ''}>${escape(answer)}</button>`).join('')}</div>
-      ${solved ? example(practice) : ''}` : ''}
-    ${phase === 'build' ? `<p>${escape(model.meaning)}</p><p>Tap the four chunks in order. Tap a placed chunk to undo.</p>
+      ${solved ? hear(sentence(practice.chunks)) : ''}` : ''}
+    ${phase === 'build' ? `<p>${escape(model.meaning)}</p><p>Order the chunks. Tap a placed chunk to undo.</p>
       <div class="assembled" aria-label="Your sentence">${selected.length ? selected.map((slot, index) => `<button data-undo="${index}" lang="fr">${escape(model.chunks[slot])}</button>`).join('') : '<p>Your sentence goes here.</p>'}</div>
       <div class="bank">${bank.map((slot) => `<button data-part="${slot}" lang="fr" ${selected.includes(slot) ? 'disabled' : ''}>${escape(model.chunks[slot])}</button>`).join('')}</div>` : ''}
     ${phase === 'reveal' ? `${example(model)}<p>${escape(tense.construction_note)}</p>` : ''}
-    ${phase === 'transfer' ? `<p>${escape(transfer.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([transfer.chunks[0], '____', ...transfer.chunks.slice(2)]))}</p>
-      <label for="answer">Type the missing verb form</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" lang="fr"><p>No word bank this time. Think or say it first.</p>` : ''}
-    ${phase === 'result' ? `${example(transfer)}<p>${escape(tense.construction_note)}</p><p>Compare the subject and verb. You can revisit the model or try another variation.</p>` : ''}
+    ${phase === 'transfer' ? (solved ? `${example(transfer)}<p>${assisted ? 'Practised with help. Try a fresh check to recall this form independently.' : 'Recalled without help. Saved on this device when storage is available.'}</p>` :
+      `<p>${escape(transfer.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([transfer.chunks[0], '____', ...transfer.chunks.slice(2)]))}</p>
+        <label for="answer">Type the missing verb form</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" lang="fr"><p>No word bank. Review is always available.</p>`) : ''}
+    ${phase === 'result' ? `<p>${recalled[verb.id]?.length || 0}/6 forms recalled without help.</p>
+      <p>Review next: ${escape(tense.forms.filter((form) => !recalled[verb.id]?.includes(form.subject_id)).map((form) => form.subject).join(', ') || 'none from this check')}.</p>
+      <p>This is a recall snapshot, not a mastery claim. Revisit the model or retry any forms that needed help.</p>` : ''}
     <p id="feedback" role="status" tabindex="-1">${escape(feedback)}</p><p id="speech-note" class="speech-note" role="status"></p>`
   if (['build', 'transfer'].includes(phase) || (phase === 'choice' && !solved)) view.querySelector('h1 [data-speak]').remove()
-  const button = (action, label, disabled = false) => `<button data-action="${action}" ${disabled ? 'disabled' : ''}>${label}</button>`
   actions.innerHTML = ({
-    study: button('choice', 'Practise a variation') + button('build', 'Hide & rebuild'),
-    choice: button('build', solved ? 'Hide & rebuild' : 'Skip to rebuild'),
+    study: button('choice', 'Play memory games') + button('start-check', 'Check my memory'),
+    reference: button('study', 'Back to model'),
+    choice: button('next-choice', 'Next subject', !solved) + button('build', 'Sentence builder'),
     build: button('check', 'Check sentence', selected.length !== 4) + button('study', 'Review model'),
-    reveal: button('transfer', 'Try a new subject') + button('build', 'Rebuild again'),
-    transfer: button('check-transfer', 'Check form') + button('study', 'Review model'),
-    result: button('next', 'Another variation') + button('study', 'Review model'),
+    reveal: button('start-check', 'Check my memory') + button('build', 'Build again'),
+    transfer: solved ? button('next-check', checkRound === 5 ? 'See recall summary' : 'Next subject') :
+      button('check-transfer', 'Check form') + button('help', 'Review this form'),
+    result: button('start-check', 'Check again') + button('next', 'Practise again'),
   })[phase]
-  view.querySelector('#verb').addEventListener('change', (event) => {
-    const hadFocus = document.activeElement === event.target
-    verbIndex = Number(event.target.value)
-    phase = 'study'
-    attempt = 0
-    selected = []; feedback = ''; solved = false
-    render(false)
-    if (hadFocus) view.querySelector('#verb').focus()
-  })
-  view.querySelector('details')?.addEventListener('toggle', stopSpeech)
+  if (phase === 'study') view.querySelector('#speech-note').insertAdjacentHTML('beforebegin', button('reference', 'Forms & clues'))
+  if (phase === 'reference') view.classList.add('reference')
+  else view.classList.remove('reference')
+  view.insertAdjacentHTML('afterbegin', `<button class="back" data-action="home">Verbs</button>`)
   if (focus) view.querySelector('h1').focus()
 }
 function act(action) {
-  const forms = verbs[verbIndex].tenses[0].forms
+  const verb = verbs[verbIndex]
+  const forms = verb.tenses[0].forms
+  const target = forms[(attempt + checkRound + 3) % 6]
   if (action === 'check') {
     if (selected.length !== 4) return
     if (!selected.every((slot, index) => slot === index)) {
-      feedback = 'Not quite. Think about who acts, the verb, then the place or expression. Undo a chunk or review the model.'
+      feedback = 'Not quite. Order: subject, verb, expression, full stop. Undo and retry.'
       render(false)
       view.querySelector('#feedback').focus()
       return
@@ -151,14 +190,48 @@ function act(action) {
     phase = 'reveal'; feedback = 'You rebuilt the exact model. Read it with its meaning.'
   } else if (action === 'check-transfer') {
     const input = view.querySelector('#answer')
-    if (input.value.trim().normalize('NFC') !== forms[(attempt + 3) % 6].answer) {
-      view.querySelector('#feedback').textContent = `Not quite. ${verbs[verbIndex].tenses[0].construction_note} Try again or review the model.`
+    if (!input || solved) return
+    if (input.value.trim().normalize('NFC').toLocaleLowerCase('fr') !== target.answer) {
+      assisted = true
+      recalled[verb.id] = (recalled[verb.id] || []).filter((id) => id !== target.subject_id)
+      saveProgress()
+      feedback = `Not quite. ${target.chunks[0]} needs its own verb form. Retry or review this form for the model.`
+      view.querySelector('#feedback').textContent = feedback
       input.focus()
       return
     }
-    phase = 'result'; feedback = 'That form fits the new subject.'
+    solved = true
+    if (!assisted) {
+      recalled[verb.id] = [...new Set([...(recalled[verb.id] || []), target.subject_id])]
+      saveProgress()
+    }
+    feedback = 'That form fits the new subject.'
+  } else if (action === 'help') {
+    assisted = true
+    recalled[verb.id] = (recalled[verb.id] || []).filter((id) => id !== target.subject_id)
+    saveProgress()
+    feedback = `Model: ${sentence(target.chunks)} ${target.meaning} Read it, then try the form. This round is supported practice.`
+  } else if (action === 'next-choice') {
+    if (!solved) return
+    choiceRound++
+    if (choiceRound === 3) phase = 'build'
+    selected = []; feedback = ''; solved = false
+  } else if (action === 'next-check') {
+    if (!solved) return
+    checkRound++
+    if (checkRound === 6) phase = 'result'
+    feedback = ''; solved = false; assisted = false
+  } else if (action === 'reset') {
+    if (resetPending) { recalled = {}; saveProgress(); resetPending = false }
+    else resetPending = true
+  } else if (action === 'cancel-reset') {
+    resetPending = false
   } else {
-    if (action === 'next') { attempt++; phase = 'study' } else phase = action
+    if (action === 'next') { attempt++; phase = 'study' }
+    else if (action === 'start-check') { checkRound = 0; assisted = false; phase = 'transfer' }
+    else phase = action
+    if (phase === 'choice') choiceRound = 0
+    if (phase === 'home') { resetPending = false; view.classList.remove('reference') }
     selected = []; feedback = ''; solved = false
   }
   render()
@@ -168,6 +241,15 @@ actions.addEventListener('click', (event) => {
   if (button && !button.disabled) act(button.dataset.action)
 })
 view.addEventListener('click', (event) => {
+  const verbButton = event.target.closest('[data-verb]')
+  const actionButton = event.target.closest('[data-action]')
+  if (verbButton) {
+    verbIndex = Number(verbButton.dataset.verb)
+    phase = 'study'; attempt = 0; selected = []; feedback = ''; solved = false
+    render()
+    return
+  }
+  if (actionButton) { act(actionButton.dataset.action); return }
   const button = event.target.closest('[data-speak]')
   if (button) { listen(button.dataset.speak); return }
   const part = event.target.closest('[data-part]')
@@ -177,7 +259,7 @@ view.addEventListener('click', (event) => {
   else if (undo) selected.splice(Number(undo.dataset.undo), 1)
   else if (choice && !choice.disabled) {
     const verb = verbs[verbIndex]
-    const target = verb.tenses[0].forms[(attempt + 1) % 6]
+    const target = verb.tenses[0].forms[(attempt + choiceRound + 1) % 6]
     solved = choice.dataset.choice === target.answer
     feedback = solved ? `That fits: ${sentence(target.chunks)} ${target.meaning}` :
       `Not quite. Match ${target.chunks[0]} with its verb form. ${verb.tenses[0].construction_note} Try again.`
