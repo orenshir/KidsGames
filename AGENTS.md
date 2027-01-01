@@ -66,8 +66,8 @@ learning gains from completion alone.
   validators and on-device speech. `topics.js` adds validated bilingual models
   and vocabulary for all B.C. Grades 6–8 content categories; README maps them.
   Optional supported/typed pattern checks never
-  save progress. Its `french-scroll-` worker caches shared assets too. It is not
-  yet included in the Pages staging list.
+  save progress. Its `french-scroll-` worker caches shared assets too. Pages
+  stages it alongside Petit Ancrage.
 
 ## Commands
 
@@ -136,7 +136,7 @@ the existing CI browser setup is unchanged.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
   Each app uses its own worker version and cache prefix. Pages staging includes
-  all four app directories alongside the root directory files. Petit Ancrage uses
+  all five app directories alongside the root directory files. Petit Ancrage uses
   `petit-ancrage-` caches; legacy `bc-french-anchor-` caches remain untouched.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.
