@@ -20,31 +20,60 @@ const notices = []
 let utterance = null
 let stopWaitingForVoice = null
 let storageAvailable = true
-try {
+function readSavedProgress() {
   const saved = JSON.parse(localStorage.getItem(progressKey) || '{}')
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Invalid verb recall save.')
+  const next = {}
   for (const verb of verbs) {
     if (saved[verb.id] === undefined) continue
     if (!Array.isArray(saved[verb.id])) throw new Error('Invalid verb recall subjects.')
-    recalled[verb.id] = [...new Set(saved[verb.id].filter((id) =>
+    next[verb.id] = [...new Set(saved[verb.id].filter((id) =>
       verb.tenses[0].forms.some((form) => form.subject_id === id)))]
   }
+  return next
+}
+try {
+  recalled = readSavedProgress()
 } catch (error) {
   console.error('Verb Memory could not load progress', error)
   storageAvailable = false
   notices.push('Could not load saved recall progress.')
 }
-function saveProgress() {
+function saveProgress(mutator) {
   try {
-    localStorage.setItem(progressKey, JSON.stringify(recalled))
+    const latest = readSavedProgress()
+    mutator(latest)
+    localStorage.setItem(progressKey, JSON.stringify(latest))
+    recalled = latest
     storageAvailable = true
   }
   catch (error) {
     console.error('Verb Memory could not save progress', error)
+    mutator(recalled)
     storageAvailable = false
   }
   notice()
 }
+function setSubjectProgress(verbId, subjectId, shouldRecall) {
+  saveProgress((latest) => {
+    const subjects = new Set(latest[verbId] || [])
+    if (shouldRecall) subjects.add(subjectId)
+    else subjects.delete(subjectId)
+    if (subjects.size) latest[verbId] = [...subjects]
+    else delete latest[verbId]
+  })
+}
+window.addEventListener('storage', (event) => {
+  if (event.key !== progressKey && event.key !== null) return
+  try {
+    recalled = readSavedProgress()
+    storageAvailable = true
+  } catch (error) {
+    console.error('Verb Memory could not synchronize progress', error)
+  }
+  render(false)
+  notice()
+})
 function notice() {
   status.textContent = [...notices, storageAvailable ? 'Recall checks save on this device.' : 'Progress saving unavailable. You can still practise.'].join(' ')
 }
@@ -193,8 +222,7 @@ function act(action) {
     if (!input || solved) return
     if (input.value.trim().normalize('NFC').toLocaleLowerCase('fr') !== target.answer) {
       assisted = true
-      recalled[verb.id] = (recalled[verb.id] || []).filter((id) => id !== target.subject_id)
-      saveProgress()
+      setSubjectProgress(verb.id, target.subject_id, false)
       feedback = `Not quite. ${target.chunks[0]} needs its own verb form. Retry or review this form for the model.`
       view.querySelector('#feedback').textContent = feedback
       input.focus()
@@ -202,14 +230,12 @@ function act(action) {
     }
     solved = true
     if (!assisted) {
-      recalled[verb.id] = [...new Set([...(recalled[verb.id] || []), target.subject_id])]
-      saveProgress()
+      setSubjectProgress(verb.id, target.subject_id, true)
     }
     feedback = 'That form fits the new subject.'
   } else if (action === 'help') {
     assisted = true
-    recalled[verb.id] = (recalled[verb.id] || []).filter((id) => id !== target.subject_id)
-    saveProgress()
+    setSubjectProgress(verb.id, target.subject_id, false)
     feedback = `Model: ${sentence(target.chunks)} ${target.meaning} Read it, then try the form. This round is supported practice.`
   } else if (action === 'next-choice') {
     if (!solved) return
@@ -222,7 +248,7 @@ function act(action) {
     if (checkRound === 6) phase = 'result'
     feedback = ''; solved = false; assisted = false
   } else if (action === 'reset') {
-    if (resetPending) { recalled = {}; saveProgress(); resetPending = false }
+    if (resetPending) { saveProgress((latest) => Object.keys(latest).forEach((id) => delete latest[id])); resetPending = false }
     else resetPending = true
   } else if (action === 'cancel-reset') {
     resetPending = false

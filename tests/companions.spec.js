@@ -286,6 +286,34 @@ test('Verb Memory records only independent recall, allows review, and resets wit
   await expect(page.locator('[data-verb] small')).toHaveText(verbs.map(() => 'Not checked yet'))
 })
 
+test('Verb Memory merges recall changes across open verb and compatibility instances', async ({ page, context }) => {
+  const other = await context.newPage()
+  await page.goto('./verb-patterns/')
+  await other.goto('./word-families/')
+  await page.locator('[data-verb="1"]').click()
+  await page.getByRole('button', { name: 'Check my memory' }).click()
+  await page.locator('#answer').fill('sommes')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Next subject' }).click()
+  await page.getByRole('button', { name: 'Verbs', exact: true }).click()
+
+  await other.locator('[data-verb="0"]').click()
+  await other.getByRole('button', { name: 'Check my memory' }).click()
+  await other.locator('#answer').fill('jouons')
+  await other.keyboard.press('Enter')
+  await other.getByRole('button', { name: 'Next subject' }).click()
+  await other.getByRole('button', { name: 'Verbs', exact: true }).click()
+  await expect(page.locator('[data-verb="0"]')).toContainText('1/6 forms recalled')
+  await expect(page.locator('[data-verb="1"]')).toContainText('1/6 forms recalled')
+  await expect(other.locator('[data-verb="0"]')).toContainText('1/6 forms recalled')
+  await expect(other.locator('[data-verb="1"]')).toContainText('1/6 forms recalled')
+
+  await page.getByRole('button', { name: 'Reset recall' }).click()
+  await page.getByRole('button', { name: 'Confirm reset' }).click()
+  await expect(other.locator('[data-verb] small')).toHaveText(verbs.map(() => 'Not checked yet'))
+  await other.close()
+})
+
 test('Verb Memory keeps playing when progress storage fails', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new Error('Storage blocked') }
@@ -619,13 +647,15 @@ for (const app of apps) {
     })
     await page.goto(`./${app}/`)
     await expect(page.locator('h1')).toBeVisible()
-    if (app !== 'branching-stories') {
+    if (app === 'branching-stories') {
+      await page.getByRole('button', { name: 'Next sentence' }).click()
+      await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)
+    } else if (app === 'verb-patterns' || app === 'word-families') {
+      await expect(page.locator('#status')).toContainText('Progress saving unavailable')
+    } else {
       await expect(page.locator('#status')).toContainText('session-only')
       await page.getByRole('button', { name: 'Hide & rebuild' }).click()
       await expect(page.getByRole('button', { name: 'Check sentence' })).toBeVisible()
-    } else {
-      await page.getByRole('button', { name: 'Next sentence' }).click()
-      await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)
     }
   })
 }
