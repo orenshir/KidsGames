@@ -3,12 +3,12 @@
 body { margin: 0; }
 .app { max-width: 480px; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: #fffdf6; }
 header { height: 48px; flex-shrink: 0; padding: 8px 16px; background: #174d46; color: white; }
-main { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; overflow-wrap: anywhere; }
-h1 { font-size: 1.4rem; margin: 0 0 16px; }
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; overflow-wrap: anywhere; }
+h1 { font-size: 1.25rem; margin: 0 0 8px; }
 h2 { font-size: 1.15rem; }
 p { margin: 12px 0; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 10px 6px; border-bottom: 1px solid #6b8375; text-align: left; }
+th, td { padding: 6px; border-bottom: 1px solid #6b8375; text-align: left; }
 .missing { border-bottom: 2px dashed; font-size: 16px; }
 button, select, summary { font: inherit; min-height: 48px; }
 select { display: block; width: 100%; padding: 8px; border: 2px solid #174d46; border-radius: 8px; background: white; color: #173c36; }
@@ -37,4 +37,19 @@ h1 .speaker { margin-left: 6px; }
 td .speaker { float: right; }
 .speech-note { min-height: 24px; font-size: 14px; }
 #status { flex-shrink: 0; font-size: 14px; padding: 0 12px; margin: 0 0 6px; }
+.verb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.verb-grid button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 96px; padding: 8px; }
+.verb-grid strong { font-size: 1.25rem; }
+.verb-meaning { font-size: 14px; font-weight: 400; }
+.verb-grid span, .verb-grid small, .hint { font-size: 14px; }
+.verb-grid small { margin-top: auto; font-weight: 650; }
+.back { width: auto; float: right; margin-left: 6px; padding: 8px; }
+.reference h1 { clear: both; }
+@media (max-height: 700px) {
+  .verb-grid button { min-height: 88px; padding: 6px; }
+  .sentence { font-size: 1.1rem; }
+  .bank, .assembled { margin: 8px 0; }
+  button { padding: 8px; }
+  #feedback:empty, #speech-note:empty { display: none; }
+}
 :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }

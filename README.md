@@ -41,7 +41,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
-| [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Translated sentence games for jouer, être, aller, avoir and jardiner, with word-family clues |
+| [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Compact verb picker, sentence games and independent six-subject recall for jouer, être, aller, avoir, aimer and faire |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | A modern French fable, one sentence at a time, with English translations and optional on-device French speakers |
 
 Visit each companion online and wait for **Saved for offline** before installing
@@ -52,27 +52,41 @@ same app-specific artwork. Regenerate the directory and companion PNGs with
 `PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
 dependencies and Chrome; the anchor retains its existing icon maker.
 No companion saves answers,
-review queues or reading state. Reload restarts practice; unavailable storage
-does not block use. Anchor completions and its existing guided exercises remain
+review queues or reading state. Verb Memory saves only independently recalled
+subject IDs per verb in `verb-patterns-recall-v1`, shared with its compatibility
+route. Reload returns to the picker with those counts; unfinished games are not saved.
+Reset recall requires two taps; unavailable storage does not block play and is
+reported explicitly. Anchor completions and its existing guided exercises remain
 unchanged. Optional scheduling, full-sentence spelling entry, extra tenses and generic Recall
 Cards remain deferred. Verb Memory's objective is to recall a useful present-tense
 sentence and change its verb form for a new subject while preserving its meaning.
 This supports [B.C. Core French Grade 8](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french)
-common verbs and sentence structures, communicating interests and everyday
-activities, and using patterns and context to understand meaning. Models include
+common, high-frequency vocabulary and sentence structures: describing personal
+interests, preferences and physical states in the present. These are locally
+selected common beginner verbs, not a provincially prescribed verb list.
+Models include
 *Je joue au parc.* (I play at the park), *Je suis à la maison.* (I am at home),
 *Je vais au parc.* (I go to the park), *J'ai faim.* (I am hungry), and
-*Je jardine dans le jardin.* (I garden in the garden).
+*J'aime la musique.* (I like music), and *Je fais du vélo.* (I ride a bike).
 
-Study a translated model; optionally choose a form for another subject with
-explanatory feedback; hide and rebuild the exact sentence from four chunks;
-reveal and compare; then type a verb for a new subject without a word bank.
-Review and retry are unlimited. Another variation rotates the model across all
-six subjects and revisits prior patterns. Regular jouer and jardiner explicitly
-contrast with irregular être, aller and avoir. Word-family clues distinguish
-actions from related nouns (joueur, joueuse, jeu; jardin, jardinage, jardinier)
+Start with a six-card verb picker designed without scrolling at 320 × 640 through
+480 × 854. Each card shows how many of its six subject forms were recalled
+without help. Study a translated model, switch subjects in three form-choice
+rounds with explanatory feedback, then assemble the sentence from four chunks
+and compare with the model. There is no Hide action. A separate **Check my memory**
+challenge asks for all six verb forms without a word bank, one meaningful sentence
+at a time. Review this form gives the exact translated model; retries are unlimited.
+Only a correct first answer without review records independent recall. A miss or
+review clears that subject's previous recall flag; a fresh check can restore it.
+Partial counts persist, and completing games alone never earns a recall flag.
+Counts are a recall snapshot, not a claim of memorization or mastery.
+Practise again rotates the model across all six subjects and revisits prior patterns.
+Regular jouer and aimer explicitly contrast with irregular être, aller, avoir and faire.
+Word-family clues distinguish
+actions from related nouns (joueur, joueuse, jeu; ami, amie)
 without pretending all related words follow one conjugation rule. The six-form
-table and family explanations live in a collapsed study section. English
+table and family explanations live on a separate reference screen, where longer
+content can scroll without crowding the games. English
 translations are always available; optional listening and finger-tracing provide
 other routes, never requirements. There are no timers, scores or penalties.
 
