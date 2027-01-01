@@ -1,4 +1,9 @@
-const $ = (selector) => document.querySelector(selector)
+import { $, escape, action } from './dom.js'
+import { validateChapters } from './content.js'
+import { today, hash, shuffle, sentenceBits as splitSentence, adjacentCells } from './puzzle.js'
+import { createAudio } from './audio.js'
+import { createViews } from './views.js'
+
 const STORAGE_KEY = 'bc-french-anchor-progress-v1'
 const PROOFREADER_KEY = 'bc-french-proofreader-v1'
 let proofreaderQueue = []
@@ -28,13 +33,10 @@ let chapter = null
 let session = null
 let round = null
 let peekTimer
-let audio
 let offlineReady = false
 let resetArmed = false
 let lastRuleTag = null
 let focusAfterRender = false
-let utterance = null
-let stopWaitingForVoice = null
 const navigation = new Map()
 let restoringHistory = false
 const exerciseScreens = ['builder', 'pattern', 'memory', 'proofreader', 'journey-results']
@@ -74,149 +76,7 @@ function restoreNavigation(event) {
   restoringHistory = false
 }
 
-const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[char]))
-const action = (name, label, className = '', attributes = '') =>
-  `<button data-action="${name}" class="${className}" ${attributes}>${label}</button>`
-const today = () => {
-  const date = new Date()
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-function validateChapters(items) {
-  const require = (valid, path, message) => {
-    if (!valid) throw new Error(`${path}: ${message}`)
-  }
-  const text = (value) => typeof value === 'string' && value.trim().length > 0
-  const ids = new Set()
-  require(Array.isArray(items) && items.length > 0, 'puzzles.json', 'provide at least one chapter')
-  for (const [index, item] of items.entries()) {
-    const path = `puzzles.json[${index}]`
-    require(item && typeof item === 'object', path, 'provide a chapter object')
-    for (const key of ['id', 'title', 'learning_goal', 'meaning', 'bc_strand', 'culture_note', 'micro_rule', 'contrast_example']) {
-      require(text(item[key]), `${path}.${key}`, 'provide non-empty text')
-    }
-    require(!ids.has(item.id), `${path}.id`, 'chapter IDs must be unique')
-    ids.add(item.id)
-    require(item.rule_clauses && typeof item.rule_clauses === 'object' && !Array.isArray(item.rule_clauses),
-      `${path}.rule_clauses`, 'provide keyed rule explanations')
-    for (const [tag, clause] of Object.entries(item.rule_clauses)) {
-      require(text(tag) && text(clause), `${path}.rule_clauses`, 'provide non-empty tags and explanations')
-    }
-    const rule = (value, location) => require(text(value) && Object.hasOwn(item.rule_clauses, value),
-      location, 'rule_tag must name a rule_clauses entry')
-    require(Array.isArray(item.anchor_chunks) && item.anchor_chunks.length === 4,
-      `${path}.anchor_chunks`, 'provide four chunks')
-    item.anchor_chunks.forEach((chunk, slot) => {
-      const location = `${path}.anchor_chunks[${slot}]`
-      require(chunk && text(chunk.text) && text(chunk.role), location, 'provide text and role')
-      rule(chunk.rule_tag, `${location}.rule_tag`)
-    })
-    if (item.vocabulary !== undefined) {
-      require(Array.isArray(item.vocabulary), `${path}.vocabulary`, 'provide an array')
-      const vocabularyIds = new Set()
-      item.vocabulary.forEach((entry, slot) => {
-        const location = `${path}.vocabulary[${slot}]`
-        require(entry && text(entry.id) && !vocabularyIds.has(entry.id),
-          `${location}.id`, 'provide a non-empty, unique vocabulary ID')
-        vocabularyIds.add(entry.id)
-        require(Number.isInteger(entry.chunk_index) && entry.chunk_index >= 0 &&
-          entry.chunk_index < item.anchor_chunks.length,
-        `${location}.chunk_index`, 'reference an existing anchor chunk')
-        require(text(entry.surface) && item.anchor_chunks[entry.chunk_index].text.includes(entry.surface),
-          `${location}.surface`, 'provide an exact substring of the referenced chunk')
-        require(text(entry.meaning), `${location}.meaning`, 'provide a non-empty English meaning')
-      })
-    }
-    require(Array.isArray(item.proofreader_cards) && item.proofreader_cards.length >= 2,
-      `${path}.proofreader_cards`, 'provide at least two proofreader cards')
-    const cardIds = new Set()
-    item.proofreader_cards.forEach((card, slot) => {
-      const location = `${path}.proofreader_cards[${slot}]`
-      require(card && text(card.id) && !cardIds.has(card.id), location, 'provide a unique card ID')
-      cardIds.add(card.id)
-      rule(card.rule_tag, `${location}.rule_tag`)
-      require(Number.isInteger(card.clause_index) &&
-        Object.keys(item.rule_clauses)[card.clause_index] === card.rule_tag,
-      `${location}.clause_index`, 'index must match rule_tag in rule_clauses insertion order')
-      require(['text_msg', 'sign', 'teen_note'].includes(card.note_type),
-        `${location}.note_type`, 'use text_msg, sign, or teen_note')
-      require(Array.isArray(card.tokens) && card.tokens.length >= 2 && card.tokens.length <= 16 &&
-        card.tokens.every(text), `${location}.tokens`, 'provide 2–16 non-empty word or punctuation tokens')
-      require(Array.isArray(card.errors) && card.errors.length <= 2,
-        `${location}.errors`, 'provide zero, one, or two errors')
-      const errorIndices = new Set()
-      card.errors.forEach((error, position) => {
-        const errorPath = `${location}.errors[${position}]`
-        require(error && Number.isInteger(error.token_index) && error.token_index >= 0 &&
-          error.token_index < card.tokens.length && !errorIndices.has(error.token_index),
-        `${errorPath}.token_index`, 'provide a unique index into tokens')
-        errorIndices.add(error.token_index)
-        require(Array.isArray(error.fixes) && error.fixes.length === 3 &&
-          error.fixes.every(text) && new Set(error.fixes).size === 3,
-        `${errorPath}.fixes`, 'provide three distinct repairs')
-        require(error.fixes.includes(error.correct_fix) &&
-          error.correct_fix !== card.tokens[error.token_index],
-        `${errorPath}.correct_fix`, 'correct_fix must be a repair that changes the token')
-        require(text(error.one_line_rule), `${errorPath}.one_line_rule`, 'provide a short repair explanation')
-      })
-      require(text(card.clean_explanation), `${location}.clean_explanation`, 'explain the correct note')
-    })
-    require(item.proofreader_cards.some((card) => card.errors.length === 0) &&
-      item.proofreader_cards.some((card) => card.errors.length > 0),
-    `${path}.proofreader_cards`, 'include a clean note and a sabotaged note')
-    for (const key of ['word_sentence', 'pattern_match']) {
-      const data = item[key]
-      const location = `${path}.${key}`
-      require(data && typeof data === 'object', location, 'provide exercise data')
-      rule(data.rule_tag, `${location}.rule_tag`)
-      require(Number.isInteger(data.clause_index) && Object.keys(item.rule_clauses)[data.clause_index] === data.rule_tag,
-        `${location}.clause_index`, 'index must match rule_tag in rule_clauses insertion order')
-    }
-    const word = item.word_sentence
-    require(text(word.en) && text(word.he), `${path}.word_sentence`, 'provide English and Hebrew meanings')
-    require(Array.isArray(word.target_tiles) && word.target_tiles.length === 4 &&
-      word.target_tiles.every((tile, slot) => tile === item.anchor_chunks[slot].text),
-    `${path}.word_sentence.target_tiles`, 'provide the four exact anchor chunks in order')
-    require(Array.isArray(word.distractor_tiles) && [1, 2].includes(word.distractor_tiles.length) &&
-      word.distractor_tiles.every((tile) => text(tile) && !word.target_tiles.includes(tile)) &&
-      new Set(word.distractor_tiles).size === word.distractor_tiles.length,
-    `${path}.word_sentence.distractor_tiles`, 'provide one or two distinct near-miss chunks')
-    const pattern = item.pattern_match
-    require(Array.isArray(pattern.choices) && pattern.choices.length === 2 &&
-      pattern.choices.every(text) && new Set(pattern.choices).size === 2,
-    `${path}.pattern_match.choices`, 'provide two distinct candidate words')
-    require(Array.isArray(pattern.sentences) && pattern.sentences.length === 2,
-      `${path}.pattern_match.sentences`, 'provide exactly two sentences')
-    pattern.sentences.forEach((sentence, slot) => {
-      const valid = Array.isArray(sentence?.valid_choice) ? sentence.valid_choice : [sentence?.valid_choice]
-      require(sentence && typeof sentence.before === 'string' && typeof sentence.after === 'string' &&
-        text(sentence.before + sentence.after) && text(sentence.why) && valid.length > 0 &&
-        new Set(valid).size === valid.length && valid.every((choice) => pattern.choices.includes(choice)),
-      `${path}.pattern_match.sentences[${slot}]`, 'provide sentence parts, a reason, and valid candidate choices')
-    })
-    require(Array.isArray(item.memory_pairs) && item.memory_pairs.length === 6 &&
-      item.memory_pairs.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(text)) &&
-      new Set(item.memory_pairs.flat()).size === 12,
-    `${path}.memory_pairs`, 'provide six pairs with twelve distinct short texts')
-  }
-}
 const completionCount = () => chapters.filter((item) => progress.completed.includes(item.id)).length
-function hash(text) {
-  let seed = 2166136261
-  for (const char of text) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619)
-  return seed >>> 0
-}
-function shuffle(items, seed) {
-  const result = [...items]
-  let value = hash(seed)
-  for (let index = result.length - 1; index > 0; index--) {
-    value = (Math.imul(value, 1664525) + 1013904223) >>> 0
-    const target = value % (index + 1)
-    ;[result[index], result[target]] = [result[target], result[index]]
-  }
-  return result
-}
 function normalizeProgress(saved) {
   return {
     completed: [...new Set(saved.completed.filter((id) => typeof id === 'string'))],
@@ -233,133 +93,12 @@ function persist() {
 }
 function announce(text) { $('#announcement').textContent = text }
 const keySentence = () => chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
-function sentenceBits() {
-  const words = []
-  let pending = ''
-  for (const token of keySentence().trim().split(/\s+/).filter(Boolean)) {
-    if (/[\p{L}\p{N}]/u.test(token)) {
-      words.push(pending ? `${pending} ${token}` : token)
-      pending = ''
-    } else if (words.length) {
-      words[words.length - 1] += ` ${token}`
-    } else {
-      pending = pending ? `${pending} ${token}` : token
-    }
-  }
-  if (words.length < 8) return []
-  return Array.from({ length: 8 }, (_, index) =>
-    words.slice(Math.floor(index * words.length / 8), Math.floor((index + 1) * words.length / 8)).join(' '))
-}
-function adjacentCells(index) {
-  return Array.from({ length: 9 }, (_, cell) => cell).filter((cell) =>
-    Math.abs(Math.floor(cell / 3) - Math.floor(index / 3)) + Math.abs(cell % 3 - index % 3) === 1)
-}
+const sentenceBits = () => splitSentence(keySentence())
 const arranged = () => session.grid.cells[8] === null &&
   session.grid.cells.slice(0, 8).every((bit, index) => session.grid.bits[bit] === session.grid.bits[index])
 const listenButton = (text = keySentence(), label = 'Hear the chapter sentence') => action('listen',
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   'listen', `data-text="${escape(text)}" aria-label="${escape(label)}" title="${escape(label)}"`)
-function stopSpeech() {
-  stopWaitingForVoice?.()
-  if (!utterance) return
-  utterance = null
-  window.speechSynthesis.cancel()
-}
-function speechNotice(message, note = $('#speech-note')) {
-  if (note) {
-    note.textContent = message
-    note.hidden = false
-  }
-  announce(message)
-}
-function frenchVoice() {
-  const voices = window.speechSynthesis.getVoices().filter((voice) =>
-    voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
-  return voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
-}
-function listen(text, note = $('#speech-note')) {
-  stopSpeech()
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    speechNotice('Text-to-speech is unavailable on this device. You can still read the French aloud.', note)
-    return
-  }
-  try {
-    const voice = frenchVoice()
-    if (!voice) {
-      speechNotice('Loading on-device French voices…', note)
-      const synthesis = window.speechSynthesis
-      const checkVoice = (finished = false) => {
-        try {
-          if (!note?.isConnected || (note.closest('dialog') && !note.closest('dialog').open)) {
-            stopSpeech()
-            return
-          }
-          if (frenchVoice()) {
-            stopWaitingForVoice()
-            listen(text, note)
-          } else if (finished) {
-            stopWaitingForVoice()
-            speechNotice(synthesis.getVoices().length
-              ? 'No on-device French voice is ready. Enable or download a French voice in your phone’s speech settings, then try again.'
-              : 'Your browser has not provided any speech voices. Try again, or check that a French voice is enabled in your phone’s speech settings.', note)
-          }
-        } catch {
-          stopSpeech()
-          speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.', note)
-        }
-      }
-      const onVoicesChanged = () => checkVoice()
-      const timer = setTimeout(() => checkVoice(true), 2000)
-      stopWaitingForVoice = () => {
-        clearTimeout(timer)
-        synthesis.removeEventListener('voiceschanged', onVoicesChanged)
-        stopWaitingForVoice = null
-      }
-      synthesis.addEventListener('voiceschanged', onVoicesChanged)
-      return
-    }
-    const sentence = new SpeechSynthesisUtterance(text)
-    sentence.voice = voice
-    sentence.lang = voice.lang
-    sentence.onend = () => { if (utterance === sentence) utterance = null }
-    sentence.onerror = () => {
-      if (utterance !== sentence) return
-      utterance = null
-      speechNotice('The sentence could not be spoken. Check your phone’s speech settings and try again.', note)
-    }
-    if (note) note.hidden = true
-    utterance = sentence
-    window.speechSynthesis.speak(sentence)
-  } catch {
-    stopSpeech()
-    speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.', note)
-  }
-}
-function sound(kind) {
-  if (!progress.sound) return
-  try {
-    audio ??= new (window.AudioContext || window.webkitAudioContext)()
-    void audio.resume()
-    const notes = {
-      tap: [[440, 0, .05]],
-      lock: [[523, 0, .12], [659, .1, .14]],
-      error: [[155, 0, .14], [130, .12, .12]],
-    }[kind]
-    for (const [frequency, delay, duration] of notes) {
-      const oscillator = audio.createOscillator()
-      const gain = audio.createGain()
-      const start = audio.currentTime + delay
-      oscillator.type = kind === 'error' ? 'triangle' : 'sine'
-      oscillator.frequency.value = frequency
-      gain.gain.setValueAtTime(.0001, start)
-      gain.gain.exponentialRampToValueAtTime(.08, start + .01)
-      gain.gain.exponentialRampToValueAtTime(.0001, start + duration)
-      oscillator.connect(gain).connect(audio.destination)
-      oscillator.start(start)
-      oscillator.stop(start + duration + .02)
-    }
-  } catch { announce('Sound is unavailable in this browser. Practice still works.') }
-}
 function connectionText() {
   if (!storageAvailable || !proofreaderStorageAvailable) return 'Progress is session-only'
   if (!navigator.onLine) return offlineReady ? 'Ready offline' : 'Offline'
@@ -403,17 +142,6 @@ function home() {
   focusAfterRender = true
   renderHome()
 }
-function renderHome() {
-  paint(`<section class="screen home-screen">
-    <div class="masthead"><div><p class="eyebrow">BC CORE FRENCH · GRADES 6–8</p><h1>Petit Ancrage</h1></div></div>
-    <p class="subtitle">One catchy sentence. Study, hide, recall.</p>
-    <div class="status-line"><span>${completionCount()}/${chapters.length} chapters completed</span><div class="status-actions">${action('help', 'How to play')}${action('progress', 'Progress')}</div></div>
-    <div class="chapter-grid">${chapters.map((item, index) => action('chapter',
-      `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : 'Study · recall'}</small>`,
-      'chapter', `data-id="${escape(item.id)}"`)).join('')}</div>
-    <div class="status-line"><span>${escape(connectionText())}</span><span>Daily seed: ${today()}</span></div>
-  </section>`, action('daily', 'Daily · Start', 'primary'))
-}
 function entry(item, daily = false) {
   stopSpeech()
   hidePeek()
@@ -423,24 +151,6 @@ function entry(item, daily = false) {
   lastRuleTag = null
   focusAfterRender = true
   renderEntry()
-}
-function renderEntry() {
-  const item = chapter
-  const daily = session.seed !== `chapter:${item.id}`
-  paint(`<section class="screen entry">
-    <p class="eyebrow">${daily ? `DAILY · ${escape(session.seed)}` : `CHAPTER ${chapters.indexOf(item) + 1}`} · STUDY</p>
-    <div class="masthead"><h1>${escape(item.title)}</h1>${listenButton()}</div>
-    <p id="speech-note" class="subtitle" hidden></p>
-    <div class="card rule-card">
-      <h2>The concept</h2><p>${escape(item.micro_rule)}</p>
-    </div>
-    <div class="anchor-slots" aria-label="Anchor sentence">${item.anchor_chunks.map((chunk, index) =>
-      action('role', escape(chunk.text), `role-slot role-${index}`, `data-index="${index}" lang="fr"`)).join('')}</div>
-    <p class="meaning"><strong>Meaning:</strong> ${escape(item.meaning)}</p>
-    <div class="entry-extra"><p class="role-info" id="role-info">Say it aloud. Tap a chunk for its role.</p>${action('proofreader', 'Busted!')}</div>
-  </section>`, action('journey', 'Start chapter', 'primary') +
-    (sentenceBits().length ? action('arrange', 'Arrange sentence') : '') +
-    action('start', 'Hide & recall'))
 }
 function beginJourney() {
   stopSpeech()
@@ -460,29 +170,6 @@ function beginBuilder() {
   }
   focusAfterRender = true
   renderBuilder()
-}
-function renderBuilder() {
-  const word = chapter.word_sentence
-  paint(`<section class="screen builder">
-    <h2>${round.done ? 'Sentence recalled' : 'Recall the sentence'}</h2>
-    <p id="speech-note" class="subtitle" hidden></p>
-    <div class="card meaning-prompt">${action('language', 'EN / עב', '', `aria-label="Switch meaning to ${round.language === 'en' ? 'Hebrew' : 'English'}" aria-pressed="${round.language === 'he'}"`)}
-      <p lang="${round.language}" dir="${round.language === 'he' ? 'rtl' : 'ltr'}">${escape(word[round.language])}</p></div>
-    ${round.done ? `<div class="builder-result" lang="fr">${escape(word.target_tiles.join(' '))}</div>` : `
-    <div class="play-space">
-    <div class="sentence-well builder-tray" role="group" aria-label="Your French sentence">
-      ${round.chosen.map((index, slot) => action('builder-unplace',
-        escape(round.bank.find((tile) => tile.index === index).text), 'tile',
-        `data-index="${slot}" lang="fr"`)).join('')}
-      ${round.chosen.length ? '' : '<p class="placeholder">Your sentence goes here</p>'}
-    </div>
-    <div class="tile-bank builder-bank" role="group" aria-label="French tile pool">${round.bank.map((tile) =>
-      action('builder-place', escape(tile.text), 'tile',
-        `data-index="${tile.index}" lang="fr" ${round.chosen.includes(tile.index) ? 'disabled' : ''}`)).join('')}</div>
-    </div>`}
-    <p class="builder-feedback" role="status">${escape(round.feedback || 'Tap four chunks in order. Tap a placed chunk to undo.')}</p>
-  </section>`, action(round.done ? 'builder-next' : 'builder-check', round.done ? 'Next · Word slide' : 'Check', 'primary') +
-    (round.done ? listenButton() : ''))
 }
 function checkBuilder() {
   if (round.done) return
@@ -531,26 +218,6 @@ function beginPattern() {
   renderPattern()
 }
 const fitsPattern = (sentence, choice) => [sentence.valid_choice].flat().includes(choice)
-function renderPattern() {
-  const sentence = round.sentences[round.index]
-  const choice = round.choices[round.candidate]
-  const spoken = sentence.before + choice + sentence.after
-  paint(`<section class="screen pattern">
-    <p class="eyebrow">OPTIONAL · PATTERN PRACTICE · ${round.index + 1}/2</p>
-    <div class="masthead"><h1>Complete the sentence</h1>${round.done ? listenButton(spoken, 'Hear the completed sentence') : ''}</div>
-    <p class="instruction">Read the sentence. Tap a word to fill the gap.</p>
-    <p id="speech-note" class="subtitle" hidden></p>
-    <div class="card pattern-sentence">
-      <p lang="fr">${escape(sentence.before)}<span class="pattern-slot">${round.done ? escape(choice) : '<span aria-hidden="true">___</span><span class="sr-only">blank</span>'}</span>${escape(sentence.after)}</p>
-      ${round.feedback ? `<p class="pattern-why">${escape(sentence.why)}</p>` : ''}
-    </div>
-    <div class="pattern-choices" role="group" aria-label="Candidate words">${round.choices.map((candidate, index) =>
-      action('pattern-choice', escape(candidate), '',
-        `data-index="${index}" lang="fr" aria-pressed="${round.candidate === index}" ${round.done ? 'disabled' : ''}`)).join('')}</div>
-    <p class="feedback" role="status">${escape(round.feedback || 'One sentence at a time. You can skip this bonus round.')}</p>
-  </section>`, action('pattern-skip', 'Skip to Busted!') +
-    (round.done ? action('pattern-next', round.index === 0 ? 'Next sentence' : 'Next · Busted!', 'primary') : ''))
-}
 function choosePattern(index) {
   if (round.done) return
   round.candidate = index
@@ -586,21 +253,6 @@ function beginMemory() {
   focusAfterRender = true
   renderMemory()
 }
-function renderMemory() {
-  paint(`<section class="screen memory">
-    <p class="eyebrow">OPTIONAL COOLDOWN</p>
-    <h1>Memory flip</h1>
-    <div class="memory-grid" role="group" aria-label="Six memory pairs">${round.cards.map((card, index) => {
-      const matched = round.matched.includes(card.pair)
-      const visible = matched || round.faceUp.includes(index)
-      return action('memory-flip', visible ? escape(card.text) : '<span aria-hidden="true">?</span>',
-        `memory-card ${matched ? 'matched' : ''}`,
-        `data-index="${index}" aria-label="Card ${index + 1}${visible ? `: ${escape(card.text)}` : ': face down'}" aria-pressed="${visible}" ${matched ? 'disabled' : ''}`)
-    }).join('')}</div>
-    <p class="feedback" role="status">${escape(round.feedback)}</p>
-  </section>`, action('memory-skip', 'Skip') +
-    (round.matched.length === 6 ? action('journey-finish', 'Next', 'primary') : ''))
-}
 function flipMemory(index) {
   const card = round.cards[index]
   if (round.matched.includes(card.pair)) return
@@ -628,22 +280,11 @@ function finishJourney() {
   focusAfterRender = true
   renderJourneyResults()
 }
-function renderJourneyResults() {
-  paint(`<section class="screen results"><p class="eyebrow">CHAPTER PRACTICE COMPLETE</p>
-    <div class="masthead"><h1>Your key sentence</h1>${listenButton()}</div>
-    <p id="speech-note" class="subtitle" hidden></p>
-    <div class="card"><p class="result-sentence" lang="fr">${escape(keySentence())}</p>
-    <p class="meaning">${escape(chapter.meaning)}</p></div>
-    <div class="card rule-card"><p>${escape(chapter.micro_rule)}</p></div>
-    <p class="subtitle">Your anchor is saved. Bonus exercises never block chapter completion.</p></section>`,
-  action('home', 'Chapters', 'primary'))
-}
 function openExerciseRule(tag) {
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
     <p class="rule-clause highlight">${escape(chapter.rule_clauses[tag])}</p>`)
 }
 const proofCard = () => session.proofreader.cards[round.index]
-const proofTokenText = (token) => token.replaceAll(' ', '␠').replaceAll('\u00a0', '␠')
 function saveProofreaderQueue() {
   try {
     localStorage.setItem(PROOFREADER_KEY, JSON.stringify({ queue: proofreaderQueue }))
@@ -691,38 +332,6 @@ function nextProofreaderRound(index = 0) {
   round = { index, selected: null, repairs: {}, feedback: '', showClause: false, oneLine: '', done: false, missed: false }
   focusAfterRender = true
   renderProofreader()
-}
-function renderProofreader() {
-  const card = proofCard()
-  const game = session.proofreader
-  const error = card.errors.find((item) => item.token_index === round.selected)
-  const context = `${card.rule_tag.replaceAll('_', ' ')} · ${card.errors.length
-    ? `Find ${card.errors.length} trap${card.errors.length === 1 ? '' : 's'}`
-    : 'Clean note — tap Valid'}`
-  paint(`<section class="screen proofreader" data-type="proofreader">
-    <p class="proof-context" title="${escape(context)}">${escape(context)}</p>
-    <div class="round-top"><h1>Busted!</h1><small>Note ${round.index + 1}/${game.cards.length}</small>${round.done
-      ? listenButton(card.tokens.map((token, index) => round.repairs[index] ?? token).join(' '), 'Hear the validated note') : ''}</div>
-    <p id="speech-note" class="subtitle" hidden></p>
-    <p class="proof-instruction">Tap a trap, then repair it. ␠ means a space.</p>
-    <div class="proof-note card" role="group" aria-label="French ${escape(card.note_type.replaceAll('_', ' '))}" lang="fr">
-      ${card.tokens.map((token, index) => action('proof-token',
-        escape(proofTokenText(round.repairs[index] ?? token)),
-        `proof-token ${Object.hasOwn(round.repairs, index) ? 'repaired' : ''}`,
-        `data-index="${index}" aria-pressed="${round.selected === index}" ${round.done || Object.hasOwn(round.repairs, index) ? 'disabled' : ''}`)).join('')}
-    </div>
-    <div class="proof-feedback" role="status">
-      <p>${escape(round.feedback || 'Find the traps, or choose No Bugs for a clean note.')}</p>
-      ${round.showClause ? `<p class="rule-clause highlight">${escape(chapter.rule_clauses[card.rule_tag])}</p>
-        <p class="proof-fix">${escape(round.oneLine)}</p>` : ''}
-    </div>
-    <small class="proof-score">Streak: ${game.streak} · Points: ${game.points}${!proofreaderStorageAvailable ? ' · Reviews session-only' : ''}</small>
-    <div class="repair-dock" role="group" aria-label="Repair choices" ${!error || round.done ? 'hidden' : ''}>
-      ${error && !round.done ? error.fixes.map((fix, index) =>
-        action('proof-fix', escape(proofTokenText(fix)), '', `data-index="${index}" lang="fr"`)).join('') : ''}
-    </div>
-  </section>`, round.done ? action('proof-next', 'Next', 'primary')
-    : action('proof-valid', 'No Bugs · Valid') + action('proof-check', 'Check', 'primary'))
 }
 function proofreaderMistake(message, error = null) {
   round.missed = true
@@ -822,26 +431,6 @@ function beginArrange() {
   focusAfterRender = true
   renderArrange()
 }
-function renderArrange() {
-  const { bits, cells } = session.grid
-  const solved = arranged()
-  const movable = adjacentCells(cells.indexOf(null))
-  paint(`<section class="screen arrangement">
-    <p class="eyebrow">OPTIONAL · SENTENCE PRACTICE</p>
-    <h1>${session.journey ? 'Word slide' : 'Arrange the sentence'}</h1>
-    <p class="instruction">Tap any card to hear its French. Outlined cards slide into the empty cell. Read row by row; leave the empty cell last.</p>
-    <p id="speech-note" class="subtitle" hidden></p>
-    <div class="sentence-grid" role="group" aria-label="Sliding sentence puzzle">${cells.map((bit, cell) =>
-      bit === null ? `<span class="empty-cell"><span class="sr-only">Empty cell, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}</span></span>` :
-        action('slide', escape(bits[bit]), 'grid-tile',
-          `data-index="${cell}" data-bit="${bit}" data-movable="${!solved && movable.includes(cell)}" lang="fr" aria-label="${escape(bits[bit])}, row ${Math.floor(cell / 3) + 1}, column ${cell % 3 + 1}. Tap to hear${!solved && movable.includes(cell) ? ' and slide' : ''}."`)).join('')}</div>
-    <p class="feedback" role="status">${solved
-      ? `Sentence arranged. Say it aloud, then ${session.journey ? 'continue to pattern practice' : 'try recalling it'}.`
-      : `Tap an outlined card, or skip to ${session.journey ? 'pattern practice' : 'recall'}. No timer or penalties.`}</p>
-  </section>`, (session.journey ? '' : action('peek', 'Show sentence · 2s', '', 'id="anchor"')) +
-    action(session.journey ? 'slide-next' : 'start',
-      session.journey ? (solved ? 'Next · Pattern practice' : 'Skip to pattern practice') : (solved ? 'Hide & recall' : 'Skip to recall'), 'primary'))
-}
 function slide(index) {
   const cells = session.grid.cells
   const empty = cells.indexOf(null)
@@ -872,20 +461,6 @@ function beginSession() {
   focusAfterRender = true
   renderPlay()
 }
-function renderPlay() {
-  paint(`<section class="screen gameplay" data-type="recall">
-      <div class="round-top"><h2>Recall the sentence</h2></div>
-      <p class="instruction">Tap chunks in the order you studied. Tap a placed chunk to undo.</p>
-      <div class="play-space">
-        <div class="sentence-well" aria-label="Your sentence">${round.chosen.length ? round.chosen.map((index, position) =>
-          action('unplace', escape(chapter.anchor_chunks[index].text), 'tile',
-            `data-index="${position}" lang="fr"`)).join('') : '<p class="placeholder">Your sentence goes here</p>'}</div>
-        <div class="tile-bank" aria-label="Scrambled chunks">${round.bank.map((chunk) =>
-          action('place', escape(chunk.text), 'tile', `data-index="${chunk.index}" lang="fr" ${round.chosen.includes(chunk.index) ? 'disabled' : ''}`)).join('')}</div>
-      </div>
-    <p class="feedback" role="status">${escape(round.feedback || 'Need a reminder? Show the sentence for two seconds.')}</p>
-  </section>`, action('peek', 'Show sentence · 2s', '', 'id="anchor"') + action('check', 'Check & reveal', 'primary'))
-}
 function check() {
   if (chapter.anchor_chunks.every((_, index) => round.chosen[index] === index)) {
     sound('lock')
@@ -906,20 +481,6 @@ function finishSession() {
   screen = 'results'
   focusAfterRender = true
   renderResults()
-}
-function renderResults() {
-  paint(`<section class="screen results">
-    <p class="eyebrow">SENTENCE RECALLED</p>
-    <div class="masthead"><h1>Your key sentence</h1>${listenButton()}</div>
-    <p id="speech-note" class="subtitle" hidden></p>
-    <div class="play-space">
-    <div class="card"><h2>${escape(chapter.title)}</h2>
-      <p class="result-sentence" lang="fr">${escape(keySentence())}</p>
-      <p class="meaning"><strong>Meaning:</strong> ${escape(chapter.meaning)}</p></div>
-    <div class="card rule-card"><h2>The concept</h2><p>${escape(chapter.micro_rule)}</p></div>
-    <p class="subtitle">Play any chapter again whenever you feel like it. No schedule, no timer.</p>
-    </div><small>${escape(connectionText())}</small>
-  </section>`, action('home', 'Chapters', 'primary'))
 }
 function openDrawer(content) {
   stopSpeech()
@@ -1007,6 +568,23 @@ function peek() {
   sound('tap')
   peekTimer = setTimeout(hidePeek, 2000)
 }
+
+const { stopSpeech, listen, sound } = createAudio({ announce, isSoundEnabled: () => progress.sound })
+const {
+  renderHome,
+  renderEntry,
+  renderBuilder,
+  renderPattern,
+  renderMemory,
+  renderJourneyResults,
+  renderProofreader,
+  renderArrange,
+  renderPlay,
+  renderResults,
+} = createViews({
+  getState: () => ({ chapters, progress, chapter, session, round, proofreaderStorageAvailable }),
+  paint, listenButton, connectionText, completionCount, keySentence, sentenceBits, arranged, proofCard,
+})
 
 watchOverflow($('#view'), $('#view-scroll-hint'))
 watchOverflow($('#drawer-content'), $('#drawer-scroll-hint'))

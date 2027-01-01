@@ -120,9 +120,12 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 - `index.html` defines the contextual Chapters/Rule header, view host, fixed thumb zone,
   two-second anchor overlay, accessible rule/progress dialog, and live region.
   `styles.css` owns the 480 × 854 phone frame and compact layouts.
-- `app.js` renders home, chapter entry, practice, and the original sentence
-  after completion. It owns the single-recall loop, deterministic local-date seeds,
-  Web Audio synth, and localStorage chapter completions and sound preference.
+- `app.js` owns navigation, practice controllers, the single-recall loop,
+  and localStorage chapter completions and sound preference.
+  `views.js` renders home, chapter entry, practice, and the original sentence
+  after completion. `audio.js` owns on-device speech and the Web Audio synth;
+  `content.js` validates chapter data; `puzzle.js` owns deterministic local-date
+  seeds, shuffles, and sentence pieces; `dom.js` shares escaped button markup.
   Home hides the header and offers How to play and Progress. The two-second
   Show sentence reminder lives in the recall footer; Game effects lives in Progress.
   Rule explains the current sentence first, with related clauses collapsed under More examples.

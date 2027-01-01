@@ -1,0 +1,174 @@
+import { expect, test } from '@playwright/test'
+import { anchorURL, chapters, fitsPhone, finishSession, solveGrid } from './helpers.js'
+
+test.use({ baseURL: anchorURL })
+
+test('curriculum contains only short key sentences and English explanations', () => {
+  expect(chapters).toHaveLength(8)
+  expect(new Set(chapters.map((chapter) => chapter.id)).size).toBe(8)
+  for (const chapter of chapters) {
+    expect(chapter.micro_rule.split(/\s+/).length).toBeGreaterThanOrEqual(12)
+    expect(chapter.micro_rule.split(/\s+/).length).toBeLessThanOrEqual(24)
+    expect(chapter.anchor_chunks).toHaveLength(4)
+    for (const chunk of chapter.anchor_chunks) expect(chapter.rule_clauses[chunk.rule_tag]).toBeTruthy()
+    expect(chapter.meaning).toBeTruthy()
+    expect(chapter).not.toHaveProperty('mutator_rounds')
+    expect(chapter).not.toHaveProperty('busted_cards')
+    const sentence = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
+    const words = sentence.split(/\s+/).filter((word) => /\p{L}/u.test(word))
+    expect(words.length, `${chapter.id}: ${sentence}`).toBeLessThanOrEqual(14)
+  }
+})
+
+test.describe('replaceable sentence content', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  const replacement = () => ({
+    ...JSON.parse(JSON.stringify(chapters[0])
+      .replaceAll('jou', 'dans').replaceAll('"past"', '"completed_action"')),
+    id: 'new_sentence',
+    vocabulary: undefined,
+    title: 'Dance at the park',
+    learning_goal: 'Talk about dancing at the park.',
+  })
+
+    test('plays replacement content without chapter-specific code', async ({ page }) => {
+      const chapter = replacement()
+      await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+      await page.addInitScript(() => {
+        localStorage.setItem('bc-french-anchor-progress-v1', JSON.stringify({
+          completed: ['time_frames', 'time_frames'], sound: false,
+        }))
+      })
+      await page.setViewportSize({ width: 320, height: 640 })
+      await page.goto('./')
+      await expect(page.locator('.chapter')).toHaveCount(1)
+      await expect(page.locator('.home-screen')).toContainText('0/1 chapters completed')
+      await page.locator('[data-action="daily"]').click()
+      await expect(page.locator('h1')).toHaveText(chapter.title)
+      await expect(page.locator('.rule-card')).toContainText(chapter.micro_rule)
+      await page.locator('[data-action="role"][data-index="0"]').click()
+      await expect(page.locator('#role-info')).toHaveText(chapter.anchor_chunks[0].role)
+      await page.locator('#rule').click()
+      await expect(page.locator('.rule-clause.highlight')).toHaveText(chapter.rule_clauses.completed_action)
+      await page.locator('#close-drawer').click()
+      await fitsPhone(page)
+      await page.locator('[data-action="start"]').click()
+      await page.locator('#anchor').click()
+      const sentence = chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
+      await expect(page.locator('#peek')).toHaveText(sentence)
+      await expect(page.locator('#peek')).toBeHidden({ timeout: 3500 })
+      await finishSession(page, chapter)
+      await expect(page.locator('.result-sentence')).toHaveText(sentence)
+      await page.locator('[data-action="home"]').click()
+      await expect(page.locator('.home-screen')).toContainText('1/1 chapters completed')
+      await page.locator('[data-action="progress"]').click()
+      await expect(page.locator('#drawer-content')).toContainText('1/1 chapters completed')
+      await expect(page.locator('.review-list button')).toHaveCount(1)
+      await page.locator('.review-list [data-id="new_sentence"]').click()
+      await expect(page.locator('h1')).toHaveText(chapter.title)
+    })
+
+  test('punctuation-only tokens do not enable the puzzle', async ({ page }) => {
+    const chapter = replacement()
+    chapter.anchor_chunks = [
+      { text: '« Je', role: 'subject', rule_tag: 'completed_action' },
+      { text: 'lui parle,', role: 'pronoun', rule_tag: 'completed_action' },
+      { text: 'et je', role: 'connector', rule_tag: 'completed_action' },
+      { text: 'lui souris. »', role: 'pronoun', rule_tag: 'completed_action' },
+    ]
+    chapter.word_sentence.target_tiles = chapter.anchor_chunks.map((chunk) => chunk.text)
+    await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+    await page.goto('./')
+    await page.locator('[data-id="new_sentence"]').click()
+    await expect(page.locator('[data-action="arrange"]')).toHaveCount(0)
+    await expect(page.locator('[data-action="start"]')).toBeVisible()
+  })
+
+  test('repeated grid pieces are solved by text, not their IDs', async ({ page }) => {
+    const chapter = replacement()
+    chapter.anchor_chunks = [
+      { text: 'oui oui', role: 'first', rule_tag: 'completed_action' },
+      { text: 'non non', role: 'second', rule_tag: 'completed_action' },
+      { text: 'je vais', role: 'third', rule_tag: 'completed_action' },
+      { text: 'au parc', role: 'fourth', rule_tag: 'completed_action' },
+    ]
+    chapter.word_sentence.target_tiles = chapter.anchor_chunks.map((chunk) => chunk.text)
+    const bits = ['oui', 'oui', 'non', 'non', 'je', 'vais', 'au', 'parc']
+    await page.route('**/puzzles.json', (route) => route.fulfill({ json: [chapter] }))
+    await page.goto('./')
+    await page.locator('[data-id="new_sentence"]').click()
+    await page.locator('[data-action="arrange"]').click()
+
+    await solveGrid(page, [2, 3, 0, 1, 4, 5, 6, 7, 8], bits)
+    await expect(page.locator('.grid-tile')).toHaveText(['non', 'non', 'oui', 'oui', 'je', 'vais', 'au', 'parc'])
+    await expect(page.locator('.empty-cell')).toHaveText('Empty cell, row 3, column 3')
+    await expect(page.locator('.feedback')).not.toContainText('Sentence arranged')
+    await expect(page.locator('[data-action="start"]')).toHaveText('Skip to recall')
+    expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+
+    await solveGrid(page, [1, 0, 3, 2, 4, 5, 6, 7, 8], bits)
+    const board = await page.locator('.sentence-grid > *').evaluateAll((cells) =>
+      cells.map((cell) => cell.dataset.bit === undefined ? 8 : Number(cell.dataset.bit)))
+    expect(board).toEqual([1, 0, 3, 2, 4, 5, 6, 7, 8])
+    await expect(page.locator('.grid-tile')).toHaveText(bits)
+    await expect(page.locator('.feedback')).toContainText('Sentence arranged')
+    await expect(page.locator('[data-action="start"]')).toBeFocused()
+    expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+  })
+
+  const invalidContent = [
+    { name: 'invalid vocabulary chunk', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = [{ id: 'bad', surface: 'Hier', meaning: 'Yesterday', chunk_index: 4 }]
+      return [chapter]
+    }, message: 'vocabulary[0].chunk_index: reference an existing anchor chunk' },
+    { name: 'duplicate vocabulary IDs', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = Array(2).fill({ id: 'same', surface: 'Hier', meaning: 'Yesterday', chunk_index: 0 })
+      return [chapter]
+    }, message: 'vocabulary[1].id: provide a non-empty, unique vocabulary ID' },
+    { name: 'mismatched vocabulary surface', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = [{ id: 'bad', surface: 'demain', meaning: 'Tomorrow', chunk_index: 0 }]
+      return [chapter]
+    }, message: 'vocabulary[0].surface: provide an exact substring' },
+    { name: 'missing vocabulary translation', content: () => {
+      const chapter = replacement()
+      chapter.vocabulary = [{ id: 'bad', surface: 'Hier', meaning: '', chunk_index: 0 }]
+      return [chapter]
+    }, message: 'vocabulary[0].meaning: provide a non-empty English meaning' },
+    { name: 'empty curriculum', content: () => [], message: 'provide at least one chapter' },
+    { name: 'duplicate IDs', content: () => [replacement(), replacement()], message: 'chapter IDs must be unique' },
+    { name: 'missing chunk rule', content: () => {
+      const chapter = replacement()
+      delete chapter.anchor_chunks[0].rule_tag
+      return [chapter]
+    }, message: 'anchor_chunks[0].rule_tag: rule_tag must name a rule_clauses entry' },
+    { name: 'missing English meaning', content: () => {
+      const chapter = replacement()
+      delete chapter.meaning
+      return [chapter]
+    }, message: 'meaning: provide non-empty text' },
+    { name: 'missing English concept', content: () => {
+      const chapter = replacement()
+      chapter.micro_rule = ''
+      return [chapter]
+    }, message: 'micro_rule: provide non-empty text' },
+    { name: 'missing anchor chunk', content: () => {
+      const chapter = replacement()
+      chapter.anchor_chunks.pop()
+      return [chapter]
+    }, message: 'anchor_chunks: provide four chunks' },
+  ]
+  for (const { name, content, message } of invalidContent) {
+    test(`reports ${name} as a content error`, async ({ page }) => {
+      await page.route('**/puzzles.json', (route) => route.fulfill({ json: content() }))
+      await page.goto('./')
+      await expect(page.getByRole('heading', { name: 'Practice content needs fixing' })).toBeVisible()
+      await expect(page.locator('#view')).toContainText(message)
+      await expect(page.locator('[data-action="start"]')).toHaveCount(0)
+    })
+
+  }
+})

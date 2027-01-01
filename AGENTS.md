@@ -42,13 +42,17 @@ learning gains from completion alone.
 - `petit-ancrage/index.html`: application shell, contextual Chapters/Rule header, thumb-zone actions, dialogs, and
   accessible live region.
 - `styles.css`: phone frame and responsive layouts.
-- `app.js`: views, seeded practice journeys, bilingual prompts,
-  synthesized sound, and local chapter/rule-review progress.
+- `app.js`: navigation, practice controllers, and local chapter/rule-review progress.
+  `views.js` renders the screens; `audio.js` owns speech and synthesized effects;
+  `content.js` validates chapters; `puzzle.js` owns seeded shuffles and sentence
+  pieces; `dom.js` shares selectors and escaped button markup.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
   Replace key sentences, English meanings, and concepts here; anchor chunks carry local
   `rule_tag` references, never chapter-specific mappings in game code.
 - `sw.js` and `manifest.json`: offline caching and installation.
-- `tests/app.spec.js` and `tests/helpers.js`: browser behavior and layout checks.
+- `tests/app.spec.js`: core recall and navigation checks. Speech, sliding,
+  content, layout, and progress checks live in their matching `tests/*.spec.js`
+  files; `tests/helpers.js` shares phone-fit and puzzle-solving helpers.
 - `tests/screenshots.spec.js`: opt-in documentation screenshot capture.
 - `tools/serve.mjs`: local static server that exercises subpath hosting.
 - `word-families/`, `verb-patterns/`, `branching-stories/`: independent

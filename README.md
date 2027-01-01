@@ -424,6 +424,17 @@ hosting. Private repositories need a plan supporting private-repository Pages.
 
 Playwright is **test-only tooling**, not a shipped application dependency.
 
+Keep edits in the module that owns the responsibility: `petit-ancrage/app.js`
+handles navigation, practice controllers, and persistence; `views.js` renders
+screens; `audio.js` handles speech and effects; `content.js` validates chapters;
+`puzzle.js` handles seeded shuffles and sentence pieces; `dom.js` provides shared
+DOM helpers. These are native ES modules, with no bundling step.
+
+Core recall and navigation tests stay in `tests/app.spec.js`. Speech, sliding,
+content validation, layout, and progress have separate matching `.spec.js`
+files, so changes to independent features need not touch the same large file.
+`tests/helpers.js` shares phone-fit, recall, and grid-solving helpers.
+
 ```sh
 npm ci # Only if test dependencies are missing
 command -v google-chrome || command -v google-chrome-stable
