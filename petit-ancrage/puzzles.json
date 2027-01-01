@@ -12,22 +12,22 @@
     "culture_note": "Les Franco-Colombiens vivent en C.-B.",
     "micro_rule": "Use j'ai joué for \"I played,\" je joue for \"I play,\" and je vais jouer for \"I'm going to play.\"",
     "rule_clauses": {
-      "past": "Passé composé: conjugate avoir, then add a past participle: j'ai joué, nous avons joué.",
-      "present": "For an action now, conjugate the main verb directly: je joue, nous jouons.",
-      "future": "Near future: conjugate aller, then keep the main verb in the infinitive: je vais jouer.",
-      "etre": "Some verbs, including aller, use être in the passé composé. Paul est allé; Marie est allée.",
-      "subject": "The helper agrees with the subject: j'ai / nous avons, je vais / nous allons."
+      "past": "To say you played, use ai with je, then joué: j'ai joué (I played). For we, use avons: nous avons joué (we played).",
+      "present": "To say you play now, use je joue (I play) or nous jouons (we play). The ending changes with who is playing.",
+      "future": "For a plan, use je vais (I am going to) and jouer (to play): je vais jouer. Keep jouer just as it is.",
+      "etre": "For some past actions, use a form of être (to be) instead: Paul est allé (Paul went); Marie est allée (Marie went).",
+      "subject": "The word for I or we changes the next word: j'ai (I have), nous avons (we have); je vais (I go), nous allons (we go)."
     },
     "contrast_example": "Hier : j'ai joué. / Aujourd'hui : je joue. / Demain : je vais jouer.",
     "anchor_chunks": [
       {
         "text": "Hier, j'ai joué.",
-        "role": "past: helper + participle",
+        "role": "yesterday: I played",
         "rule_tag": "past"
       },
       {
         "text": "Aujourd'hui, je joue.",
-        "role": "present: conjugated verb",
+        "role": "today: I play",
         "rule_tag": "present"
       },
       {
@@ -37,7 +37,7 @@
       },
       {
         "text": "je vais jouer.",
-        "role": "plan: aller + infinitive",
+        "role": "plan: I am going to play",
         "rule_tag": "future"
       }
     ],
@@ -59,13 +59,13 @@
           "before": "Demain, je vais ",
           "after": ".",
           "valid_choice": "jouer",
-          "why": "After vais, keep jouer in the infinitive."
+          "why": "After vais, keep jouer (to play) just as it is."
         },
         {
           "before": "Nous allons ",
           "after": " au parc.",
           "valid_choice": "jouer",
-          "why": "After allons, use the infinitive for a future plan."
+          "why": "After allons, keep jouer (to play) just as it is."
         }
       ]
     },
@@ -89,7 +89,7 @@
             "token_index": 4,
             "fixes": ["jouer", "joue", "joué"],
             "correct_fix": "jouer",
-            "one_line_rule": "After vais, keep jouer in the infinitive."
+            "one_line_rule": "After vais, keep jouer (to play) just as it is."
           }
         ],
         "clean_explanation": "Valid: demain and je vais jouer describe a plan for tomorrow."
@@ -217,15 +217,15 @@
       { "id": "happy", "surface": "je suis content", "meaning": "I'm happy", "chunk_index": 3 }
     ],
     "title": "Feelings & states",
-    "learning_goal": "Remember avoir for hunger and thirst, être for an adjective.",
+    "learning_goal": "Remember how to say you are hungry, thirsty, or happy.",
     "bc_strand": "Grade 6: emotions and physical states; Grade 8: reasons for states",
     "culture_note": "Le Festival du Bois fête la francophonie.",
     "micro_rule": "J'ai faim and j'ai soif mean \"I'm hungry\" and \"I'm thirsty.\" French uses ai (have) here, but suis (am) for \"I'm happy.\"",
     "rule_clauses": {
-      "avoir": "French uses avoir faim, avoir soif, and avoir froid. These state words do not change with the subject.",
-      "etre": "Use être with an adjective: il est fatigué, elle est fatiguée, elles sont fatiguées.",
-      "subject": "Conjugate the verb: j'ai, nous avons, vous avez; je suis, nous sommes, vous êtes.",
-      "reason": "Give the cause with parce que + a complete clause: parce que je marche beaucoup."
+      "avoir": "Use avoir (to have) to say you are hungry, thirsty, or cold: j'ai faim, j'ai soif, j'ai froid. Faim, soif, and froid stay the same with nous.",
+      "etre": "Use être (to be) with a describing word: il est fatigué (he is tired), elle est fatiguée (she is tired), elles sont fatiguées (they are tired).",
+      "subject": "The word for who changes the next word: j'ai (I have), nous avons (we have); je suis (I am), nous sommes (we are).",
+      "reason": "Use parce que (because) to give a reason: parce que je marche beaucoup (because I walk a lot)."
     },
     "contrast_example": "J'ai faim, j'ai soif. / Je suis content.",
     "anchor_chunks": [
@@ -246,7 +246,7 @@
       },
       {
         "text": "je suis content.",
-        "role": "être + adjective",
+        "role": "I am happy",
         "rule_tag": "etre"
       }
     ],
@@ -274,7 +274,7 @@
           "before": "",
           "after": " content.",
           "valid_choice": "Je suis",
-          "why": "With je, être becomes suis; content is an adjective."
+          "why": "Use je suis (I am) with content (happy)."
         }
       ]
     },
@@ -298,16 +298,16 @@
             "token_index": 1,
             "fixes": ["a", "est", "as"],
             "correct_fix": "est",
-            "one_line_rule": "Use est with the adjective fatiguée."
+            "one_line_rule": "Use elle est (she is) with fatiguée (tired)."
           },
           {
             "token_index": 2,
             "fixes": ["fatigués", "fatigué", "fatiguée"],
             "correct_fix": "fatiguée",
-            "one_line_rule": "Add e to fatigué because the adjective describes elle."
+            "one_line_rule": "Add e to fatigué because it describes elle (she)."
           }
         ],
-        "clean_explanation": "Valid: elle est fatiguée uses être and feminine agreement."
+        "clean_explanation": "Valid: elle est fatiguée means she is tired. Fatiguée ends in e to match elle."
       },
       {
         "id": "states-pr-2",
@@ -332,11 +332,11 @@
     "culture_note": "En C.-B., discutons avec respect.",
     "micro_rule": "Put ne before the verb and pas (not) or jamais (never) after it. Before ai, shorten ne to n'.",
     "rule_clauses": {
-      "negative": "Put ne before the conjugated verb and pas after it: je ne joue pas. Remove both to make it affirmative.",
+      "negative": "Put ne before joue (play) and pas after it: je ne joue pas means I do not play. Without ne and pas, je joue means I play.",
       "elision": "Ne becomes n' before a vowel sound: je n'ai pas. Do not write je ne ai.",
-      "article": "After negated avoir, un, une, and des normally become de: j'ai un vélo → je n'ai pas de vélo.",
+      "article": "When saying you do not have something, un, une, or des usually changes to de: j'ai un vélo (I have a bike) → je n'ai pas de vélo (I don't have a bike).",
       "never": "Ne…jamais means never. Jamais replaces pas: je ne joue jamais, not je ne joue pas jamais.",
-      "subject": "Je joue; nous jouons; ils jouent. The negation surrounds whichever form you need."
+      "subject": "The word for who changes joue: je joue (I play), nous jouons (we play), ils jouent (they play). Put ne and pas around that play word."
     },
     "contrast_example": "Pas = not. / Jamais = never. / Un vélo → pas de vélo.",
     "anchor_chunks": [
@@ -409,7 +409,7 @@
             "token_index": 3,
             "fixes": ["une", "de", "des"],
             "correct_fix": "de",
-            "one_line_rule": "For a simple negative with avoir, un vélo becomes pas de vélo."
+            "one_line_rule": "To say you don't have a bike, un vélo becomes pas de vélo."
           }
         ],
         "clean_explanation": "Valid: je n'ai pas de vélo says that I don't have a bike."
@@ -440,8 +440,8 @@
     "rule_clauses": {
       "question": "Pourquoi asks why, quand asks when, où asks where, and comment asks how. Choose the word to match the answer.",
       "elision": "Est-ce que becomes est-ce qu' before on, il, elle, ils, or elles. Before tu or vous, keep que.",
-      "order": "Keep statement order after est-ce que: subject, then verb. Comment est-ce que tu vas au parc ?",
-      "subject": "Il / elle joue; ils / elles jouent. Tu vas; vous allez.",
+      "order": "After est-ce que, put the person before the action: Comment est-ce que tu vas au parc ? (How do you go to the park?)",
+      "subject": "The word for who changes the action word: il joue (he plays), ils jouent (they play); tu vas (you go), vous allez (you go).",
       "response": "Match answers to questions: pourquoi → parce que…, quand → après l'école, où → au parc, comment → à vélo.",
       "spacing": "In these notes, put a space before ? ! : ; and inside « ». The ␠ symbol makes spaces visible."
     },
@@ -454,7 +454,7 @@
       },
       {
         "text": "est-ce qu'on va,",
-        "role": "qu' + subject + verb",
+        "role": "qu'on va: we go",
         "rule_tag": "elision"
       },
       {
@@ -548,8 +548,8 @@
       "reason": "Parce que introduces a complete reason: parce que c'est rapide. Pourquoi asks a question instead.",
       "preference": "Aimer says you like something; préférer says you like it better. Name an alternative with à: je préfère la danse à la marche.",
       "elision": "Parce que becomes parce qu' before il, elle, on, or a vowel: parce qu'il est rapide.",
-      "dislike": "Je n'aime pas expresses a dislike. Keep the definite article for a general preference: je n'aime pas le bus.",
-      "subject": "Je préfère; nous préférons; ils préfèrent. With aimer: j'aime, nous aimons. After these verbs, keep marcher and danser in the infinitive."
+      "dislike": "Je n'aime pas means I don't like. Keep le when talking about buses in general: je n'aime pas le bus.",
+      "subject": "The word for who changes the liking word: je préfère (I prefer), nous préférons (we prefer). After it, keep marcher (to walk) or danser (to dance) just as it is."
     },
     "contrast_example": "J'aime marcher. / Je préfère danser. / Pourquoi ? Ça fait du bien.",
     "anchor_chunks": [
@@ -625,7 +625,7 @@
             "one_line_rule": "With je, write préfère with é then è."
           }
         ],
-        "clean_explanation": "Valid: je préfère danser keeps the accents and the infinitive danser."
+        "clean_explanation": "Valid: je préfère danser keeps the accents and danser (to dance) just as it is."
       },
       {
         "id": "likes-pr-2",
@@ -645,13 +645,13 @@
       { "id": "taller", "surface": "plus grande", "meaning": "Taller (describing Marie)", "chunk_index": 2 }
     ],
     "title": "Compare people",
-    "learning_goal": "Remember how to compare and make an adjective feminine.",
+    "learning_goal": "Remember how to compare people using grand and grande.",
     "bc_strand": "Grade 7: simple comparisons; Grade 8: comparisons and contrasts",
     "culture_note": "En C.-B., comparons nos sentiers.",
     "micro_rule": "Plus grande que Paul means \"taller than Paul.\" Add e to grand because grande describes Marie, not Paul.",
     "rule_clauses": {
-      "comparison": "Plus / moins / aussi + adjective + que means more / less / as … as. Que introduces the second person.",
-      "agreement": "The adjective agrees with the first person or group: Paul est grand, Marie est grande, elles sont grandes.",
+      "comparison": "Put plus, moins, or aussi before a describing word and que after it: plus grande que means taller than.",
+      "agreement": "The describing word matches the person or group it describes: Paul est grand (Paul is tall), Marie est grande (Marie is tall), elles sont grandes (they are tall).",
       "subject": "Use est for one person and sont for several: Marie est, Marie et Léa sont.",
       "irregular": "For bon, use meilleur rather than plus bon: Paul est meilleur en français que Marc; Marie est meilleure."
     },
@@ -659,7 +659,7 @@
     "anchor_chunks": [
       {
         "text": "Paul est grand,",
-        "role": "masculine adjective",
+        "role": "Paul is tall",
         "rule_tag": "agreement"
       },
       {
@@ -669,7 +669,7 @@
       },
       {
         "text": "est plus grande",
-        "role": "comparison + feminine adjective",
+        "role": "Marie is taller",
         "rule_tag": "agreement"
       },
       {
@@ -726,7 +726,7 @@
             "token_index": 3,
             "fixes": ["grands", "grand", "grande"],
             "correct_fix": "grande",
-            "one_line_rule": "Use grande because the adjective describes Marie, not Paul."
+            "one_line_rule": "Use grande because it describes Marie, not Paul."
           }
         ],
         "clean_explanation": "Valid: grande agrees with Marie in the comparison."
@@ -750,24 +750,24 @@
       { "id": "hello", "surface": "dire bonjour", "meaning": "Say hello", "chunk_index": 3 }
     ],
     "title": "One little word",
-    "learning_goal": "Remember where lui goes with a verb or an infinitive.",
+    "learning_goal": "Remember where to put lui when talking to someone.",
     "bc_strand": "Grades 6–8: sentence structures; supported single-object-pronoun extension",
     "culture_note": "Au Québec, les amis se voient au parc.",
-    "micro_rule": "Lui means \"to him\" or \"to her.\" Put lui before a conjugated verb: je lui parle. With vais, put it before the infinitive.",
+    "micro_rule": "Lui means \"to him\" or \"to her.\" Put it before parle (speak): je lui parle. With vais, put it before parler (to speak).",
     "rule_clauses": {
-      "order": "Before a conjugated verb: je lui parle. With an infinitive, place the pronoun before that infinitive: je vais lui parler.",
-      "number": "Parler à Paul / à Marie → lui parler; parler à mes amis → leur parler. Leur has no plural s.",
-      "direct": "Direct objects have no à: je regarde Paul → je le regarde; je regarde Marie → je la regarde; mes amis → je les regarde.",
-      "negative": "Negation surrounds the conjugated verb and its pronoun: je ne lui parle pas. With vais: je ne vais pas lui parler.",
-      "subject": "The subject, not the object pronoun, controls the verb: je lui parle, nous lui parlons.",
-      "greeting": "Parler à Marie, sourire à Marie, dire bonjour à Marie: replace à Marie with lui. Each verb keeps just one object pronoun.",
-      "scope": "Practise one object pronoun at a time. Two-pronoun order, commands, and past-participle agreement need separate lessons."
+      "order": "Put lui before parle: je lui parle (I speak to him or her). With vais, put lui before parler: je vais lui parler (I am going to speak to him or her).",
+      "number": "Use lui for to Paul or to Marie: lui parler (to speak to him or her). Use leur for to my friends: leur parler (to speak to them). Do not add s to leur.",
+      "direct": "With regarder (to watch), there is no à: je regarde Paul → je le regarde (I watch him); je regarde Marie → je la regarde (I watch her); je regarde mes amis → je les regarde (I watch them).",
+      "negative": "For I don't speak to him or her, put ne before lui and pas after parle: je ne lui parle pas. With vais: je ne vais pas lui parler.",
+      "subject": "The person speaking changes parle: je lui parle (I speak to him or her), nous lui parlons (we speak to him or her). Lui stays the same.",
+      "greeting": "Parler à Marie means to speak to Marie. Replace à Marie with lui: lui parler (to speak to her). Do the same for sourire à Marie or dire bonjour à Marie.",
+      "scope": "Practise one replacing word, like lui, at a time. Using two together and giving commands are lessons for another day."
     },
     "contrast_example": "Je lui parle. / Je la regarde. / Je vais lui dire bonjour.",
     "anchor_chunks": [
       {
         "text": "Je lui parle,",
-        "role": "lui before a conjugated verb",
+        "role": "I speak to him or her",
         "rule_tag": "order"
       },
       {
@@ -777,12 +777,12 @@
       },
       {
         "text": "puis je vais",
-        "role": "puis = then; conjugated plan helper",
+        "role": "puis = then; je vais = I am going to",
         "rule_tag": "subject"
       },
       {
         "text": "lui dire bonjour.",
-        "role": "lui before the infinitive",
+        "role": "to speak to him or her",
         "rule_tag": "order"
       }
     ],
@@ -804,13 +804,13 @@
           "before": "Je ",
           "after": ".",
           "valid_choice": "lui parle",
-          "why": "Place lui before the conjugated verb parle."
+          "why": "Place lui (to him or her) before parle (speak)."
         },
         {
           "before": "Je vais ",
           "after": ".",
           "valid_choice": "lui parler",
-          "why": "After vais, place lui before the infinitive parler."
+          "why": "After vais, place lui before parler (to speak)."
         }
       ]
     },
@@ -834,16 +834,16 @@
             "token_index": 1,
             "fixes": ["parle", "lui", "je"],
             "correct_fix": "lui",
-            "one_line_rule": "Move lui before the conjugated verb parle."
+            "one_line_rule": "Move lui before parle (speak)."
           },
           {
             "token_index": 2,
             "fixes": ["parler", "parle", "lui"],
             "correct_fix": "parle",
-            "one_line_rule": "After je lui, use the conjugated verb parle."
+            "one_line_rule": "After je lui, use parle (speak)."
           }
         ],
-        "clean_explanation": "Valid: je lui parle puts the single object pronoun before the verb."
+        "clean_explanation": "Valid: je lui parle puts lui (to him or her) before parle (speak)."
       },
       {
         "id": "pronoun-pr-2",
@@ -852,7 +852,7 @@
         "note_type": "teen_note",
         "tokens": ["Je", "vais", "lui", "parler", "au", "parc", "avec", "mes", "amis", "."],
         "errors": [],
-        "clean_explanation": "No bugs: with vais, lui goes immediately before the infinitive parler."
+        "clean_explanation": "No bugs: with vais, lui goes right before parler (to speak)."
       }
     ]
   }

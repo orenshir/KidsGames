@@ -20,6 +20,36 @@ test('curriculum contains only short key sentences and English explanations', ()
   }
 })
 
+test('rules and feedback explain patterns without unexplained technical grammar terms', () => {
+  for (const chapter of chapters) {
+    const explanations = [
+      chapter.micro_rule, ...Object.values(chapter.rule_clauses),
+      ...chapter.anchor_chunks.map((chunk) => chunk.role),
+      ...chapter.pattern_match.sentences.map((sentence) => sentence.why),
+      ...chapter.proofreader_cards.flatMap((card) => [
+        card.clean_explanation, ...card.errors.map((error) => error.one_line_rule),
+      ]),
+    ]
+    for (const text of explanations) {
+      expect(text, chapter.id).not.toMatch(/\b(conjugat\w*|infinitive|participle|adjective|affirmative)\b/i)
+    }
+  }
+})
+
+test('past, present and future rules show meanings in the chapter drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./')
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('#rule').click()
+  const drawer = page.locator('#drawer-content')
+  await expect(drawer).toContainText("j'ai joué (I played)")
+  await expect(drawer).toContainText('nous avons joué (we played)')
+  await expect(drawer).toContainText('je joue (I play)')
+  await expect(drawer).toContainText('je vais jouer')
+  await expect(page.locator('#close-drawer')).toBeInViewport()
+  await fitsPhone(page)
+})
+
 test.describe('replaceable sentence content', () => {
   test.use({ serviceWorkers: 'block' })
 
