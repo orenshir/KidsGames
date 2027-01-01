@@ -204,6 +204,7 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 .retrieval label { font-size: 14px; }
 .retrieval .card { padding: 10px; }
 .retrieval .result-sentence { margin-top: 8px; }
+.retrieval .attempt { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .retrieval-feedback { font-size: 14px; line-height: 1.3; color: var(--teal); }
 .peek {
   position: absolute; inset: 58px 12px auto; z-index: 4;

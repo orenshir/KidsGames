@@ -192,10 +192,13 @@ for (const width of [320, 480]) {
       await page.locator('#recall-answer').fill('Je ne sais pas.')
       await page.locator('[data-action="retrieve-check"]').click()
       await expect(page.locator('.retrieval-feedback')).toContainText('Not yet')
+      await expect(page.locator('#recall-answer')).toBeFocused()
+      await expect(page.locator('#recall-answer')).toHaveValue('Je ne sais pas.')
       await expect(page.locator('.result-sentence')).toHaveCount(0)
       await page.locator('[data-action="retrieve-reveal"]').focus()
       await page.keyboard.press('Enter')
       await expect(page.locator('.result-sentence')).toHaveText(model)
+      await expect(page.locator('.attempt')).toHaveText('Your attempt: Je ne sais pas.')
       await expect(page.locator('.rule-card')).toContainText(chapter.micro_rule)
       await expect(page.locator('.retrieval')).toContainText('Notice missing words or changed order')
       await expect(page.getByRole('heading', { name: 'Recalled this time' })).toHaveCount(0)
@@ -247,6 +250,26 @@ test('retrieval history restores hidden and revealed phases without saving an at
   await expect(page.locator('[data-id="time_frames"] small')).toHaveText('Study · recall')
   expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
 })
+
+for (const reveal of ['retrieve-reveal', 'retrieve-check']) {
+  test(`browser Back after ${reveal} keeps model exposure until a fresh attempt`, async ({ page }) => {
+    await page.goto('./')
+    const model = chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' ')
+    await page.locator(`[data-id="${chapters[0].id}"]`).click()
+    await page.locator('[data-action="retrieve"]').click()
+    await page.locator('#recall-answer').fill(model)
+    await page.locator(`[data-action="${reveal}"]`).click()
+    await expect(page.locator('.result-sentence')).toBeVisible()
+    await page.goBack()
+    await expect(page.locator('.result-sentence')).toHaveCount(0)
+    await page.locator('[data-action="retrieve-check"]').click()
+    await expect(page.locator('.retrieval-feedback')).toContainText('Correct with rule review')
+    await page.locator('[data-action="retrieve"]').click()
+    await page.locator('#recall-answer').fill(model)
+    await page.locator('[data-action="retrieve-check"]').click()
+    await expect(page.locator('.retrieval-feedback')).toContainText('without the model this time')
+  })
+}
 
 test('memory checking preserves French accuracy and distinguishes rule-assisted recall', async ({ page }) => {
   await page.goto('./')

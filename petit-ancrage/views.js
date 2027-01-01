@@ -213,6 +213,8 @@ export function createViews({
       <div class="card"><h2>${escape(chapter.title)}</h2>
         <p class="meaning"><strong>Meaning:</strong> ${escape(chapter.meaning)}</p>
         ${round.revealed ? `<p class="result-sentence" lang="fr">${escape(keySentence())}</p>` : ''}
+        ${round.revealed && !round.correct && round.answer.trim()
+          ? `<p class="attempt"><strong>Your attempt:</strong> <span lang="fr">${escape(round.answer)}</span></p>` : ''}
       </div>
       ${round.revealed
         ? `<div class="card rule-card"><p>${escape(chapter.micro_rule)}</p></div>

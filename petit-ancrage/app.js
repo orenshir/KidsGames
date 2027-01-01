@@ -480,12 +480,16 @@ function checkRetrieval() {
   } else if (normalize(round.answer) !== normalize(keySentence())) {
     round.feedback = 'Not yet. Check the words, order, accents and punctuation. Retry or review the model.'
   } else {
-    round = { ...round, revealed: true, correct: true,
-      feedback: round.usedReview ? 'Correct with rule review. Try a fresh check without help.'
+    const assisted = round.usedReview
+    // Browser Back restores this hidden attempt after the model has been seen.
+    round.usedReview = true
+    round = { ...round, revealed: true, correct: true, usedReview: assisted,
+      feedback: assisted ? 'Correct with rule review. Try a fresh check without help.'
         : 'You recalled the sentence without the model this time.' }
     focusAfterRender = true
   }
   renderRetrieval()
+  if (!round.correct) $('#recall-answer').focus()
   announce(round.feedback)
 }
 function check() {
@@ -669,7 +673,8 @@ document.addEventListener('click', (event) => {
   if (name === 'retrieve' && chapter) return beginRetrieval()
   if (name === 'retrieve-reveal' && screen === 'retrieval' && !round.revealed) {
     hidePeek()
-    round = { ...round, revealed: true, usedReview: true,
+    round.usedReview = true
+    round = { ...round, revealed: true,
       feedback: 'Compare your attempt with the model. Notice missing words or changed order.' }
     focusAfterRender = true
     renderRetrieval()

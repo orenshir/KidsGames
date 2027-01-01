@@ -175,7 +175,8 @@ punctuation matter; capitalization, whitespace, straight/curly apostrophes and
 equivalent Unicode accent encodings do not change the answer.
 
 Incorrect or empty answers give feedback and unlimited retries; **Review model**
-reveals the French and concept without awarding a successful check. Rule is
+reveals the French and concept without awarding a successful check, keeping any
+written attempt visible for comparison. Rule is
 always available for review, but using it labels a later correct answer as
 assisted. **Try again** hides the model and clears the attempt. **Use chunks**
 returns to supported practice, and **Play games** or **Play again** repeats the
