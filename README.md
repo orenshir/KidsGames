@@ -14,6 +14,7 @@ Every app has its own directory, manifest, and offline worker.
 | --- | --- |
 | KidsGames directory | <https://orenshir.github.io/KidsGames/> |
 | Petit Ancrage | <https://orenshir.github.io/KidsGames/petit-ancrage/> |
+| French Scroll | <https://orenshir.github.io/KidsGames/french-scroll/> |
 | Verb Memory | <https://orenshir.github.io/KidsGames/verb-patterns/> |
 | Old Word Families link (same game) | <https://orenshir.github.io/KidsGames/word-families/> |
 | French Paths | <https://orenshir.github.io/KidsGames/branching-stories/> |
@@ -114,14 +115,16 @@ worker caches the feed, supplemental topics and shared chapter/speech modules un
 without changing other apps' caches or storage. Offline reading and checking
 work without speech; listening requires an already available local French voice.
 Missing voices and loading/cache failures display explicit messages. The
-standalone manifest has its own identity and SVG card artwork. Keyboard users
+standalone manifest has its own identity and card artwork, with PNG install icons
+generated from `french-scroll/icon.svg`. Keyboard users
 can Tab to controls or use arrow/Page keys while the feed or a card is focused;
 native touch scrolling works without requiring gestures.
 
-Local URL: <http://127.0.0.1:4173/KidsGames/french-scroll/>. The current Pages
-staging list does not yet include `french-scroll/`; publishing this app requires
-an authorized deployment-workflow update. The root directory omits its link
-until that route is published; use the local URL above to try it.
+Open French Scroll from the app directory or directly at
+<https://orenshir.github.io/KidsGames/french-scroll/>. Its local URL is
+<http://127.0.0.1:4173/KidsGames/french-scroll/>. Install it separately using
+your browser's install or add-to-home-screen option. Regenerate its icons with
+`PLAYWRIGHT_CHANNEL=chrome node tools/make-scroll-icons.mjs`.
 
 The [learning app roadmap](docs/plans/README.md) has four implemented baseline
 slices. Anchor vocabulary appears in Rule, grouped by sentence chunk, outside
@@ -129,13 +132,14 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
+| [French Scroll](./french-scroll/index.html) | `french-scroll/` | Finite French reading feed with optional listening and pattern checks |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Compact verb picker, sentence games and independent six-subject recall for jouer, être, aller, avoir, aimer and faire |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | A French fable and two branching stories with English support and optional on-device French speakers |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
 prefix. Existing artwork is preserved: directory tiles, an anchor, a legacy
-word-family tree, a verb table and branching paths. Favicons and home-screen icons use the
+word-family tree, a verb table, branching paths and a scroll card. Favicons and home-screen icons use the
 same app-specific artwork. Regenerate the directory and companion PNGs with
 `PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
 dependencies and Chrome; the anchor retains its existing icon maker.
@@ -211,7 +215,7 @@ with other apps. Story translation toggles never navigate; browser Back and Prev
 restore the prior sentence's in-session translation. Read again clears them.
 Learning and enjoyment outcomes for these stories have not been validated with learners.
 
-The Pages workflow stages the root directory and all four app directories
+The Pages workflow stages the root directory and all five app directories
 without compiling or bundling.
 
 ## Run locally

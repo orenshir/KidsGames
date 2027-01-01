@@ -111,7 +111,8 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   validated bilingual models, vocabulary and checks; README documents the
   coverage and distinguishes illustrative vocabulary from curriculum mandates.
   Its scoped `french-scroll-` worker caches the shared assets and supplements without
-  touching other app caches. Pages staging does not yet include this directory.
+  touching other app caches. Pages stages this directory alongside its shared
+  Petit Ancrage resources.
 
 - `verb-patterns/` contains Verb Memory: a no-scroll six-verb picker, translated
   sentence study, three subject-switch rounds, exact four-chunk building and
@@ -173,7 +174,7 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
   pattern ordering and memory decks use that seed.
 - `sw.js` owns cache-first offline delivery with the `petit-ancrage-` cache
-  prefix. The Pages workflow stages root directory files and all four app
+  prefix. The Pages workflow stages root directory files and all five app
   directories into `_site`, without compiling. The icon maker at
   `petit-ancrage/tools/make-icons.html` generates that app's PNGs using Canvas.
 
