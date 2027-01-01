@@ -1,0 +1,302 @@
+import { expect, test } from '@playwright/test'
+import { chapters } from './helpers.js'
+import { createCards, createTopicCards } from '../french-scroll/content.js'
+import { topics } from '../french-scroll/topics.js'
+
+async function open(page) {
+  await page.goto('./french-scroll/')
+  await expect(page.locator('#feed article').first()).toBeVisible()
+}
+
+async function view(page, index) {
+  await page.locator('#feed article').nth(index).evaluate((card) => {
+    card.scrollIntoView({ block: 'start', behavior: 'instant' })
+    card.focus({ preventScroll: true })
+  })
+  await expect(page.locator('#position')).toHaveText(new RegExp(`^${index + 1} /`))
+  return page.locator('#feed article').nth(index)
+}
+
+test('shares exact models, vocabulary context and local rules across every chapter', async ({ page }) => {
+  await open(page)
+  for (const chapter of chapters) {
+    await page.selectOption('#topic', chapter.id)
+    const cards = createCards([chapter])
+    await expect(page.locator('#feed article')).toHaveCount(cards.length + 1)
+    for (const [index, card] of cards.entries()) {
+      const article = await view(page, index)
+      if (card.sentence) continue
+      await expect(article.locator('h2')).toHaveText(card.french)
+      await article.getByRole('button', { name: /Flip for/ }).click()
+      await expect(article.locator('.back')).toContainText(card.meaning)
+      await expect(article.locator('.back')).toContainText(card.rule)
+      if (card.context) await expect(article.locator('.context')).toHaveText(card.context)
+      await article.getByRole('button', { name: 'Flip to French' }).click()
+      await expect(article.locator('.back')).toBeHidden()
+    }
+  }
+})
+
+test('offers supported practice, explanatory retry, independent retrieval and a finite stopping point', async ({ page }) => {
+  await open(page)
+  await page.selectOption('#topic', chapters[0].id)
+  const cards = createCards([chapters[0]])
+  const index = cards.findIndex((card) => card.sentence)
+  let article = await view(page, index)
+  await expect(article.locator('details')).toHaveAttribute('open', '')
+  await expect(article.getByRole('button', { name: 'Listen', exact: true })).toBeHidden()
+  await article.getByRole('button', { name: 'joué', exact: true }).click()
+  await expect(article.locator('.feedback')).toContainText('Not quite.')
+  await expect(article.locator('.feedback')).toContainText(cards[index].sentence.why)
+  await article.getByRole('button', { name: 'jouer', exact: true }).click()
+  await expect(article.locator('.feedback')).toContainText('Yes')
+  await expect(article.locator('.answer-slot')).toHaveText('jouer')
+  await article.getByRole('button', { name: 'Try again' }).click()
+  await expect(article.locator('.answer-slot')).toHaveText('___')
+  await expect(article.locator('.feedback')).toBeEmpty()
+  await article.getByRole('button', { name: 'Show model' }).click()
+  await expect(article.locator('.model')).toContainText(cards[index].sentence.why)
+  await article.getByRole('button', { name: 'Try again' }).click()
+  article = await view(page, index + 1)
+  await expect(article.locator('details')).not.toHaveAttribute('open', '')
+  await article.getByRole('button', { name: 'Check word' }).click()
+  await expect(article.locator('.feedback')).toContainText('Enter a word')
+  await article.locator('input').fill('  JOUER  ')
+  await article.locator('input').press('Enter')
+  await expect(article.locator('.feedback')).toContainText('Yes')
+  await expect(article.locator('.answer-slot')).toHaveText('jouer')
+  article = await view(page, cards.length)
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
+  await article.getByRole('button', { name: 'Read again' }).click()
+  await expect(page.locator('#position')).toHaveText(`1 / ${cards.length + 1}`)
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+})
+
+test('accepts every authored valid candidate and explains incorrect candidates', async ({ page }) => {
+  await open(page)
+  for (const chapter of chapters) {
+    await page.selectOption('#topic', chapter.id)
+    const cards = createCards([chapter])
+    for (const [index, card] of cards.entries()) {
+      if (!card.sentence) continue
+      const article = await view(page, index)
+      const valid = Array.isArray(card.sentence.valid_choice) ? card.sentence.valid_choice : [card.sentence.valid_choice]
+      const invalid = card.choices.find((choice) => !valid.includes(choice))
+      if (invalid) {
+        await article.locator('input').fill(invalid)
+        await article.getByRole('button', { name: 'Check word' }).click()
+        await expect(article.locator('.feedback')).toContainText(`Not quite. ${card.sentence.why}`)
+      }
+      for (const candidate of valid) {
+        await article.locator('input').fill(candidate)
+        await article.getByRole('button', { name: 'Check word' }).click()
+        await expect(article.locator('.answer-slot')).toHaveText(candidate)
+        await expect(article.locator('.model')).toContainText(card.sentence.why)
+        await article.getByRole('button', { name: 'Try again' }).click()
+      }
+    }
+  }
+})
+
+for (const [topicIndex, topic] of topics.entries()) {
+  test(`reads, reviews and retries curriculum topic: ${topic.title}`, async ({ page }) => {
+    const width = topicIndex % 2 ? 480 : 320
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await open(page)
+    await page.selectOption('#topic', topic.id)
+    const cards = createTopicCards([topic])
+    await expect(page.locator('#feed article')).toHaveCount(cards.length + 1)
+    const first = await view(page, 0)
+    await first.getByRole('button', { name: 'Flip for meaning' }).click()
+    await expect(first.locator('.back')).toContainText(topic.models[0].meaning)
+    await expect(first.locator('.back')).toContainText(topic.models[0].rule)
+    const wordIndex = topic.models.length
+    const word = await view(page, wordIndex)
+    await word.getByRole('button', { name: 'Flip for meaning' }).click()
+    await expect(word.locator('.back')).toHaveText(topic.words[0][1])
+    for (const [index, card] of cards.entries()) {
+      if (!card.sentence) continue
+      const article = await view(page, index)
+      const valid = card.sentence.valid_choice
+      const invalid = card.choices.find((choice) => choice !== valid)
+      await article.locator('input').fill(invalid)
+      await article.getByRole('button', { name: 'Check word' }).click()
+      await expect(article.locator('.feedback')).toContainText(`Not quite. ${card.sentence.why}`)
+      await article.getByRole('button', { name: 'Show model' }).click()
+      await expect(article.locator('.answer-slot')).toHaveText(valid)
+      await article.getByRole('button', { name: 'Try again' }).click()
+      await article.locator('input').fill(valid.replace(/’/g, "'"))
+      await article.locator('input').press('Enter')
+      await expect(article.locator('.feedback')).toContainText('Yes')
+      await expect(article.locator('.model')).toContainText(card.sentence.why)
+      await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+    await view(page, cards.length)
+    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
+  })
+}
+
+for (const [width, height] of [[320, 640], [480, 854]]) {
+  test(`distinguishes nasal vowels from /n/ liaison at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    await page.selectOption('#topic', 'topic-phonemes')
+    const article = await view(page, 3)
+    await expect(article.locator('h2')).toHaveText('Un enfant a du pain. Son ami arrive.')
+    await article.getByRole('button', { name: 'Flip for meaning' }).click()
+    await expect(article.locator('.rule')).toContainText('In enfant and pain, do not add a separate n sound.')
+    await expect(article.locator('.rule')).toContainText('In un enfant and son ami, pronounce a linking /n/ before the next vowel (liaison).')
+    await expect(article.locator('.rule')).toContainText('Nasalization varies across Francophone accents.')
+    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await article.getByRole('button', { name: 'Flip to French' }).click()
+    await expect(article.locator('.back')).toBeHidden()
+  })
+}
+
+for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
+  test(`scrolls and flips by keyboard with visible navigation at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    await page.selectOption('#topic', chapters[0].id)
+    const card = page.locator('#feed article').first()
+    await card.focus()
+    await page.keyboard.press('Tab')
+    await expect(card.getByRole('button', { name: 'Flip for meaning' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(card.locator('.back')).toBeVisible()
+    await card.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('#position')).toHaveText(/^2 \//)
+    await page.keyboard.press('ArrowUp')
+    await expect(page.locator('#position')).toHaveText(/^1 \//)
+    const count = await page.locator('#feed article').count()
+    for (let index = 0; index < count; index++) {
+      await view(page, index)
+      for (const name of ['Previous', 'Next']) {
+        const button = page.getByRole('button', { name, exact: true })
+        await expect(button).toBeInViewport()
+        expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(52)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
+    }
+    await view(page, 0)
+    const box = await page.locator('#feed').boundingBox()
+    await page.mouse.move(box.x + 2, box.y + box.height / 2)
+    await page.mouse.wheel(0, height)
+    await expect(page.locator('#position')).not.toHaveText(/^1 \//)
+  })
+}
+
+test('listens on demand with local Canadian French and cancels on scroll, flip and topic changes', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.spoken = []
+    window.cancelled = 0
+    window.voices = [
+      { name: 'Remote', lang: 'fr-CA', localService: false },
+      { name: 'France', lang: 'fr-FR', localService: true },
+      { name: 'Canada', lang: 'fr-CA', localService: true },
+    ]
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(text) { this.text = text } } })
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: Object.assign(new EventTarget(), {
+        getVoices: () => window.voices,
+        speak: (utterance) => window.spoken.push({ text: utterance.text, voice: utterance.voice.name }),
+        cancel: () => window.cancelled++,
+      }),
+    })
+  })
+  await open(page)
+  expect(await page.evaluate(() => window.spoken)).toEqual([])
+  let article = await view(page, 0)
+  await article.getByRole('button', { name: 'Listen', exact: true }).click()
+  expect(await page.evaluate(() => window.spoken)).toEqual([{
+    text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '), voice: 'Canada',
+  }])
+  await article.getByRole('button', { name: 'Flip for meaning' }).click()
+  expect(await page.evaluate(() => window.cancelled)).toBe(1)
+  await article.getByRole('button', { name: 'Listen', exact: true }).click()
+  article = await view(page, 1)
+  expect(await page.evaluate(() => window.cancelled)).toBe(2)
+  await article.getByRole('button', { name: 'Listen', exact: true }).click()
+  await page.selectOption('#topic', chapters[1].id)
+  expect(await page.evaluate(() => window.cancelled)).toBe(3)
+  await page.evaluate(() => { window.voices = [{ name: 'Remote', lang: 'fr-CA', localService: false }] })
+  await page.locator('#feed article').first().getByRole('button', { name: 'Listen', exact: true }).click()
+  await expect(page.locator('#feed article').first().locator('.speech-note')).toContainText('No on-device French voice is ready')
+})
+
+test('reloads offline and completes the reading, check, retry and pause loop without changing other caches or progress', async ({ page, context }) => {
+  await page.goto('./')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.evaluate(async () => {
+    await caches.open('petit-ancrage-preserved')
+    localStorage.setItem('bc-french-anchor-progress-v1', '{"completed":["time_frames"],"sound":false}')
+  })
+  await page.goto('./french-scroll/')
+  await expect(page.locator('#offline')).toContainText('Saved for offline')
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain('/french-scroll/sw.js')
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('#offline')).toContainText('Saved for offline')
+  for (const chapter of chapters) {
+    await page.selectOption('#topic', chapter.id)
+    const cards = createCards([chapter])
+    const first = await view(page, 0)
+    await first.getByRole('button', { name: 'Flip for meaning' }).click()
+    await expect(first.locator('.back')).toContainText(chapter.meaning)
+    const index = cards.findIndex((card) => card.sentence)
+    const article = await view(page, index)
+    await article.getByRole('button', { name: 'Show model' }).click()
+    await article.getByRole('button', { name: 'Try again' }).click()
+    const valid = cards[index].sentence.valid_choice
+    await article.locator('input').fill(Array.isArray(valid) ? valid[0] : valid)
+    await article.getByRole('button', { name: 'Check word' }).click()
+    await expect(article.locator('.feedback')).toContainText('Yes')
+    const end = await view(page, cards.length)
+    await end.getByRole('button', { name: 'Read again' }).click()
+  }
+  for (const topic of topics) {
+    await page.selectOption('#topic', topic.id)
+    const cards = createTopicCards([topic])
+    const first = await view(page, 0)
+    await first.getByRole('button', { name: 'Flip for meaning' }).click()
+    await expect(first.locator('.back')).toContainText(topic.models[0].meaning)
+    const index = cards.findIndex((card) => card.sentence)
+    const article = await view(page, index)
+    await article.locator('input').fill(cards[index].sentence.valid_choice)
+    await article.locator('input').press('Enter')
+    await expect(article.locator('.feedback')).toContainText('Yes')
+  }
+  expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBe('{"completed":["time_frames"],"sound":false}')
+  expect(await page.evaluate(() => caches.keys())).toContain('petit-ancrage-preserved')
+})
+
+test('reports content and offline installation failures explicitly', async ({ page, context }) => {
+  await context.route('**/petit-ancrage/puzzles.json', (route) => route.fulfill({ status: 503, body: 'Unavailable' }))
+  await page.goto('./french-scroll/')
+  await expect(page.locator('#offline')).toContainText('Chapter request failed (503)')
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
+  await context.unroute('**/petit-ancrage/puzzles.json')
+  await context.route('**/french-scroll/icon.svg', (route) => route.abort())
+  await open(page)
+  await expect(page.locator('#offline')).toContainText('Offline saving unavailable')
+  await page.locator('#feed article').first().getByRole('button', { name: 'Flip for meaning' }).click()
+  await expect(page.locator('#feed article').first().locator('.back')).toBeVisible()
+})
+
+test('has its own relative install identity and valid SVG artwork', async ({ page, context, request }) => {
+  await open(page)
+  const cdp = await context.newCDPSession(page)
+  const { manifest, errors } = await cdp.send('Page.getAppManifest')
+  expect(errors).toEqual([])
+  expect(manifest.name).toBe('French Scroll')
+  const response = await request.get('./french-scroll/manifest.json')
+  const data = await response.json()
+  for (const value of [data.id, data.start_url, data.scope, data.icons[0].src]) expect(value).toMatch(/^\.\//)
+  const icon = await request.get('./french-scroll/icon.svg')
+  expect(icon.ok()).toBe(true)
+  expect(await icon.text()).toContain('<svg')
+})
