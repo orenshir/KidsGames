@@ -17,6 +17,13 @@ button { font: inherit; min-height: 48px; width: 100%; padding: 10px; border: 2p
 .speaker svg { fill: currentColor; }
 .translation { margin-top: 6px; border-style: dashed; }
 .answers { display: grid; gap: 8px; }
+.words { display: flex; flex-wrap: wrap; gap: 8px; }
+.words button { width: auto; min-width: 48px; }
+.words button[aria-pressed="true"] { background: #174d46; color: white; }
+.word-thing { color: #15598a; text-decoration: underline solid; }
+.word-action { color: #8c3716; text-decoration: underline dashed; }
+.words button[aria-pressed="true"] .word-thing, .words button[aria-pressed="true"] .word-action { color: white; }
+.word-legend, .words small { font-size: 0.75rem; }
 footer { flex-shrink: 0; display: flex; gap: 8px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
 footer:empty { padding: 0; }
 footer button { min-height: 52px; background: #174d46; color: white; }

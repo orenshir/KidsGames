@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { verbs, validateVerbs } from '../verb-patterns/content.js'
-import { story, validateStory } from '../branching-stories/content.js'
+import { story, parkStory, stories, validateStory } from '../branching-stories/content.js'
 
 const apps = ['word-families', 'verb-patterns', 'branching-stories']
 const clone = (data) => JSON.parse(JSON.stringify(data))
@@ -40,7 +40,7 @@ async function noScroll(page) {
 
 test('companion contracts validate authored content and reject malformed entries', () => {
   expect(() => validateVerbs(verbs)).not.toThrow()
-  expect(() => validateStory(story)).not.toThrow()
+  stories.forEach((item) => expect(() => validateStory(item)).not.toThrow())
   for (const mutate of [
     (data) => { data[0].tenses[0].forms.pop() },
     (data) => { data[0].tenses[0].forms[0].answer = '' },
@@ -60,13 +60,16 @@ test('companion contracts validate authored content and reject malformed entries
     (data) => { data.sentences[0].en = '' },
     (data) => { data.sentences[1].id = data.sentences[0].id },
     (data) => { data.sentences = [] },
-    (data) => { data.question.prompt = '' },
-    (data) => { data.question.choices.pop() },
-    (data) => { data.question.choices[1].id = data.question.choices[0].id },
-    (data) => { data.question.choices[0].feedback = '' },
-    (data) => { data.question.choices.forEach((choice) => { choice.correct = true }) },
   ]) {
     const data = clone(story); mutate(data)
+    expect(() => validateStory(data)).toThrow(/Story /)
+  }
+  for (const mutate of [
+    (data) => { data.sentences[1].choices[0].next = 'missing' },
+    (data) => { data.sentences[1].choices[0].en = '' },
+    (data) => { data.sentences[2].next = 'missing' },
+  ]) {
+    const data = clone(parkStory); mutate(data)
     expect(() => validateStory(data)).toThrow(/Story /)
   }
 })
@@ -81,8 +84,6 @@ test('the adapted fable follows one complete translated sequence', () => {
     ['« Les raisins sont trop verts », dit-il.', '“The grapes are too green,” he says.'],
     ['Puis, le renard repart.', 'Then the fox leaves.'],
   ])
-  expect(story.question.choices.find((choice) => choice.correct).fr).toBe('Les raisins sont trop loin.')
-  expect(story.question.choices.find((choice) => !choice.correct).fr).toBe('Les raisins sont tout près.')
   expect(story.credit).toContain('Elizur Wright')
 })
 
@@ -407,7 +408,7 @@ test('French Paths speaks visible French independently of reading and answers', 
   await page.evaluate(() => window.speechTest.last.onerror())
   await expect(page.locator('#speech-note')).toContainText('Could not play speech')
   await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
-  await page.getByRole('button', { name: 'Leave story' }).click()
+  await page.getByRole('button', { name: 'Choose story' }).click()
   await expect(page.getByRole('button', { name: 'Read story' })).toBeVisible()
   expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(4)
   await page.getByRole('button', { name: 'Read story' }).click()
@@ -422,12 +423,7 @@ test('French Paths speaks visible French independently of reading and answers', 
   for (let index = 1; index < story.sentences.length; index++) {
     await page.getByRole('button', { name: index === story.sentences.length - 1 ? 'Finish story' : 'Next sentence' }).click()
   }
-  const answer = story.question.choices[0]
-  await page.getByRole('button', { name: `Hear ${answer.fr}` }).click()
-  await expect(page.locator('#feedback')).toBeEmpty()
-  await expect.poll(() => page.evaluate(() => window.speechTest.spoken.at(-1))).toEqual({
-    text: answer.fr, voice: 'Canadian', lang: 'fr-CA',
-  })
+  await expect(page.getByRole('heading', { name: 'The end' })).toBeVisible()
   await fits(page)
   await page.getByRole('button', { name: 'Review story' }).click()
   await page.evaluate(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true }) })
@@ -549,13 +545,7 @@ for (const width of [320, 480]) {
       await page.getByRole('button', { name: index === story.sentences.length - 1 ? 'Finish story' : 'Next sentence' }).click()
     }
     await expect(page.locator('h1')).toHaveText('The end')
-    const wrong = story.question.choices.find((choice) => !choice.correct)
-    const correct = story.question.choices.find((choice) => choice.correct)
-    await page.locator(`[data-answer="${wrong.id}"]`).click()
-    await expect(page.locator('#feedback')).toHaveText(wrong.feedback)
-    await page.locator(`[data-answer="${correct.id}"]`).focus()
-    await page.keyboard.press('Enter')
-    await expect(page.locator('#feedback')).toHaveText(correct.feedback)
+    await expect(page.locator('[data-answer]')).toHaveCount(0)
     await fits(page)
     await page.getByRole('button', { name: 'Review story' }).click()
     await expect(page.locator('#translation')).toBeVisible()
@@ -577,6 +567,99 @@ for (const width of [320, 480]) {
     await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
   })
 }
+
+test('branching story offers different paths and session-only word marks offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./branching-stories/')
+  await expect(page.locator('#status')).toContainText('Saved for offline')
+  await context.setOffline(true)
+  await page.reload()
+  await page.locator('[data-word="renard"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-word="renard"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('heading', { name: 'Words I know: 1' })).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: 'Words I know: 0' })).toBeVisible()
+  await page.keyboard.press('Enter')
+  await page.locator('#leave').click()
+  await expect(page.locator('[data-story]')).toHaveCount(3)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  for (const item of stories.slice(1)) {
+    const title = page.locator(`[data-story="${item.id}"] span`)
+    await expect(title).toHaveAttribute('lang', 'fr')
+    await expect(title).toHaveText(item.title)
+    await expect(title.locator('..')).not.toHaveAttribute('lang', 'fr')
+  }
+  await fits(page)
+  await page.getByRole('button', { name: `Read ${parkStory.title}` }).click()
+  await page.getByRole('button', { name: 'Next sentence' }).click()
+  await expect(page.getByRole('heading', { name: 'Choose what happens next', exact: true })).toBeVisible()
+  await expect(page.locator('.word-thing').first()).toBeVisible()
+  await expect(page.locator('.word-action').first()).toBeVisible()
+  await page.locator('[data-toggle]').click()
+  await expect(page.locator('#translation')).toContainText('She looks at the dog.')
+  for (const [index, choice] of parkStory.sentences[1].choices.entries()) {
+    const translation = page.locator('#translation p').nth(index + 1)
+    await expect(translation.locator('span')).toHaveAttribute('lang', 'fr')
+    await expect(translation.locator('span')).toHaveText(choice.fr)
+    await expect(translation).toHaveText(`${choice.fr} — ${choice.en}`)
+    await expect(translation).not.toHaveAttribute('lang', 'fr')
+  }
+  await fits(page)
+  await page.locator('[data-choice="0"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText('Le chien joue avec une balle.')
+  await page.locator('[data-word="chien"]').click()
+  await expect(page.getByRole('heading', { name: 'Words I know: 2' })).toBeVisible()
+  await page.getByRole('button', { name: 'Next sentence' }).click()
+  await page.getByRole('button', { name: 'Finish story' }).click()
+  await expect(page.locator('#view')).toContainText('Words you marked as known this session: 2')
+  await page.getByRole('button', { name: 'Read again' }).click()
+  await page.getByRole('button', { name: 'Next sentence' }).click()
+  await page.locator('[data-choice="1"]').click()
+  await expect(page.locator('#view p[lang="fr"]')).toHaveText('Un oiseau chante dans l’arbre.')
+  await page.getByRole('button', { name: 'Previous sentence' }).click()
+  await expect(page.locator('[data-choice]')).toHaveCount(2)
+  await page.locator('[data-choice="1"]').click()
+  await page.getByRole('button', { name: 'Next sentence' }).click()
+  await page.getByRole('button', { name: 'Finish story' }).click()
+  await expect(page.getByRole('heading', { name: 'The end' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Words I know: 0' })).toBeVisible()
+})
+
+test('picnic choices lead to their own endings offline', async ({ page, context }) => {
+  await page.setViewportSize({ width: 480, height: 854 })
+  await page.goto('./branching-stories/')
+  await expect(page.locator('#status')).toContainText('Saved for offline')
+  await context.setOffline(true)
+  await page.reload()
+  await page.locator('#leave').click()
+  await page.getByRole('button', { name: 'Read Un pique-nique' }).click()
+  for (const [choice, ending] of [
+    ['0', 'Sam partage la pomme avec Léa.'],
+    ['1', 'Sam partage le fromage avec Léa.'],
+  ]) {
+    await page.getByRole('button', { name: 'Next sentence' }).click()
+    await expect(page.getByRole('heading', { name: 'Choose what happens next', exact: true })).toBeVisible()
+    await page.locator('[data-toggle]').click()
+    const picnic = stories.find((item) => item.id === 'picnic')
+    for (const [index, option] of picnic.sentences[1].choices.entries()) {
+      const translation = page.locator('#translation p').nth(index + 1)
+      await expect(translation.locator('span')).toHaveAttribute('lang', 'fr')
+      await expect(translation.locator('span')).toHaveText(option.fr)
+      await expect(translation).toHaveText(`${option.fr} — ${option.en}`)
+      await expect(translation).not.toHaveAttribute('lang', 'fr')
+    }
+    await fits(page)
+    await page.locator(`[data-choice="${choice}"]`).click()
+    await expect(page.locator('#view p[lang="fr"]')).toHaveText(ending)
+    await page.getByRole('button', { name: 'Finish story' }).click()
+    await expect(page.getByRole('heading', { name: 'The end' })).toBeVisible()
+    await expect(page.locator('[data-answer]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Read again' }).click()
+  }
+})
 
 test('story history stays navigable across a replay boundary', async ({ page }) => {
   await page.goto('./branching-stories/')
