@@ -120,7 +120,8 @@ native touch scrolling works without requiring gestures.
 
 Local URL: <http://127.0.0.1:4173/KidsGames/french-scroll/>. The current Pages
 staging list does not yet include `french-scroll/`; publishing this app requires
-an authorized deployment-workflow update.
+an authorized deployment-workflow update. The root directory omits its link
+until that route is published; use the local URL above to try it.
 
 The [learning app roadmap](docs/plans/README.md) has four implemented baseline
 slices. Anchor vocabulary appears in Rule, grouped by sentence chunk, outside

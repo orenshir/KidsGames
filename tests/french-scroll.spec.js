@@ -137,6 +137,24 @@ for (const [topicIndex, topic] of topics.entries()) {
   })
 }
 
+for (const [width, height] of [[320, 640], [480, 854]]) {
+  test(`distinguishes nasal vowels from /n/ liaison at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    await page.selectOption('#topic', 'topic-phonemes')
+    const article = await view(page, 3)
+    await expect(article.locator('h2')).toHaveText('Un enfant a du pain. Son ami arrive.')
+    await article.getByRole('button', { name: 'Flip for meaning' }).click()
+    await expect(article.locator('.rule')).toContainText('In enfant and pain, do not add a separate n sound.')
+    await expect(article.locator('.rule')).toContainText('In un enfant and son ami, pronounce a linking /n/ before the next vowel (liaison).')
+    await expect(article.locator('.rule')).toContainText('Nasalization varies across Francophone accents.')
+    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await article.getByRole('button', { name: 'Flip to French' }).click()
+    await expect(article.locator('.back')).toBeHidden()
+  })
+}
+
 for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
   test(`scrolls and flips by keyboard with visible navigation at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
@@ -217,7 +235,7 @@ test('reloads offline and completes the reading, check, retry and pause loop wit
     await caches.open('petit-ancrage-preserved')
     localStorage.setItem('bc-french-anchor-progress-v1', '{"completed":["time_frames"],"sound":false}')
   })
-  await page.getByRole('link', { name: /French Scroll/ }).click()
+  await page.goto('./french-scroll/')
   await expect(page.locator('#offline')).toContainText('Saved for offline')
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain('/french-scroll/sw.js')
   await context.setOffline(true)
