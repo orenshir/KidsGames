@@ -35,6 +35,94 @@ original `./` ID so existing installations retain their identity.
 
 ## Companion experiences
 
+### French Scroll: a little French is enough
+
+`french-scroll/` is a quiet, finite feed for low-energy reading. Scroll vertically
+or use Previous/Next; flip short cards for meaning or a rule, and tap Listen for
+optional on-device French speech (Canadian French preferred). Choose from 28 topics
+(eight original chapters and 20 supplements), or read all topics. It opens with
+one short chapter rather than a huge feed. There is no autoplay, endless feed, timer, score, streak,
+account or saved reading history. Stop anytime; the final card offers a pause,
+Read again, or the existing sentence-rebuilding app.
+
+The learner objective is to connect familiar French expressions to meaning,
+notice one small grammar pattern, and retrieve that pattern in a new sentence.
+Original chapter content comes directly from `petit-ancrage/puzzles.json`: exact anchors,
+English meanings, vocabulary in its original chunk, local rule clauses, and the
+two authored pattern examples. Original content is not duplicated.
+`french-scroll/topics.js` adds locally authored bilingual models, vocabulary and
+two retryable checks for missing curriculum topics. Its validator requires
+known curriculum connections and rejects missing topic categories.
+Each chapter moves from a sentence model through vocabulary and explicit rules
+to an optional supported choice and then a typed missing-word retrieval without
+an initial word bank. Choices remain available on request. Incorrect answers
+give the authored explanation; Show model and unlimited retries support review.
+All authored valid alternatives are accepted. Flipping and scrolling do not
+award completion or establish learning; Petit Ancrage progress is untouched.
+
+This maps to the existing B.C. Core French Grades 6–8 chapter objectives and
+curriculum table below: understanding familiar vocabulary and sentence patterns,
+expressing everyday activities, states and preferences, and Grade 8 time frames.
+Single-object-pronoun placement remains supported extension practice. This uses
+OG-informed small explicit models, form–meaning connections, supported practice,
+review and independent retrieval adapted to French, not diagnostic instruction.
+Learning and enjoyment outcomes are **unvalidated with representative learners**.
+
+#### B.C. curriculum coverage
+
+Scope is **Core French Grades 6–8**, appropriate to this repository's beginner
+learners around age 12, not Grades 9–12 or the separate French Immersion program.
+The official [Grade 6](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french),
+[Grade 7](https://curriculum.gov.bc.ca/curriculum/languages/7/core-french) and
+[Grade 8](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french)
+Content standards and elaborations name communication categories and illustrative
+examples, **not an exhaustive word list or mandatory conjugation syllabus**.
+The feed represents every category below with familiar model sentences and
+vocabulary; that is topic coverage, not complete language proficiency.
+Grammar is selected to serve these communication purposes.
+
+| Curriculum content category | Grades | Feed topics and material |
+| --- | --- | --- |
+| French phonemes | 6 | French sounds: vowel groups, nasal vowels, u/ou, e/eu, s/z and consonant contrasts; optional local speech and written clues |
+| French letter patterns | 6–8 | Letter patterns: au/aux/eau/ô/os, ai, gn, -ille, -ment, oi, th, -tion, ui, silent letters, rhymes, liaison and elision |
+| Common / varied questions | 6–8 | Questions and introductions: qui, où, quand, pourquoi, comment, combien, quel, qu’est-ce que, est-ce que |
+| Descriptions of people / others | 6–8 | People and family: pronouns, possessives, être, adjective gender and number |
+| Descriptions of items | 6, 8 | Things, colours and clothing: articles, demonstratives, singular/plural, adjective agreement |
+| Hobbies, topics of interest / personal interests | 6, 8 | Hobbies: reading, drawing, music, sports; regular -er verbs, faire and infinitives after aimer |
+| Reasons for likes, dislikes and preferences | 6–7 | Preferences: aimer, adorer, détester, préférer, parce que, mais, ne… pas |
+| Common emotions and physical states | 6 | Feelings: être/avoir expressions, body words and needs |
+| Basic information about events | 6 | Events: what, where, when; days, months, dates, clock times, numbers and tickets |
+| Locations and directions | 7 | Places: à gauche/droite, tout droit, sur/sous/devant/derrière, near a place; au/aux |
+| Simple comparisons / comparisons and contrasts | 7–8 | Comparisons: plus/moins/aussi… que, aussi and mais; compare people, things and activities |
+| Past, present and future time frames; time and frequency | 8 | Original time-frame chapter plus Frequency: passé composé, common present forms, near future; hier/aujourd’hui/demain, chaque jour, toujours, souvent, parfois, ne… jamais |
+| Reasons for preferences, emotions and physical states | 8 | Preferences and Feelings: contextual reasons with parce que / parce qu’ |
+| Beliefs and opinions | 8 | Opinions: je pense/crois que, à mon avis, agreement/disagreement and reasons |
+| Cultural aspects of communities | 6–8 | Food, Celebrations and Respect: activities, clothing, food, music, dance, history, land, practices, protocols, rituals and traditions; respectful treatment of First Peoples regalia |
+| Common story elements | 6–8 | An original four-part story: character, setting, problem, events and ending; d’abord/puis/enfin; detail retrieval and optional retelling |
+| French-speaking communities across Canada | 6–7 | Canadian communities: Franco-Columbians, Franco-Albertans, Fransaskois, Acadians, Québécois; curriculum-named Métis communities and respectful community-authored learning |
+| Francophone communities worldwide | 8 | World communities: Belgium, France, Haiti, Morocco, Côte d’Ivoire, Senegal, Switzerland and Vietnam; country prepositions and cultural diversity |
+
+Greetings, polite/familiar address, number and calendar vocabulary, common verb
+tables and food articles are useful supporting examples, not additional
+curriculum mandates. Single-object-pronoun placement is retained as an optional
+extension in the original chapter. Cultural cards introduce vocabulary and
+respectful inquiry; they are not substitutes for community participation or
+community-authorized teaching of Indigenous knowledge.
+
+Open online and wait for **Saved for offline** before disconnecting. Its scoped
+worker caches the feed, supplemental topics and shared chapter/speech modules under `french-scroll-`,
+without changing other apps' caches or storage. Offline reading and checking
+work without speech; listening requires an already available local French voice.
+Missing voices and loading/cache failures display explicit messages. The
+standalone manifest has its own identity and SVG card artwork. Keyboard users
+can Tab to controls or use arrow/Page keys while the feed or a card is focused;
+native touch scrolling works without requiring gestures.
+
+Local URL: <http://127.0.0.1:4173/KidsGames/french-scroll/>. The current Pages
+staging list does not yet include `french-scroll/`; publishing this app requires
+an authorized deployment-workflow update. The root directory omits its link
+until that route is published; use the local URL above to try it.
+
 The [learning app roadmap](docs/plans/README.md) has four implemented baseline
 slices. Anchor vocabulary appears in Rule, grouped by sentence chunk, outside
 hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory**:

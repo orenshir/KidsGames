@@ -93,11 +93,12 @@ test('directory reports precache failures after worker registration succeeds', a
 })
 
 for (const width of [320, 480]) {
-  test(`app directory links to three learning apps and fits ${width}px offline`, async ({ page, context }) => {
+  test(`app directory links to three published learning apps and fits ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
     await page.goto('./')
     await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
     await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3)
+    await expect(page.locator('a[href="./french-scroll/"]')).toHaveCount(0)
     await page.evaluate(() => navigator.serviceWorker.ready)
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     for (const app of apps) {
