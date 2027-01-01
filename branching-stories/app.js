@@ -107,7 +107,7 @@ function render(focus = true) {
   document.querySelector('#leave').hidden = position < 0
   if (position < 0) {
     view.innerHTML = `<h1 tabindex="-1">Choose a story</h1><p>Read at your own pace. Show English whenever you like.</p>
-      ${stories.map((item, index) => `<section><h2 lang="fr">${escape(item.title)}</h2><p>${escape(item.summary)}</p><button data-story="${escape(item.id)}">${index === 0 ? 'Read story' : `Read ${escape(item.title)}`}</button></section>`).join('')}`
+      ${stories.map((item, index) => `<section><h2 lang="fr">${escape(item.title)}</h2><p>${escape(item.summary)}</p><button data-story="${escape(item.id)}">${index === 0 ? 'Read story' : `Read <span lang="fr">${escape(item.title)}</span>`}</button></section>`).join('')}`
     actions.innerHTML = ''
   } else if (position === story.sentences.length) {
     view.innerHTML = `<h1 tabindex="-1">The end</h1><p>${escape(story.credit)}</p><p>Words you marked as known this session: ${knownWords.size}</p>`
@@ -122,8 +122,8 @@ function render(focus = true) {
       <section><div class="spoken-row"><p lang="fr">${highlightWords(sentence.fr)}</p>${speaker(sentence.fr)}</div>
         <p class="word-legend"><span class="word-thing">Thing or animal</span> · <span class="word-action">Action</span> · Other words have no label.</p>
         <button class="translation" data-toggle="${escape(key)}" aria-expanded="${open}" aria-controls="translation">${open ? 'Hide' : 'Show'} English</button>
-        <div id="translation" ${open ? '' : 'hidden'}><p>${escape(sentence.en)}</p>${sentence.choices ? sentence.choices.map((choice) => `<p>${escape(choice.fr)} — ${escape(choice.en)}</p>`).join('') : ''}</div></section>
-      ${sentence.choices ? `<section><h2>Choose what Léa does</h2><div class="answers">${sentence.choices.map((choice, index) => `<button data-choice="${index}" lang="fr">${escape(choice.fr)}</button>`).join('')}</div></section>` : ''}
+        <div id="translation" ${open ? '' : 'hidden'}><p>${escape(sentence.en)}</p>${sentence.choices ? sentence.choices.map((choice) => `<p><span lang="fr">${escape(choice.fr)}</span> — ${escape(choice.en)}</p>`).join('') : ''}</div></section>
+      ${sentence.choices ? `<section><h2>Choose what happens next</h2><div class="answers">${sentence.choices.map((choice, index) => `<button data-choice="${index}" lang="fr">${escape(choice.fr)}</button>`).join('')}</div></section>` : ''}
       <section><h2>Words I know: ${knownWords.size}</h2><p>Tap words you know. Your choices last only until you reload.</p>
         <div class="words">${words.map((word) => `<button data-word="${escape(word)}" aria-pressed="${knownWords.has(word)}"><span lang="fr" class="${wordKinds[word] ? `word-${wordKinds[word]}` : ''}">${escape(word)}</span>${wordKinds[word] ? ` <small>${wordKinds[word] === 'thing' ? 'thing or animal' : 'action'}</small>` : ''}</button>`).join('')}</div></section>`
     actions.innerHTML = `${position > 0 ? '<button data-action="back">Previous sentence</button>' : ''}

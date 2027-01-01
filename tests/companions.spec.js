@@ -444,12 +444,28 @@ test('branching story offers different paths and session-only word marks offline
   await page.keyboard.press('Enter')
   await page.locator('#leave').click()
   await expect(page.locator('[data-story]')).toHaveCount(3)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  for (const item of stories.slice(1)) {
+    const title = page.locator(`[data-story="${item.id}"] span`)
+    await expect(title).toHaveAttribute('lang', 'fr')
+    await expect(title).toHaveText(item.title)
+    await expect(title.locator('..')).not.toHaveAttribute('lang', 'fr')
+  }
+  await fits(page)
   await page.getByRole('button', { name: `Read ${parkStory.title}` }).click()
   await page.getByRole('button', { name: 'Next sentence' }).click()
+  await expect(page.getByRole('heading', { name: 'Choose what happens next', exact: true })).toBeVisible()
   await expect(page.locator('.word-thing').first()).toBeVisible()
   await expect(page.locator('.word-action').first()).toBeVisible()
   await page.locator('[data-toggle]').click()
   await expect(page.locator('#translation')).toContainText('She looks at the dog.')
+  for (const [index, choice] of parkStory.sentences[1].choices.entries()) {
+    const translation = page.locator('#translation p').nth(index + 1)
+    await expect(translation.locator('span')).toHaveAttribute('lang', 'fr')
+    await expect(translation.locator('span')).toHaveText(choice.fr)
+    await expect(translation).toHaveText(`${choice.fr} — ${choice.en}`)
+    await expect(translation).not.toHaveAttribute('lang', 'fr')
+  }
   await fits(page)
   await page.locator('[data-choice="0"]').focus()
   await page.keyboard.press('Enter')
@@ -486,6 +502,16 @@ test('picnic choices lead to their own endings offline', async ({ page, context 
     ['1', 'Sam partage le fromage avec Léa.'],
   ]) {
     await page.getByRole('button', { name: 'Next sentence' }).click()
+    await expect(page.getByRole('heading', { name: 'Choose what happens next', exact: true })).toBeVisible()
+    await page.locator('[data-toggle]').click()
+    const picnic = stories.find((item) => item.id === 'picnic')
+    for (const [index, option] of picnic.sentences[1].choices.entries()) {
+      const translation = page.locator('#translation p').nth(index + 1)
+      await expect(translation.locator('span')).toHaveAttribute('lang', 'fr')
+      await expect(translation.locator('span')).toHaveText(option.fr)
+      await expect(translation).toHaveText(`${option.fr} — ${option.en}`)
+      await expect(translation).not.toHaveAttribute('lang', 'fr')
+    }
     await fits(page)
     await page.locator(`[data-choice="${choice}"]`).click()
     await expect(page.locator('#view p[lang="fr"]')).toHaveText(ending)
