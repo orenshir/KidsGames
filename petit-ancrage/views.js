@@ -11,7 +11,7 @@ export function createViews({
     const { chapters, progress } = getState()
     paint(`<section class="screen home-screen">
       <div class="masthead"><div><p class="eyebrow">BC CORE FRENCH · GRADES 6–8</p><h1>Petit Ancrage</h1></div></div>
-      <p class="subtitle">One catchy sentence. Study, hide, recall.</p>
+      <p class="subtitle">Study a sentence. Practise, then check your memory.</p>
       <div class="status-line"><span>${completionCount()}/${chapters.length} chapters completed</span><div class="status-actions">${action('help', 'How to play')}${action('progress', 'Progress')}</div></div>
       <div class="chapter-grid">${chapters.map((item, index) => action('chapter',
         `<span class="number">CHAPTER ${String(index + 1).padStart(2, '0')}</span><span>${escape(item.title)}</span><small>${progress.completed.includes(item.id) ? '✓ Completed' : 'Study · recall'}</small>`,
@@ -34,7 +34,7 @@ export function createViews({
       <div class="anchor-slots" aria-label="Anchor sentence">${item.anchor_chunks.map((chunk, index) =>
         action('role', escape(chunk.text), `role-slot role-${index}`, `data-index="${index}" lang="fr"`)).join('')}</div>
       <p class="meaning"><strong>Meaning:</strong> ${escape(item.meaning)}</p>
-      <div class="entry-extra"><p class="role-info" id="role-info">Say it aloud. Tap a chunk for its role.</p>${action('proofreader', 'Busted!')}</div>
+      <div class="entry-extra"><p class="role-info" id="role-info">Tap chunks.</p>${action('retrieve', 'Memory check')}${action('proofreader', 'Busted!')}</div>
     </section>`, action('journey', 'Start chapter', 'primary') +
       (sentenceBits().length ? action('arrange', 'Arrange sentence') : '') +
       action('start', 'Hide & recall'))
@@ -113,7 +113,7 @@ export function createViews({
       <p class="meaning">${escape(chapter.meaning)}</p></div>
       <div class="card rule-card"><p>${escape(chapter.micro_rule)}</p></div>
       <p class="subtitle">Your anchor is saved. Bonus exercises never block chapter completion.</p></section>`,
-    action('home', 'Chapters', 'primary'))
+    action('retrieve', 'Check my memory', 'primary') + action('journey', 'Play again') + action('home', 'Chapters'))
   }
 
   function renderProofreader() {
@@ -191,7 +191,7 @@ export function createViews({
   function renderResults() {
     const { chapter } = getState()
     paint(`<section class="screen results">
-      <p class="eyebrow">SENTENCE RECALLED</p>
+      <p class="eyebrow">SENTENCE REBUILT</p>
       <div class="masthead"><h1>Your key sentence</h1>${listenButton()}</div>
       <p id="speech-note" class="subtitle" hidden></p>
       <div class="play-space">
@@ -199,9 +199,36 @@ export function createViews({
         <p class="result-sentence" lang="fr">${escape(keySentence())}</p>
         <p class="meaning"><strong>Meaning:</strong> ${escape(chapter.meaning)}</p></div>
       <div class="card rule-card"><h2>The concept</h2><p>${escape(chapter.micro_rule)}</p></div>
-      <p class="subtitle">Play any chapter again whenever you feel like it. No schedule, no timer.</p>
+      <p class="subtitle">Try recalling without tiles, then revisit after a break. No schedule, no timer.</p>
       </div><small>${escape(connectionText())}</small>
-    </section>`, action('home', 'Chapters', 'primary'))
+    </section>`, action('retrieve', 'Check my memory', 'primary') + action('journey', 'Play again') + action('home', 'Chapters'))
+  }
+
+  function renderRetrieval() {
+    const { chapter, round } = getState()
+    paint(`<section class="screen results retrieval">
+      <p class="eyebrow">${round.correct ? 'SENTENCE CHECKED' : round.revealed ? 'REVIEW THE MODEL' : 'NO-TILE SENTENCE CHECK'}</p>
+      <div class="masthead"><h1>${round.correct ? (round.usedReview ? 'Correct with review' : 'Recalled this time') : round.revealed ? 'Compare your sentence' : 'Check my memory'}</h1>${round.revealed ? listenButton() : ''}</div>
+      <p id="speech-note" class="subtitle" hidden></p>
+      <div class="card"><h2>${escape(chapter.title)}</h2>
+        <p class="meaning"><strong>Meaning:</strong> ${escape(chapter.meaning)}</p>
+        ${round.revealed ? `<p class="result-sentence" lang="fr">${escape(keySentence())}</p>` : ''}
+        ${round.revealed && !round.correct && round.answer.trim()
+          ? `<p class="attempt"><strong>Your attempt:</strong> <span lang="fr">${escape(round.answer)}</span></p>` : ''}
+      </div>
+      ${round.revealed
+        ? `<div class="card rule-card"><p>${escape(chapter.micro_rule)}</p></div>
+          <p class="subtitle">${round.correct
+            ? (round.usedReview ? 'Try a fresh check without Rule or the model before stopping.'
+              : 'Done for now? Try again after a break or tomorrow without help. This check does not prove lasting memory.')
+            : 'Read or trace the model. Hide it and try again, or play games for more practice.'}</p>`
+        : `<label for="recall-answer">Write the French sentence from memory</label>
+          <textarea id="recall-answer" lang="fr" rows="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="recall-hint">${escape(round.answer)}</textarea>
+          <p id="recall-hint" class="subtitle">Picture the scene first. Words, accents and punctuation matter; capitals and spacing do not.</p>`}
+      <p class="retrieval-feedback" role="status">${escape(round.feedback)}</p>
+    </section>`, round.revealed
+      ? action('retrieve', 'Try again', 'primary') + action('journey', 'Play games') + action('home', 'Chapters')
+      : action('start', 'Use chunks') + action('retrieve-check', 'Check', 'primary') + action('retrieve-reveal', 'Review model'))
   }
 
   return {
@@ -215,5 +242,6 @@ export function createViews({
     renderArrange,
     renderPlay,
     renderResults,
+    renderRetrieval,
   }
 }

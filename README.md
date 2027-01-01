@@ -257,6 +257,35 @@ checks the order and, when correct, reveals the same sentence, English meaning,
 and concept. If the order is wrong, retry without a penalty. This standalone
 recall remains available alongside the guided chapter journey.
 
+### Repetition and a no-tile memory check
+
+**Memory check** in study, or **Check my memory** after either practice route,
+asks for the exact French sentence from its English meaning with no word bank.
+Its objective is to retrieve the chapter's familiar sentence structure to
+express that meaning in French, supporting the existing Grades 6–8 B.C. Core
+French curriculum mapping below. The chapter sentence remains the correct model.
+Picture the scene, write the sentence and **Check**. Words, order, accents and
+punctuation matter; capitalization, whitespace, straight/curly apostrophes and
+equivalent Unicode accent encodings do not change the answer.
+
+Incorrect or empty answers give feedback and unlimited retries; **Review model**
+reveals the French and concept without awarding a successful check, keeping any
+written attempt visible for comparison. Rule is
+always available for review, but using it labels a later correct answer as
+assisted. **Try again** hides the model and clears the attempt. **Use chunks**
+returns to supported practice, and **Play games** or **Play again** repeats the
+guided chapter journey. No speech, vocabulary or spelling suggestions appear
+during the hidden check; the revealed model has optional on-device speech.
+
+A correct answer means **recalled this time**, not mastery or lasting memory.
+For a practical stopping point, check without help, then voluntarily revisit
+after a break or tomorrow. No timer, score, streak, mandatory schedule or
+completion award is added. Checks and answers stay in-session and are never
+saved; existing completed chapters record practice, not independent recall.
+The activity supports keyboard and offline use, without relying on colour or
+audio. Learning and enjoyment outcomes have not been validated with
+representative learners.
+
 ### Guided chapter journey
 
 Choose **Start chapter** after studying the Rule and Anchor Card:

@@ -16,7 +16,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; display: grid; place-items: center; min-height: 100dvh; }
-button, input { font: inherit; }
+button, input, textarea { font: inherit; }
 button {
   cursor: pointer;
   min-height: 48px;
@@ -194,6 +194,18 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 .results .card { text-align: center; }
 .result-sentence { font-size: var(--sentence); margin-top: 12px; }
 .results .meaning { margin-top: 8px; }
+.retrieval { gap: 8px; }
+.retrieval textarea {
+  width: 100%; min-height: 90px; resize: none; padding: 10px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fffefa;
+  color: var(--ink); font-size: 16px; line-height: 1.4;
+}
+.retrieval textarea:focus-visible { outline: 3px solid #bc651e; outline-offset: 2px; }
+.retrieval label { font-size: 14px; }
+.retrieval .card { padding: 10px; }
+.retrieval .result-sentence { margin-top: 8px; }
+.retrieval .attempt { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.retrieval-feedback { font-size: 14px; line-height: 1.3; color: var(--teal); }
 .peek {
   position: absolute; inset: 58px 12px auto; z-index: 4;
   background: #132c33; color: white; box-shadow: 0 8px 28px #132c3340;
