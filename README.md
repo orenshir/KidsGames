@@ -42,7 +42,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Translated sentence games for jouer, être, aller, avoir and jardiner, with word-family clues |
-| [French Paths](./branching-stories/index.html) | `branching-stories/` | A modern French fable, one sentence at a time, with English translations and optional on-device French speakers |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | A French fable and two branching stories with English support and optional on-device French speakers |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
@@ -93,15 +93,21 @@ Fontaine's [French fable](https://fr.wikisource.org/wiki/Fables_de_La_Fontaine_(
 and [Elizur Wright's English translation](https://en.wikisource.org/wiki/Fables_(La_Fontaine,_tr._Wright)).
 Both sources are public domain. The app's French and English sentences are
 newly written for beginners, not quotations from those editions; the fox's
-jump is added to make his attempt clear. The learner objective is to identify
-details in a short French story: the first sentence models an action, sentence
-translations support reading, and a retryable question asks why the fox cannot
-reach the grapes.
+jump is added to make his attempt clear. The original park story lets learners
+choose whether Léa follows a dog or watches a bird; the picnic story offers a
+choice of snack. Use Choose story in the header to switch stories. The objective is to recognize
+familiar people, things, animals and actions in context and choose a story path.
+Sentence translations and translated choices support reading, while revisiting
+the choice allows independent rereading and exploring the other path.
 This connects to [B.C. Grade 6 Core French](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french)
 competencies to comprehend simple stories and key information in simple texts.
-Story translation toggles never navigate; browser Back and Previous sentence
+Some action and thing/animal words are coloured and underlined in different
+styles, with a text legend; unlabelled words are not classified. Learners can
+mark individual written forms they know and see a count for this reading session.
+Marks are self-assessments, not proof of mastery; they are not saved or shared
+with other apps. Story translation toggles never navigate; browser Back and Previous sentence
 restore the prior sentence's in-session translation. Read again clears them.
-Learning and enjoyment outcomes for this story have not been validated with learners.
+Learning and enjoyment outcomes for these stories have not been validated with learners.
 
 The Pages workflow stages the root directory and all four app directories
 without compiling or bundling.

@@ -11,16 +11,43 @@ export const story = {
     { id: 'green', fr: '« Les raisins sont trop verts », dit-il.', en: '“The grapes are too green,” he says.' },
     { id: 'leaves', fr: 'Puis, le renard repart.', en: 'Then the fox leaves.' },
   ],
-  question: {
-    prompt: "Why can't the fox reach the grapes?",
-    choices: [
-      { id: 'near', fr: 'Les raisins sont tout près.', correct: false,
-        feedback: 'Tout près means “very close”. Review where the grapes are and try again.' },
-      { id: 'far', fr: 'Les raisins sont trop loin.', correct: true,
-        feedback: 'Yes! Trop loin means “too far away”. The grapes are beyond his reach.' },
-    ],
-  },
 }
+
+export const parkStory = {
+  id: 'park', title: 'Une promenade au parc', summary: 'Help Léa choose what to do in the park.',
+  credit: 'An original story written for French Paths.',
+  model: 'Au parc means “at the park”. Use the English support to explore the choices.',
+  sentences: [
+    { id: 'park', fr: 'Léa arrive au parc.', en: 'Léa arrives at the park.' },
+    { id: 'choice', fr: 'Elle voit un chien et un arbre.', en: 'She sees a dog and a tree.',
+      choices: [
+        { fr: 'Elle regarde le chien.', en: 'She looks at the dog.', next: 'dog' },
+        { fr: "Elle regarde l’arbre.", en: 'She looks at the tree.', next: 'tree' },
+      ] },
+    { id: 'dog', fr: 'Le chien joue avec une balle.', en: 'The dog plays with a ball.', next: 'dog-end' },
+    { id: 'dog-end', fr: 'Léa lance la balle au chien.', en: 'Léa throws the ball to the dog.', next: null },
+    { id: 'tree', fr: 'Un oiseau chante dans l’arbre.', en: 'A bird sings in the tree.', next: 'tree-end' },
+    { id: 'tree-end', fr: 'Léa écoute le petit oiseau.', en: 'Léa listens to the little bird.', next: null },
+  ],
+}
+
+export const picnicStory = {
+  id: 'picnic', title: 'Un pique-nique', summary: 'Help Sam choose a snack for a picnic.',
+  credit: 'An original story written for French Paths.',
+  model: 'Une pomme means “an apple”. Use the English support to explore the choices.',
+  sentences: [
+    { id: 'start', fr: 'Sam prépare un pique-nique.', en: 'Sam prepares a picnic.' },
+    { id: 'choice', fr: 'Sam voit une pomme et du fromage.', en: 'Sam sees an apple and some cheese.',
+      choices: [
+        { fr: 'Sam choisit la pomme.', en: 'Sam chooses the apple.', next: 'apple' },
+        { fr: 'Sam choisit le fromage.', en: 'Sam chooses the cheese.', next: 'cheese' },
+      ] },
+    { id: 'apple', fr: 'Sam partage la pomme avec Léa.', en: 'Sam shares the apple with Léa.', next: null },
+    { id: 'cheese', fr: 'Sam partage le fromage avec Léa.', en: 'Sam shares the cheese with Léa.', next: null },
+  ],
+}
+
+export const stories = [story, parkStory, picnicStory]
 
 export function validateStory(data) {
   const text = (value) => typeof value === 'string' && value.trim().length > 0
@@ -34,15 +61,17 @@ export function validateStory(data) {
     ids.add(sentence.id)
     require(text(sentence.fr) && text(sentence.en), `sentences.${sentence.id}`, 'provide French and English translations')
   }
-  require(data.question && text(data.question.prompt), 'question.prompt', 'provide a question')
-  require(Array.isArray(data.question.choices) && data.question.choices.length === 2, 'question.choices', 'provide two choices')
-  ids.clear()
-  for (const choice of data.question.choices) {
-    require(choice && text(choice.id) && !ids.has(choice.id), 'question.choices.id', 'provide unique choice IDs')
-    ids.add(choice.id)
-    require(text(choice.fr) && text(choice.feedback) && typeof choice.correct === 'boolean',
-      `question.choices.${choice.id}`, 'provide French, feedback and correctness')
+  for (const sentence of data.sentences) {
+    if ('next' in sentence) {
+      require(sentence.next === null || ids.has(sentence.next), `sentences.${sentence.id}.next`, 'provide a valid destination')
+    }
+    if ('choices' in sentence) {
+      require(Array.isArray(sentence.choices) && sentence.choices.length >= 2,
+        `sentences.${sentence.id}.choices`, 'provide at least two choices')
+      for (const choice of sentence.choices) {
+        require(choice && text(choice.fr) && text(choice.en) && ids.has(choice.next),
+          `sentences.${sentence.id}.choices`, 'provide translated choices and valid destinations')
+      }
+    }
   }
-  require(data.question.choices.filter((choice) => choice.correct).length === 1,
-    'question.choices', 'provide exactly one correct choice')
 }

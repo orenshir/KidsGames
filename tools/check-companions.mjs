@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { verbs, validateVerbs } from '../verb-patterns/content.js'
-import { story, validateStory } from '../branching-stories/content.js'
+import { stories, validateStory } from '../branching-stories/content.js'
 
 execFileSync(process.execPath, ['--check', 'word-families/app.js'], { stdio: 'inherit' })
 execFileSync(process.execPath, ['--check', 'word-families/sw.js'], { stdio: 'inherit' })
@@ -10,4 +10,4 @@ for (const directory of ['verb-patterns', 'branching-stories']) {
   }
 }
 validateVerbs(verbs)
-validateStory(story)
+stories.forEach(validateStory)
