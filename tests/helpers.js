@@ -45,3 +45,35 @@ export async function finishSession(page, chapter) {
   await solveStep(page, chapter)
   await fitsPhone(page)
 }
+
+export async function solveGrid(page, target, bits) {
+  const board = await page.locator('.sentence-grid > *').evaluateAll((cells) =>
+    cells.map((cell) => cell.dataset.bit === undefined ? 8 : Number(cell.dataset.bit)))
+  const distance = (cells) => cells.reduce((sum, bit, cell) => {
+    if (bit === 8) return sum
+    const goal = target.indexOf(bit)
+    return sum + Math.abs(Math.floor(goal / 3) - Math.floor(cell / 3)) + Math.abs(goal % 3 - cell % 3)
+  }, 0)
+  const queue = [{ cells: board, moves: [], cost: distance(board) }]
+  const visited = new Map([[board.join(), 0]])
+  let solution
+  while (queue.length && visited.size < 200000) {
+    queue.sort((a, b) => b.cost - a.cost)
+    const current = queue.pop()
+    if (!distance(current.cells)) { solution = current.moves; break }
+    const empty = current.cells.indexOf(8)
+    for (let cell = 0; cell < 9; cell++) {
+      if (Math.abs(Math.floor(cell / 3) - Math.floor(empty / 3)) + Math.abs(cell % 3 - empty % 3) !== 1) continue
+      const next = [...current.cells]
+      ;[next[cell], next[empty]] = [next[empty], next[cell]]
+      const moves = [...current.moves, cell]
+      if (bits && next[8] === 8 && next.slice(0, 8).every((bit, index) => bits[bit] === bits[index]) &&
+          next.join() !== target.join()) continue
+      if ((visited.get(next.join()) ?? Infinity) <= moves.length) continue
+      visited.set(next.join(), moves.length)
+      queue.push({ cells: next, moves, cost: moves.length + distance(next) })
+    }
+  }
+  expect(solution).toBeDefined()
+  for (const cell of solution) await page.locator(`[data-action="slide"][data-index="${cell}"]`).click()
+}

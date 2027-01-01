@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node tools/serve.mjs",
-    "lint": "node --check directory.js && node --check sw.js && node --check petit-ancrage/app.js && node --check petit-ancrage/sw.js && node --check tools/serve.mjs && node --check playwright.config.js && node tools/check-companions.mjs",
+    "lint": "node --check directory.js && node --check sw.js && node --check petit-ancrage/app.js && node --check petit-ancrage/dom.js && node --check petit-ancrage/content.js && node --check petit-ancrage/puzzle.js && node --check petit-ancrage/audio.js && node --check petit-ancrage/views.js && node --check petit-ancrage/sw.js && node --check tools/serve.mjs && node --check playwright.config.js && node tools/check-companions.mjs",
     "test": "playwright test",
     "test:chrome": "PLAYWRIGHT_CHANNEL=chrome playwright test",
     "screenshots": "CAPTURE_SCREENSHOTS=1 playwright test tests/screenshots.spec.js --workers=1",
