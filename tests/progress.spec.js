@@ -19,6 +19,22 @@ test('storage denial still allows play and synthesized sound toggling', async ({
   await solveStep(page, chapters[0])
 })
 
+test('memory checks work with blocked storage and do not save answers', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError') }
+    Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'SecurityError') }
+  })
+  await page.goto('./')
+  await page.locator('[data-id="time_frames"]').click()
+  await page.locator('[data-action="retrieve"]').click()
+  const model = chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' ')
+  await page.locator('#recall-answer').fill(model)
+  await page.locator('[data-action="retrieve-check"]').click()
+  await expect(page.locator('.retrieval-feedback')).toContainText('without the model this time')
+  await page.locator('[data-action="retrieve"]').click()
+  await expect(page.locator('#recall-answer')).toHaveValue('')
+})
+
 test('malformed saved progress repairs storage after the next successful save', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('bc-french-anchor-progress-v1', '{malformed')

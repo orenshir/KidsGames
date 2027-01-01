@@ -46,7 +46,8 @@ function rememberNavigation(drawer = null) {
   const previous = navigation.get(history.state?.anchorNavigation)
   const next = { screen, chapter, session, round, lastRuleTag, drawer }
   const sameScreen = previous && previous.screen === screen && previous.chapter === chapter &&
-    previous.session === session && Boolean(previous.drawer) === Boolean(drawer)
+    previous.session === session && Boolean(previous.drawer) === Boolean(drawer) &&
+    (screen !== 'retrieval' || previous.round.revealed === round.revealed)
   const replace = !previous || sameScreen || (previous.drawer && !drawer)
   const id = sameScreen ? history.state.anchorNavigation : crypto.randomUUID()
   navigation.set(id, next)
@@ -67,6 +68,7 @@ function restoreNavigation(event) {
   if (screen === 'arrange') renderArrange()
   if (screen === 'play') renderPlay()
   if (screen === 'results') renderResults()
+  if (screen === 'retrieval') renderRetrieval()
   if (screen === 'proofreader') renderProofreader()
   if (screen === 'builder') renderBuilder()
   if (screen === 'pattern') renderPattern()
@@ -155,9 +157,7 @@ function entry(item, daily = false) {
 function beginJourney() {
   stopSpeech()
   hidePeek()
-  if (!session.journey) {
-    session = { seed: session.seed, journey: true }
-  }
+  session = { seed: session.seed, journey: true }
   beginBuilder()
 }
 function beginBuilder() {
@@ -461,6 +461,33 @@ function beginSession() {
   focusAfterRender = true
   renderPlay()
 }
+function beginRetrieval() {
+  stopSpeech()
+  hidePeek()
+  session = { seed: session.seed }
+  screen = 'retrieval'
+  lastRuleTag = null
+  round = { revealed: false, answer: '', feedback: '', correct: false, usedReview: false }
+  focusAfterRender = true
+  renderRetrieval()
+}
+function checkRetrieval() {
+  if (round.revealed) return
+  const normalize = (text) => text.normalize('NFC').toLocaleLowerCase('fr')
+    .replaceAll('’', "'").replace(/\s+/gu, ' ').replace(/\s*([,.;:!?])\s*/gu, '$1').trim()
+  if (!round.answer.trim()) {
+    round.feedback = 'Write the French sentence before checking, or review the model.'
+  } else if (normalize(round.answer) !== normalize(keySentence())) {
+    round.feedback = 'Not yet. Check the words, order, accents and punctuation. Retry or review the model.'
+  } else {
+    round = { ...round, revealed: true, correct: true,
+      feedback: round.usedReview ? 'Correct with rule review. Try a fresh check without help.'
+        : 'You recalled the sentence without the model this time.' }
+    focusAfterRender = true
+  }
+  renderRetrieval()
+  announce(round.feedback)
+}
 function check() {
   if (chapter.anchor_chunks.every((_, index) => round.chosen[index] === index)) {
     sound('lock')
@@ -513,6 +540,7 @@ function openRule() {
     openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
       <p>Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.</p>
       <p>During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.</p>
+      <p>Check my memory asks you to write the exact French sentence from its English meaning, without tiles. Check it, retry or review the model. Play games for more practice, then try a fresh check. A correct answer means recalled this time, not remembered forever; revisit after a break or tomorrow.</p>
       <p>Start chapter adds an English/Hebrew word builder, an eight-piece word slide, optional pattern practice one sentence at a time, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. Skip pattern practice whenever you like. The word builder saves chapter completion.</p>
       <p>Busted! is separate optional proofreading: tap traps and choose repairs, or use No Bugs · Valid for a clean note. ␠ marks a space. Missed rules stay on this device for spaced review; points and streaks last only for that set of notes.</p>`)
     return
@@ -527,6 +555,7 @@ function openRule() {
   if (screen === 'builder' || screen === 'pattern') {
     return openExerciseRule(lastRuleTag || chapter[screen === 'builder' ? 'word_sentence' : 'pattern_match'].rule_tag)
   }
+  if (screen === 'retrieval' && !round.revealed) round.usedReview = true
   const tags = [...new Set(chapter.anchor_chunks.map((chunk) => chunk.rule_tag))]
   const related = Object.entries(chapter.rule_clauses).filter(([tag]) => !tags.includes(tag))
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
@@ -535,10 +564,10 @@ function openRule() {
     <h3>In your sentence</h3>
     ${tags.map((tag) => `<div class="rule-example">
       ${chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) =>
-        `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${screen !== 'play'
+        `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${screen !== 'play' && (screen !== 'retrieval' || round.revealed)
           ? listenButton(chunk.text, `Hear example: ${chunk.text}`) : ''}</div>`).join('')}
       <p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(chapter.rule_clauses[tag])}</p></div>`).join('')}
-    ${screen !== 'play' && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
+    ${screen !== 'play' && (screen !== 'retrieval' || round.revealed) && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
       ${chapter.anchor_chunks.map((chunk, index) => {
         const entries = chapter.vocabulary.filter((entry) => entry.chunk_index === index)
         return entries.length ? `<h4 lang="fr">${escape(chunk.text)}</h4><dl>${entries.map((entry) =>
@@ -552,7 +581,7 @@ function openProgress() {
   resetArmed = false
   openDrawer(`<h2 id="drawer-title">Your chapters</h2>
     <p>${completionCount()}/${chapters.length} chapters completed</p>
-    <p class="subtitle">Play at your own pace. Replay any completed chapter whenever you like.</p>
+    <p class="subtitle">Completion records practice, not lasting memory. Replay any chapter, then use Check my memory without tiles. Revisit after a break or tomorrow.</p>
     <div class="review-list">${chapters.filter((item) => progress.completed.includes(item.id)).map((item) =>
       action('chapter', escape(item.title), '', `data-id="${escape(item.id)}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
     ${action('sound', `Game effects: ${progress.sound ? 'On' : 'Off'}`, '', `id="sound" aria-pressed="${progress.sound}"`)}
@@ -581,6 +610,7 @@ const {
   renderArrange,
   renderPlay,
   renderResults,
+  renderRetrieval,
 } = createViews({
   getState: () => ({ chapters, progress, chapter, session, round, proofreaderStorageAvailable }),
   paint, listenButton, connectionText, completionCount, keySentence, sentenceBits, arranged, proofCard,
@@ -588,6 +618,9 @@ const {
 
 watchOverflow($('#view'), $('#view-scroll-hint'))
 watchOverflow($('#drawer-content'), $('#drawer-scroll-hint'))
+document.addEventListener('input', (event) => {
+  if (screen === 'retrieval' && event.target.id === 'recall-answer') round.answer = event.target.value
+})
 $('#home').addEventListener('click', home)
 $('#rule').addEventListener('click', openRule)
 $('#close-drawer').addEventListener('click', () => {
@@ -633,7 +666,17 @@ document.addEventListener('click', (event) => {
   // Standalone study actions leave guided mode.
   if (screen === 'entry' && ['start', 'arrange', 'proofreader'].includes(name)) session = { seed: session.seed }
   if (name === 'start') return beginSession()
-  if (name === 'journey' && screen === 'entry') return beginJourney()
+  if (name === 'retrieve' && chapter) return beginRetrieval()
+  if (name === 'retrieve-reveal' && screen === 'retrieval' && !round.revealed) {
+    hidePeek()
+    round = { ...round, revealed: true, usedReview: true,
+      feedback: 'Compare your attempt with the model. Notice missing words or changed order.' }
+    focusAfterRender = true
+    renderRetrieval()
+    return announce('Model revealed. Compare it with what you remembered.')
+  }
+  if (name === 'retrieve-check' && screen === 'retrieval') return checkRetrieval()
+  if (name === 'journey' && ['entry', 'retrieval', 'results', 'journey-results'].includes(screen)) return beginJourney()
   if (screen === 'builder') {
     if (name === 'language') { round.language = round.language === 'en' ? 'he' : 'en'; renderBuilder() }
     if (name === 'builder-place' && !round.done && round.chosen.length < 4) {

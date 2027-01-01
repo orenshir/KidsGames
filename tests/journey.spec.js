@@ -114,6 +114,28 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
   }
 }
 
+test('guided results offer a memory check and repeat the entire games without duplicate completions', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./')
+  const chapter = chapters[0]
+  await openJourney(page, chapter)
+  await goToMemory(page, chapter)
+  await page.locator('[data-action="memory-skip"]').click()
+  await page.locator('[data-action="retrieve"]').click()
+  await page.locator('#recall-answer').fill(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
+  await page.locator('[data-action="retrieve-check"]').click()
+  await expect(page.locator('.retrieval-feedback')).toContainText('without the model this time')
+  await page.locator('[data-action="journey"]').click()
+  await expect(page.locator('.builder-tray button')).toHaveCount(0)
+  await goToMemory(page, chapter)
+  await page.locator('[data-action="memory-skip"]').click()
+  await fitsPhone(page)
+  await page.locator('[data-action="journey"]').click()
+  await expect(page.locator('.builder-tray button')).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')).completed))
+    .toEqual([chapter.id])
+})
+
 test('builder rejects distractors and wrong order with only the matching rule, and tiles can be returned', async ({ page }) => {
   await page.goto('./')
   await openJourney(page, chapters[0])

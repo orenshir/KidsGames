@@ -87,6 +87,23 @@ test.describe('native sentence speech', () => {
     await fitsPhone(page)
   })
 
+  test('retrieval hides speakers until comparison and stops speech on retry and rule review', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    await page.locator('[data-action="retrieve"]').click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+    await expect(page.locator('.listen')).toHaveCount(0)
+    await page.locator('#rule').click()
+    await expect(page.locator('#drawer .listen, #drawer .vocabulary')).toHaveCount(0)
+    await page.locator('#close-drawer').click()
+    await page.locator('[data-action="retrieve-reveal"]').click()
+    await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+    await page.locator('[data-action="retrieve"]').click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+    await expect(page.locator('.listen, .result-sentence')).toHaveCount(0)
+  })
+
   test('speaks the sentence from guided journey results', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     await page.goto('./')

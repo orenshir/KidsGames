@@ -193,6 +193,13 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   memory-focused feedback, retries are unlimited, and two-second reminders are
   free. Show the original sentence, English meaning, and concept after recall,
   not a scorecard or fanfare.
+  Optional Memory check retrieves the full French sentence from its English
+  meaning without tiles. Accept case/whitespace/apostrophe typography and
+  Unicode-equivalent accents, but require the correct words, order, accents
+  and punctuation. Rule-assisted success is labelled; model review never
+  awards success. Retry clears answers; results can repeat the guided games.
+  Checks are session-only, never persisted or awarded chapter completion.
+  "Recalled this time" is not a claim of mastery or lasting memory.
 - Persistence key is `bc-french-anchor-progress-v1`. Save only chapter
   completions and sound preference, not scores, review schedules, or daily history.
   Ignore legacy stars/queue/history fields and drop them on the next save,

@@ -153,6 +153,12 @@ the existing CI browser setup is unchanged.
   bonus rounds never block progress. Guided data lives in each chapter, with local
   rule_tag/clause_index references and no chapter-ID mappings.
   Preserve repeatable daily seeds and two-second anchor reminders.
+  Memory check is an optional no-tile full-sentence check from the English
+  meaning. Preserve words, accents and punctuation while accepting case,
+  whitespace, apostrophe typography and Unicode-equivalent accents. Rule
+  review labels success as assisted; model review never awards success.
+  Retry clears the attempt. Games can repeat from results. Checks and answers
+  are session-only, never persisted or counted as mastery/completion.
   Home has no toolbar. Show sentence · 2s belongs in the recall footer and
   Game effects in Progress. Rule explains sentence chunks before collapsed related examples.
   Guided exercises and Busted! use the same-height Home/Rule/Anchor/Sound header.
