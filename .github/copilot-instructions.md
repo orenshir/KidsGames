@@ -103,6 +103,16 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 
 ## Architecture
 
+- `french-scroll/` offers a finite, low-pressure scrolling/flipping feed with
+  optional listening and supported/typed pattern checks. It imports chapter
+  validation, speech and DOM helpers and loads `petit-ancrage/puzzles.json`
+  directly; do not duplicate its curriculum. It saves no reading or learner
+  state. `topics.js` supplements missing B.C. Grades 6–8 content categories with
+  validated bilingual models, vocabulary and checks; README documents the
+  coverage and distinguishes illustrative vocabulary from curriculum mandates.
+  Its scoped `french-scroll-` worker caches the shared assets and supplements without
+  touching other app caches. Pages staging does not yet include this directory.
+
 - `verb-patterns/` contains Verb Memory: translated sentence study, form choices,
   exact four-chunk rebuilding, reveal and independent new-subject retrieval.
   Its `content.js` owns verb forms, sentences, translations and word-family clues.

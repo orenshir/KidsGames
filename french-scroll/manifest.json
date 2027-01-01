@@ -1,0 +1,11 @@
+{
+  "id": "./french-scroll/",
+  "name": "French Scroll",
+  "short_name": "Scroll",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f6ee",
+  "theme_color": "#163b39",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

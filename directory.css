@@ -25,3 +25,10 @@ a:focus-visible { outline: 3px solid #136b60; outline-offset: 3px; }
 strong { font-size: 1.1rem; }
 span { line-height: 1.35; }
 #status { font-size: .875rem; }
+
+@media (max-height: 700px) {
+  main { padding: 12px; }
+  h1 { font-size: 1.4rem; }
+  nav { gap: 8px; }
+  a { padding: 10px 12px; gap: 4px; }
+}

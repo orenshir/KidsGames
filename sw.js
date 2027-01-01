@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kidsgames-directory-v6'
+const CACHE_NAME = 'kidsgames-directory-v7'
 const CORE = ['./', './?directory=1', './index.html', './directory.css', './directory.js',
   './manifest.json', './directory.webmanifest', './icon-192.png', './icon-512.png']
 const coreURLs = new Set(CORE.map((path) => new URL(path, self.registration.scope).href))

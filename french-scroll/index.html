@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#163b39" />
+    <meta name="description" content="A quiet French feed. Scroll, flip, and listen to little sentences, words, and rules." />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>French Scroll</title>
+  </head>
+  <body>
+    <main>
+      <header><a href="../">Apps</a><h1>French Scroll</h1></header>
+      <section class="intro" aria-label="Feed controls">
+        <p>A little French is enough. Scroll or use Next. Stop anytime.</p>
+        <label for="topic">Topic</label>
+        <select id="topic" disabled><option value="">All topics</option></select>
+      </section>
+      <div id="feed" aria-label="French learning cards" tabindex="0"></div>
+      <footer>
+        <button id="previous" type="button" disabled>Previous</button>
+        <span id="position" aria-live="polite"></span>
+        <button id="next" type="button" disabled>Next</button>
+      </footer>
+      <p id="offline" role="status">Loading your French feed…</p>
+    </main>
+    <div id="announcement" class="sr-only" role="status"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
