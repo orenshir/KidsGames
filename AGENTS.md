@@ -59,7 +59,8 @@ learning gains from completion alone.
   translated sentence games. `word-families/` is a compatibility shell importing
   this same runtime, with its old install identity and a scoped worker caching
   the shared assets. `branching-stories/` remains independent. They save no
-  learner data or anchor progress; cache prefixes remain isolated.
+  answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
+  in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
 - `french-scroll/`: finite scroll/flip feed sharing Petit Ancrage chapter data,
   validators and on-device speech. `topics.js` adds validated bilingual models

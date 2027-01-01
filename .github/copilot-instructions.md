@@ -113,12 +113,16 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Its scoped `french-scroll-` worker caches the shared assets and supplements without
   touching other app caches. Pages staging does not yet include this directory.
 
-- `verb-patterns/` contains Verb Memory: translated sentence study, form choices,
-  exact four-chunk rebuilding, reveal and independent new-subject retrieval.
+- `verb-patterns/` contains Verb Memory: a no-scroll six-verb picker, translated
+  sentence study, three subject-switch rounds, exact four-chunk building and
+  independent six-subject retrieval. Recall flags record only first correct
+  answers without help; misses/review clear the subject flag. Progress counts are
+  snapshots, not mastery claims. Only recalled subject IDs per verb persist in
+  `verb-patterns-recall-v1`; reset takes two taps and storage failure never blocks play.
   Its `content.js` owns verb forms, sentences, translations and word-family clues.
   `word-families/` is a compatibility shell sharing that runtime while preserving
   its old install identity and scoped cache prefix; its worker caches the shared
-  assets too. `branching-stories/` stays independent. They persist no learner data
+  assets too. `branching-stories/` stays independent. They persist no answers
   and must not change anchor storage. Pages still stages all four directories.
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
