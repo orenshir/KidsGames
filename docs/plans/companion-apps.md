@@ -1,10 +1,9 @@
 # Phases 2 and 3: focused memorization companions
 
 Status: the original Word Families and Verb Patterns slices below are historical.
-They are now merged into **Verb Memory** at `verb-patterns/`; `word-families/`
-shares the same runtime for old links and installations. See the root README
-for the current learning loop, content and curriculum connection. Both
-directories remain included in Pages staging.
+They were merged into **Verb Memory** at `verb-patterns/`; the old
+`word-families/` route has been removed. See the root README
+for the current learning loop, content and curriculum connection.
 See the [roadmap](README.md) for shared constraints.
 Do not add these activities or their storage fields to Petit Ancrage.
 
@@ -142,7 +141,7 @@ service in advance.
 
 ## Delivery safeguards
 
-Deployment uses `word-families/` and `verb-patterns/` in this repository. Each
+Deployment uses `verb-patterns/` in this repository. Each
 companion needs scoped offline caching, its own manifest/icons, isolated local
 storage, and focused functional, phone-fit, and offline tests.
 Share conventions first; extract code only after duplication is demonstrated.

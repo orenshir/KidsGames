@@ -6,7 +6,6 @@ try {
   const page = await browser.newPage()
   for (const app of [
     { directory: '', symbol: 'directory', background: '#132c33', foreground: '#f3c985' },
-    { directory: 'word-families/', symbol: 'tree', background: '#174d46', foreground: '#fff0b3' },
     { directory: 'verb-patterns/', symbol: 'table', background: '#323b78', foreground: '#d9e3ff' },
     { directory: 'branching-stories/', symbol: 'paths', background: '#763c59', foreground: '#ffe0b3' },
   ]) {
@@ -26,21 +25,8 @@ try {
           points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
           ctx.stroke()
         }
-        const dot = (x, y) => {
-          ctx.beginPath()
-          ctx.arc(x, y, 24, 0, Math.PI * 2)
-          ctx.fill()
-        }
         if (app.symbol === 'directory') {
           for (const x of [158, 282]) for (const y of [158, 282]) ctx.fillRect(x, y, 72, 72)
-        } else if (app.symbol === 'tree') {
-          line([[256, 354], [256, 252], [182, 190]])
-          line([[256, 252], [330, 190]])
-          line([[256, 252], [256, 154]])
-          dot(182, 190)
-          dot(330, 190)
-          dot(256, 154)
-          line([[214, 354], [298, 354]])
         } else if (app.symbol === 'table') {
           ctx.strokeRect(158, 158, 196, 196)
           line([[158, 224], [354, 224]])

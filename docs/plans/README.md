@@ -68,12 +68,11 @@ apps' caches. Do not regenerate screenshots unless updating documented captures.
 Documentation-only planning changes need no browser run.
 
 Extract shared code only after two working apps demonstrate the same need.
-Word Families and Verb Patterns now share the Verb Memory runtime; the former
-directory is a compatibility shell. The phase descriptions above are historical.
-Deployment still includes these directories in this repository: `word-families/`,
-`verb-patterns/` and `branching-stories/`. Each contains its own manifest, icons
-and scoped worker. The Pages workflow stages all three directories alongside
-the original app, without a build step.
+Word Families and Verb Patterns were merged into Verb Memory; the former
+directory has been removed. The phase descriptions above are historical.
+Deployment includes `verb-patterns/`, `branching-stories/` and `french-scroll/`
+alongside the original app, without a build step. Each has its own manifest,
+icons and scoped worker.
 
 The delivered slices intentionally exclude optional scheduling, spelling entry,
 three-cell masking, additional tenses, story libraries and the conditional

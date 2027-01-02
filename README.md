@@ -16,12 +16,14 @@ Every app has its own directory, manifest, and offline worker.
 | Petit Ancrage | <https://orenshir.github.io/KidsGames/petit-ancrage/> |
 | French Scroll | <https://orenshir.github.io/KidsGames/french-scroll/> |
 | Verb Memory | <https://orenshir.github.io/KidsGames/verb-patterns/> |
-| Old Word Families link (same game) | <https://orenshir.github.io/KidsGames/word-families/> |
 | French Paths | <https://orenshir.github.io/KidsGames/branching-stories/> |
 
 Petit Ancrage's runtime files live in `petit-ancrage/`. Curriculum and
 anchor runtime filenames below are relative to that directory. Existing local
 progress is preserved because the origin and storage keys have not changed.
+The directory and every app use the device's system font and follow the
+browser's default font-size setting. With larger text, scroll the content as
+needed; primary actions remain accessible on small screens, including offline.
 The root worker now caches only the directory, never app routes. Legacy root
 anchor caches are retained but are not used by the new directory or app workers.
 The directory links to `directory.webmanifest`, with its own KidsGames name,
@@ -138,8 +140,8 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
-prefix. Existing artwork is preserved: directory tiles, an anchor, a legacy
-word-family tree, a verb table, branching paths and a scroll card. Favicons and home-screen icons use the
+prefix. Artwork includes directory tiles, an anchor, a verb table, branching
+paths and a scroll card. Favicons and home-screen icons use the
 same app-specific artwork. Regenerate the directory and companion PNGs with
 `PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
 dependencies and Chrome; the anchor retains its existing icon maker.
@@ -182,9 +184,10 @@ content can scroll without crowding the games. English
 translations are always available; optional listening and finger-tracing provide
 other routes, never requirements. There are no timers, scores or penalties.
 
-The old `word-families/` route and install identity remain available as a thin
-shell importing the same Verb Memory runtime and caching its shared assets for
-offline reloads. There is only one verb content source and one game implementation.
+The old `word-families/` route has been removed. Open Verb Memory at
+`verb-patterns/`; existing Verb Memory recall remains stored locally.
+Previously installed copies and their offline caches may remain on a device;
+remove those through the browser or device settings if no longer needed.
 Optional speakers read models, examples and confirmed answers using an on-device
 French voice, preferring Canadian French; speech is not needed to play.
 Word parts are morphemes, not syllables; these OG-informed activities
@@ -215,7 +218,7 @@ with other apps. Story translation toggles never navigate; browser Back and Prev
 restore the prior sentence's in-session translation. Read again clears them.
 Learning and enjoyment outcomes for these stories have not been validated with learners.
 
-The Pages workflow stages the root directory and all five app directories
+The Pages workflow stages the root directory and all four app directories
 without compiling or bundling.
 
 ## Run locally
