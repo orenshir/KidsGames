@@ -165,3 +165,70 @@ test('storage failure is visible and does not block automatic memory or reading'
   await page.getByRole('button', { name: 'Next sentence' }).click()
   await expect(page.locator('.story-sentence')).toHaveText(story.sentences[1].fr)
 })
+
+for (const width of [320, 480]) {
+  test(`readout allows manual reading through every story offline without speech at ${width}px`, async ({ page, context }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+    await page.addInitScript(() => { window.SpeechSynthesisUtterance = undefined })
+    await page.clock.install()
+    await page.goto('./branching-stories/')
+    await expect(page.locator('#status')).toContainText('Saved for offline')
+    await context.setOffline(true)
+    await page.reload()
+    await page.getByRole('button', { name: 'Readout from start' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#speech-note')).toContainText('unavailable')
+    await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible()
+    const views = (await memory(page)).words.renard
+    await page.clock.fastForward(10000)
+    await expect(page.locator('.story-sentence')).toHaveText(story.sentences[0].fr)
+    expect((await memory(page)).words.renard).toBe(views)
+    await page.getByRole('button', { name: 'Turn narration off' }).click()
+    for (const item of stories) {
+      for (const sentence of item.sentences) {
+        await expect(page.locator('.story-sentence')).toHaveText(sentence.fr)
+        await fits(page)
+        await page.getByRole('button', { name: 'Next sentence' }).click()
+      }
+    }
+    await expect(page.getByRole('heading', { name: 'The end' })).toBeVisible()
+  })
+}
+
+test('readout advances immediately after narration, supports jumps and stops on exit', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
+    const synthesis = {
+      getVoices: () => [{ lang: 'fr-CA', localService: true }],
+      speak: (utterance) => { window.currentReadout = utterance },
+      cancel: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }
+    Object.defineProperty(window, 'speechSynthesis', { value: synthesis })
+  })
+  await page.clock.install()
+  await page.goto('./branching-stories/')
+  await page.getByRole('button', { name: 'Readout from start' }).click()
+  expect(await page.evaluate(() => window.currentReadout.text)).toBe(story.sentences[0].fr)
+  await page.clock.fastForward(10000)
+  await expect(page.locator('.story-sentence')).toHaveText(story.sentences[0].fr)
+  for (const [index, sentence] of story.sentences.entries()) {
+    await expect(page.locator('.story-sentence')).toHaveText(sentence.fr)
+    await page.evaluate(() => window.currentReadout.onend())
+    const next = story.sentences[index + 1] || stories[1].sentences[0]
+    await expect(page.locator('.story-sentence')).toHaveText(next.fr)
+  }
+  await expect(page.locator('.story-sentence')).toHaveText(stories[1].sentences[0].fr)
+  await page.getByRole('button', { name: 'Next story' }).click()
+  await expect(page.locator('.story-sentence')).toHaveText(stories[2].sentences[0].fr)
+  await page.getByRole('button', { name: 'Speech settings' }).click()
+  await page.getByRole('button', { name: 'Back to practice' }).click()
+  await expect(page.locator('#readout-status')).toHaveText('Readout paused')
+  await page.evaluate(() => window.currentReadout.onend())
+  await expect(page.locator('.story-sentence')).toHaveText(stories[2].sentences[0].fr)
+  await page.getByRole('button', { name: 'Stop readout' }).click()
+  await page.clock.fastForward(70000)
+  await expect(page.locator('.story-sentence')).toHaveText(stories[2].sentences[0].fr)
+  await expect(page.getByRole('button', { name: 'Next sentence' })).toBeVisible()
+})
