@@ -1,6 +1,6 @@
 import { validateChapters } from '../petit-ancrage/content.js'
 import { createAudio } from '../petit-ancrage/audio.js'
-import { escape } from '../petit-ancrage/dom.js'
+import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
 import { createCards, createTopicCards } from './content.js'
 import { topics, validateTopics } from './topics.js'
 
@@ -35,12 +35,13 @@ function move(index) {
 function studyCard(card, index) {
   return `<h2 lang="fr">${escape(card.french)}</h2>
     ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
+    ${card.rule ? `<div class="rule">${explanationMarkup(card.rule)}
+      <button type="button" data-action="read-explanation">Read explanation</button></div>` : ''}
     <div id="back-${index}" class="back" hidden>
-      <p>${escape(card.meaning)}</p>${card.rule ? `<p class="rule">${escape(card.rule)}</p>
-        <button type="button" data-action="read-explanation">Read explanation</button>` : ''}
+      <p>${escape(card.meaning)}</p>
     </div>
     <div class="card-actions">
-      <button type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}">Flip for ${card.kind === 'One small rule' ? 'rule' : 'meaning'}</button>
+      <button type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}">Flip for meaning</button>
       <button type="button" data-action="listen">Listen</button>
     </div>`
 }
@@ -58,8 +59,8 @@ function practiceCard(card, index) {
       <summary>Word choices</summary>
       <div class="choices">${card.choices.map((word) => `<button type="button" data-action="choose" data-word="${escape(word)}" lang="fr">${escape(word)}</button>`).join('')}</div>
     </details>
-    <p class="feedback" role="status"></p>
-    <div class="model" hidden><p class="rule">${escape(card.sentence.why)}</p></div>
+    <div class="feedback" role="status"></div>
+    <div class="model" hidden><div class="rule">${explanationMarkup(card.sentence.why)}</div></div>
     <div class="card-actions">
       <button type="button" data-action="reveal">Show model</button>
       <button type="button" data-action="retry" hidden>Try again</button>
@@ -77,7 +78,7 @@ function render() {
   feed.innerHTML = cards.map((card, index) => `<article tabindex="-1" data-index="${index}" aria-label="${escape(card.kind)}: ${escape(card.chapter.title)}">
     <div class="card-body">
       <p class="eyebrow">${escape(card.kind)} · ${escape(card.chapter.title)}</p>
-      ${index === 0 || card.kind === 'Sentence' ? `<p class="goal">${escape(card.chapter.learning_goal)}</p>` : ''}
+      ${index === 0 || card.kind === 'Sentence' ? `<div class="goal">${explanationMarkup(card.chapter.learning_goal)}</div>` : ''}
       ${card.sentence ? practiceCard(card, index) : studyCard(card, index)}
       <p class="speech-note" hidden></p>
     </div>
@@ -120,10 +121,10 @@ function check(article, word) {
   const feedback = article.querySelector('.feedback')
   if (correct) {
     showModel(article, correct)
-    feedback.textContent = 'Yes — that fits.'
+    feedback.innerHTML = explanationMarkup('Yes — that fits.')
   } else {
     audio.stopSpeech()
-    feedback.textContent = `${word.trim() ? 'Not quite.' : 'Enter a word or use Word choices.'} ${card.sentence.why} Retry as often as you like.`
+    feedback.innerHTML = explanationMarkup(`${word.trim() ? 'Not quite.' : 'Enter a word or use Word choices.'} ${card.sentence.why} Retry as often as you like.`)
   }
 }
 
@@ -144,12 +145,12 @@ feed.addEventListener('click', (event) => {
     const back = article.querySelector('.back')
     back.hidden = !back.hidden
     button.setAttribute('aria-expanded', String(!back.hidden))
-    button.textContent = back.hidden ? `Flip for ${card.kind === 'One small rule' ? 'rule' : 'meaning'}` : 'Flip to French'
+    button.textContent = back.hidden ? 'Flip for meaning' : 'Flip to French'
   }
   if (action === 'choose') check(article, button.dataset.word)
   if (action === 'reveal') {
     showModel(article, answers(card)[0])
-    article.querySelector('.feedback').textContent = 'Here is a model. Read it, then try again whenever you want.'
+    article.querySelector('.feedback').innerHTML = explanationMarkup('Here is a model. Read it, then try again whenever you want.')
   }
   if (action === 'retry') {
     audio.stopSpeech()

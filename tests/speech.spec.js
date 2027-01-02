@@ -265,14 +265,13 @@ test.describe('native sentence speech', () => {
       await expect(page.getByRole('button', { name: 'Read explanation' }).first()).toBeVisible()
     })
 
-    test(`French Scroll reads flipped explanations and stops on flip and navigation at ${viewport.width}px`, async ({ page }) => {
+    test(`French Scroll reads visible explanations and stops on flip and navigation at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('../french-scroll/')
       const article = page.locator('#feed article').nth(1)
       await article.scrollIntoViewIfNeeded()
       const reader = article.getByRole('button', { name: 'Read explanation', exact: true })
-      await expect(reader).toBeHidden()
-      await article.getByRole('button', { name: 'Flip for meaning' }).click()
+      await expect(reader).toBeVisible()
       await reader.focus()
       await page.keyboard.press('Enter')
       expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
@@ -283,10 +282,9 @@ test.describe('native sentence speech', () => {
       expect(bounds.y).toBeGreaterThanOrEqual(0)
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
-      await article.getByRole('button', { name: 'Flip to French' }).click()
-      await expect(reader).toBeHidden()
-      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
       await article.getByRole('button', { name: 'Flip for meaning' }).click()
+      await expect(reader).toBeVisible()
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
       await reader.click()
       await page.selectOption('#topic', 'questions')
       expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)

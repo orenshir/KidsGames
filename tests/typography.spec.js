@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
 test('app styles use scalable text sizes', () => {
-  for (const file of ['directory.css', 'petit-ancrage/styles.css', 'french-scroll/styles.css', 'verb-patterns/styles.css', 'branching-stories/styles.css']) {
+  for (const file of ['directory.css', 'petit-ancrage/styles.css', 'petit-ancrage/explanations.css', 'french-scroll/styles.css', 'verb-patterns/styles.css', 'branching-stories/styles.css']) {
     const css = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
     expect(css, file).not.toMatch(/font(?:-size)?:\s*\d*\.?\d+px\b/)
   }

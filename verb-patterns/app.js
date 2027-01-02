@@ -1,9 +1,9 @@
 import { verbs, validateVerbs, sentence } from './content.js'
+import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
 const status = document.querySelector('#status')
-const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
 let phase = 'home'
 let attempt = 0
 let verbIndex = 0
@@ -167,26 +167,26 @@ function render(focus = true) {
   const example = (form) => `<p class="sentence" lang="fr">${escape(sentence(form.chunks))}</p><p>${escape(form.meaning)}</p>${hear(sentence(form.chunks))}`
   view.innerHTML = `<h1 tabindex="-1"><span lang="fr">${escape(verb.infinitive)}</span><span class="verb-meaning"> · ${escape(verb.meaning)}</span> <button class="speaker" data-speak="${escape(verb.infinitive)}" aria-label="Hear ${escape(verb.infinitive)}" title="Hear ${escape(verb.infinitive)}">${speakerIcon}</button></h1>
     <h2>${({ study: 'Study the model', choice: `Switch the subject · ${choiceRound + 1}/3`, build: 'Sentence builder', reveal: 'Compare with the model', transfer: `Memory check · ${checkRound + 1}/6`, result: 'Check complete', reference: 'Forms & word-family clues' })[phase]}</h2>
-    ${phase === 'study' ? `${example(model)}<p>${escape(tense.construction_note)}</p>
-      <p>Read, say or finger-trace the subject and verb. Play two games, then check all six subjects without a word bank.</p>` : ''}
-    ${phase === 'reference' ? `<p>${escape(verb.family_note)}</p>
+    ${phase === 'study' ? `${example(model)}${explanationMarkup(tense.construction_note)}
+      ${explanationMarkup('Read, say or finger-trace the subject and verb. Play two games, then check all six subjects without a word bank.')}` : ''}
+    ${phase === 'reference' ? `${explanationMarkup(verb.family_note)}
       ${verb.family.map((word) => `<p><span lang="fr">${escape(word.fr)}</span> · ${escape(word.en)}</p>`).join('')}
       <table><caption>${escape(tense.label)} · vous can mean plural or polite you. Recall snapshot:</caption><tbody>${tense.forms.map((form) => `<tr><th scope="row" lang="fr">${escape(form.subject)}</th><td lang="fr">${escape(form.answer)}</td><td class="hint">${recalled[verb.id]?.includes(form.subject_id) ? 'Recalled' : 'Not yet'}</td></tr>`).join('')}</tbody></table>
       ${model.segments ? `<p>${model.segments.map((part) => `${escape(part.text)} (${escape(part.label)})`).join(' + ')}</p>` : ''}` : ''}
     ${phase === 'choice' ? `<p>${escape(practice.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([practice.chunks[0], '____', ...practice.chunks.slice(2)]))}</p>
-      <p>Choose the form for this subject.</p><div class="bank">${choices.map((answer) => `<button data-choice="${escape(answer)}" lang="fr" ${solved ? 'disabled' : ''}>${escape(answer)}</button>`).join('')}</div>
+      ${explanationMarkup('Choose the form for this subject.')}<div class="bank">${choices.map((answer) => `<button data-choice="${escape(answer)}" lang="fr" ${solved ? 'disabled' : ''}>${escape(answer)}</button>`).join('')}</div>
       ${solved ? hear(sentence(practice.chunks)) : ''}` : ''}
-    ${phase === 'build' ? `<p>${escape(model.meaning)}</p><p>Order the chunks. Tap a placed chunk to undo.</p>
+    ${phase === 'build' ? `<p>${escape(model.meaning)}</p>${explanationMarkup('Order the chunks. Tap a placed chunk to undo.')}
       <div class="assembled" aria-label="Your sentence">${selected.length ? selected.map((slot, index) => `<button data-undo="${index}" lang="fr">${escape(model.chunks[slot])}</button>`).join('') : '<p>Your sentence goes here.</p>'}</div>
       <div class="bank">${bank.map((slot) => `<button data-part="${slot}" lang="fr" ${selected.includes(slot) ? 'disabled' : ''}>${escape(model.chunks[slot])}</button>`).join('')}</div>` : ''}
-    ${phase === 'reveal' ? `${example(model)}<p>${escape(tense.construction_note)}</p>` : ''}
-    ${phase === 'transfer' ? (solved ? `${example(transfer)}<p>${assisted ? 'Practised with help. Try a fresh check to recall this form independently.' : 'Recalled without help. Saved on this device when storage is available.'}</p>` :
+    ${phase === 'reveal' ? `${example(model)}${explanationMarkup(tense.construction_note)}` : ''}
+    ${phase === 'transfer' ? (solved ? `${example(transfer)}${explanationMarkup(assisted ? 'Practised with help. Try a fresh check to recall this form independently.' : 'Recalled without help. Saved on this device when storage is available.')}` :
       `<p>${escape(transfer.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([transfer.chunks[0], '____', ...transfer.chunks.slice(2)]))}</p>
-        <label for="answer">Type the missing verb form</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" lang="fr"><p>No word bank. Review is always available.</p>`) : ''}
+        <label for="answer">Type the missing verb form</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" lang="fr">${explanationMarkup('No word bank. Review is always available.')}`) : ''}
     ${phase === 'result' ? `<p>${recalled[verb.id]?.length || 0}/6 forms recalled without help.</p>
-      <p>Review next: ${escape(tense.forms.filter((form) => !recalled[verb.id]?.includes(form.subject_id)).map((form) => form.subject).join(', ') || 'none from this check')}.</p>
-      <p>This is a recall snapshot, not a mastery claim. Revisit the model or retry any forms that needed help.</p>` : ''}
-    <p id="feedback" role="status" tabindex="-1">${escape(feedback)}</p><p id="speech-note" class="speech-note" role="status"></p>`
+      ${explanationMarkup(`Review next: ${tense.forms.filter((form) => !recalled[verb.id]?.includes(form.subject_id)).map((form) => form.subject).join(', ') || 'none from this check'}.`)}
+      ${explanationMarkup('This is a recall snapshot, not a mastery claim. Revisit the model or retry any forms that needed help.')}` : ''}
+    <div id="feedback" role="status" tabindex="-1">${explanationMarkup(feedback)}</div><p id="speech-note" class="speech-note" role="status"></p>`
   if (['build', 'transfer'].includes(phase) || (phase === 'choice' && !solved)) view.querySelector('h1 [data-speak]').remove()
   actions.innerHTML = ({
     study: button('choice', 'Play memory games') + button('start-check', 'Check my memory'),
@@ -224,7 +224,7 @@ function act(action) {
       assisted = true
       setSubjectProgress(verb.id, target.subject_id, false)
       feedback = `Not quite. ${target.chunks[0]} needs its own verb form. Retry or review this form for the model.`
-      view.querySelector('#feedback').textContent = feedback
+      view.querySelector('#feedback').innerHTML = explanationMarkup(feedback)
       input.focus()
       return
     }

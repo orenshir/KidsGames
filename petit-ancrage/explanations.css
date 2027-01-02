@@ -1,0 +1,35 @@
+.explanation-lines {
+  margin: 0 0 12px;
+  padding-left: 1.25em;
+  display: grid;
+  gap: 12px;
+  font-size: 1rem;
+  color: #183a38;
+}
+.explanation-lines li {
+  padding: 8px;
+  border-left: 3px solid #57775b;
+  background: #edf5e9;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.explanation-lines .explanation-example {
+  border-color: #15598a;
+  background: #e5f0fa;
+  color: #174b70;
+  font-size: 1.25rem;
+}
+.explanation-meaning {
+  display: block;
+  color: #183a38;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.explanation-cue {
+  font-size: 1.125em;
+  border-bottom: 2px solid currentColor;
+  color: #683d12;
+  background: #fff0cd;
+}
+.explanation-person { color: #58358a; background: #eee3fb; }
+.explanation-action { color: #8c3716; background: #ffe8dc; }

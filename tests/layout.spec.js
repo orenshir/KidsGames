@@ -22,7 +22,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     }
     await footerFits()
     await chapter.click()
-    const textSelectors = ['.entry h1', '.entry .rule-card p', '.role-slot']
+    const textSelectors = ['.entry h1', '.entry .rule-card .explanation-lines', '.role-slot']
     const sizes = async () => Promise.all(textSelectors.map((selector) =>
       page.locator(selector).first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize))))
     const baseline = await sizes()
@@ -153,9 +153,7 @@ test('uses contextual controls and explains liaison in the sentence before relat
   await expect(page.locator('.rule-example')).toContainText('lez-amis')
   await expect(page.locator('.rule-example')).toContainText('dez-idées')
   await expect(page.locator('.rule-example')).toContainText('keep the spelling unchanged')
-  await expect(page.locator('.more-rules')).not.toHaveAttribute('open', '')
-  await expect(page.getByText(/Before a consonant sound/)).toBeHidden()
-  await page.getByText('More examples', { exact: true }).click()
+  await expect(page.locator('.more-rules h3')).toHaveText('More examples')
   await expect(page.getByText(/Before a consonant sound/)).toBeVisible()
   await fitsPhone(page)
   await page.locator('#close-drawer').click()

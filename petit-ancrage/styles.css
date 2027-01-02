@@ -229,8 +229,6 @@ dialog::backdrop { background: #132c3399; }
 .rule-clause { padding: 10px; border-radius: 10px; background: #eaf1e8; font-size: 1rem; }
 .rule-clause.highlight { background: #ffe7de; border: 1px solid #b84b32; }
 .rule-example { display: flex; flex-direction: column; gap: 6px; }
-.more-rules summary { cursor: pointer; min-height: 48px; padding: 14px 0; line-height: 20px; color: var(--teal); }
-.more-rules summary:focus-visible { outline: 3px solid #bc651e; outline-offset: 2px; }
 .more-rules .rule-clause { margin-top: 8px; }
 .review-list { display: flex; flex-direction: column; gap: 6px; }
 .review-list button { text-align: left; font-size: 1rem; }

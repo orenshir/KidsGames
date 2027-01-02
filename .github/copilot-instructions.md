@@ -144,7 +144,15 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   seeds, shuffles, and sentence pieces; `dom.js` shares escaped button markup.
   Home hides the header and offers How to play and Progress. The two-second
   Show sentence reminder lives in the recall footer; Game effects lives in Progress.
-  Rule explains the current sentence first, with related clauses collapsed under More examples.
+  Rule explains the current sentence first, with related clauses visible under
+  More examples. Use spaced instruction/example bullets, larger examples and
+  contrasting panels without relying on colour. French Scroll rules stay
+  visible without flipping; meanings may still be flipped.
+  All four apps use `explanationMarkup` from `petit-ancrage/dom.js` and
+  `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
+  feedback. Sentence/semicolon boundaries form bullets, colon-introduced details
+  use larger panels, and parenthesized meanings get separate lines. Preserve
+  original wording and speech text; do not infer languages or bypass reveal gates.
   Start chapter runs the guided builder → word slide → optional pattern practice →
   proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
   in the same 48px header. Standalone recall and sentence sliding remain available.
@@ -237,7 +245,7 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   preferring Canadian French. Offer speakers in study/results, Rule chunks and
   vocabulary, locked-in builders, correct pattern sentences and validated proofreader notes, not hidden recall
   or unfinished exercises. Stop playback on view changes and drawer open/close.
-  Visible Rule explanations and flipped French Scroll rule cards offer an
+  Visible Rule explanations and French Scroll rule cards offer an
   optional on-device English reader, preferring Canadian English. Keep it out
   of hidden recall; retain separate French model pronunciation controls.
   Speech stays independent of the synthesized Sound effects preference.
