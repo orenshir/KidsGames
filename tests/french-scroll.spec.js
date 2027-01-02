@@ -46,6 +46,46 @@ test('time models explain yesterday, today and tomorrow in familiar words', asyn
 })
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`snaps cards and reveals meanings without moving content at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await open(page)
+    await choose(page, 'questions')
+    const chapter = chapters.find((entry) => entry.id === 'questions')
+    const cards = createCards([chapter])
+    for (const [index, card] of cards.entries()) {
+      if (card.sentence) continue
+      const article = await view(page, index)
+      const flip = article.locator('[data-action="flip"]')
+      await flip.focus()
+      const geometry = () => article.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        next: element.nextElementSibling.offsetTop,
+        scroll: element.parentElement.scrollTop,
+        content: [...element.querySelectorAll('h2, .rule, .card-actions')].map((item) =>
+          item.getBoundingClientRect().toJSON()),
+      }))
+      const before = await geometry()
+      await flip.press('Enter')
+      await expect(article.locator('.back')).toBeVisible()
+      expect(await geometry()).toEqual(before)
+      await flip.press('Enter')
+      await expect(article.locator('.back')).toBeHidden()
+      expect(await geometry()).toEqual(before)
+      expect(await article.locator('.rule').evaluate((element) =>
+        getComputedStyle(element).borderLeftWidth)).toBe('0px')
+      await expect(article.locator('.card-actions').getByRole('button', { name: 'Read explanation' })).toBeVisible()
+    }
+    await view(page, 0)
+    const feed = page.locator('#feed')
+    const target = await feed.evaluate((element) => {
+      element.scrollTop = element.children[1].offsetTop + 20
+      return element.children[1].offsetTop
+    })
+    await expect.poll(() => feed.evaluate((element) => element.scrollTop)).toBeCloseTo(target, 0)
+    await expect(page.locator('#position')).toHaveText(/^2 \//)
+    await expect(page.locator('#next')).toBeInViewport()
+  })
+
   test(`question explanations stay visible as instruction, model and meaning at ${viewport.width}px offline`, async ({ page, context }) => {
     await page.setViewportSize(viewport)
     await open(page)
