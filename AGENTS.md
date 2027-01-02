@@ -68,11 +68,14 @@ learning gains from completion alone.
 - `verb-patterns/`: Verb Memory, merging verb forms and word-family clues into
   translated sentence games: six mixed subject rounds, progressively faded
   spelling supports, optional sentence building and independent recall.
-  Its explanations use shared markup with locally compact, marker-free styling.
+  Its explanations use shared plain-line markup with locally compact spacing.
   The retired `word-families/` route is not staged.
   `branching-stories/` remains independent. They save no
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
+  French Paths now reads three linear stories, offers sentence/phrase/word
+  translations and saves automatic exposure counts and independent French-to-English
+  meaning-recall flags only in `french-paths-memory-v1`. No answers are saved.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
 - `french-scroll/`: endless topic-by-topic card-flip journey sharing Petit Ancrage chapter data,
   validators and on-device speech. `topics.js` adds validated bilingual models
@@ -199,8 +202,8 @@ the existing CI browser setup is unchanged.
   are session-only, never persisted or counted as mastery/completion.
   Home has no toolbar. Show sentence · 2s belongs in the recall footer and
   Game effects in Progress. Rule explains sentence chunks before always-expanded
-  related examples. Use spaced instruction/example bullets with larger,
-  contrasting example text; French Scroll rules stay visible without flipping.
+  related examples. Use plain, spaced instruction/example lines with larger,
+  contrasting example text, without bullet markers or panels; French Scroll rules stay visible without flipping.
   Apply `explanationMarkup` from `petit-ancrage/dom.js` and the shared
   `petit-ancrage/explanations.css` to learning explanations across all five apps,
   including concepts, instructions and feedback. Keep original speech text and

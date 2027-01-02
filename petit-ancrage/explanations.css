@@ -9,16 +9,11 @@
 }
 .explanation-lines li {
   min-width: 0;
-  padding: 10px 12px;
-  border-left: 3px solid #57775b;
-  border-radius: 0 10px 10px 0;
-  background: #edf5e9;
+  padding: 0;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 .explanation-lines .explanation-example {
-  border-color: #15598a;
-  background: #e5f0fa;
   color: #174b70;
   font-size: 1.25rem;
   font-weight: 700;

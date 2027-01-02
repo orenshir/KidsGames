@@ -70,9 +70,11 @@ test('companion contracts validate authored content and reject malformed entries
     expect(() => validateStory(data)).toThrow(/Story /)
   }
   for (const mutate of [
-    (data) => { data.sentences[1].choices[0].next = 'missing' },
-    (data) => { data.sentences[1].choices[0].en = '' },
+    (data) => { data.sentences[1].choices = [] },
+    (data) => { data.sentences[0].chunks[0].en = '' },
     (data) => { data.sentences[2].next = 'missing' },
+    (data) => { data.sentences[0].chunks[0].words.pop() },
+    (data) => { data.sentences[0].chunks[0].words[0].answers = [] },
   ]) {
     const data = clone(parkStory); mutate(data)
     expect(() => validateStory(data)).toThrow(/Story /)
@@ -678,6 +680,7 @@ for (const width of [320, 480]) {
       await page.keyboard.press('Enter')
       await expect(toggle).toHaveAttribute('aria-expanded', 'true')
       await expect(toggle).toBeFocused()
+      await page.getByRole('button', { name: 'Translate whole sentence' }).click()
       await expect(page.locator('#translation')).toHaveText(sentence.en)
       await expect(page.locator('#translation')).toBeVisible()
       await fits(page)
@@ -687,7 +690,7 @@ for (const width of [320, 480]) {
     await expect(page.locator('[data-answer]')).toHaveCount(0)
     await fits(page)
     await page.getByRole('button', { name: 'Review story' }).click()
-    await expect(page.locator('#translation')).toBeVisible()
+    await expect(page.locator('#translation')).not.toBeVisible()
     await page.goForward()
     await expect(page.locator('h1')).toHaveText('The end')
     await page.getByRole('button', { name: 'Read again' }).click()
@@ -710,99 +713,6 @@ for (const width of [320, 480]) {
   })
 }
 
-test('branching story offers different paths and session-only word marks offline', async ({ page, context }) => {
-  await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('./branching-stories/')
-  await expect(page.locator('#status')).toContainText('Saved for offline')
-  await context.setOffline(true)
-  await page.reload()
-  await page.locator('[data-word="renard"]').focus()
-  await page.keyboard.press('Enter')
-  await expect(page.locator('[data-word="renard"]')).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('heading', { name: 'Words I know: 1' })).toBeVisible()
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Words I know: 0' })).toBeVisible()
-  await page.keyboard.press('Enter')
-  await page.locator('#leave').click()
-  await expect(page.locator('[data-story]')).toHaveCount(3)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  for (const item of stories.slice(1)) {
-    const title = page.locator(`[data-story="${item.id}"] span`)
-    await expect(title).toHaveAttribute('lang', 'fr')
-    await expect(title).toHaveText(item.title)
-    await expect(title.locator('..')).not.toHaveAttribute('lang', 'fr')
-  }
-  await fits(page)
-  await page.getByRole('button', { name: `Read ${parkStory.title}` }).click()
-  await page.getByRole('button', { name: 'Next sentence' }).click()
-  await expect(page.getByRole('heading', { name: 'Choose what happens next', exact: true })).toBeVisible()
-  await expect(page.locator('.word-thing').first()).toBeVisible()
-  await expect(page.locator('.word-action').first()).toBeVisible()
-  await page.locator('[data-toggle]').click()
-  await expect(page.locator('#translation')).toContainText('She looks at the dog.')
-  for (const [index, choice] of parkStory.sentences[1].choices.entries()) {
-    const translation = page.locator('#translation p').nth(index + 1)
-    await expect(translation.locator('span')).toHaveAttribute('lang', 'fr')
-    await expect(translation.locator('span')).toHaveText(choice.fr)
-    await expect(translation).toHaveText(`${choice.fr} — ${choice.en}`)
-    await expect(translation).not.toHaveAttribute('lang', 'fr')
-  }
-  await fits(page)
-  await page.locator('[data-choice="0"]').focus()
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText('Le chien joue avec une balle.')
-  await page.locator('[data-word="chien"]').click()
-  await expect(page.getByRole('heading', { name: 'Words I know: 2' })).toBeVisible()
-  await page.getByRole('button', { name: 'Next sentence' }).click()
-  await page.getByRole('button', { name: 'Finish story' }).click()
-  await expect(page.locator('#view')).toContainText('Words you marked as known this session: 2')
-  await page.getByRole('button', { name: 'Read again' }).click()
-  await page.getByRole('button', { name: 'Next sentence' }).click()
-  await page.locator('[data-choice="1"]').click()
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText('Un oiseau chante dans l’arbre.')
-  await page.getByRole('button', { name: 'Previous sentence' }).click()
-  await expect(page.locator('[data-choice]')).toHaveCount(2)
-  await page.locator('[data-choice="1"]').click()
-  await page.getByRole('button', { name: 'Next sentence' }).click()
-  await page.getByRole('button', { name: 'Finish story' }).click()
-  await expect(page.getByRole('heading', { name: 'The end' })).toBeVisible()
-  await page.reload()
-  await expect(page.getByRole('heading', { name: 'Words I know: 0' })).toBeVisible()
-})
-
-test('picnic choices lead to their own endings offline', async ({ page, context }) => {
-  await page.setViewportSize({ width: 480, height: 854 })
-  await page.goto('./branching-stories/')
-  await expect(page.locator('#status')).toContainText('Saved for offline')
-  await context.setOffline(true)
-  await page.reload()
-  await page.locator('#leave').click()
-  await page.getByRole('button', { name: 'Read Un pique-nique' }).click()
-  for (const [choice, ending] of [
-    ['0', 'Sam partage la pomme avec Léa.'],
-    ['1', 'Sam partage le fromage avec Léa.'],
-  ]) {
-    await page.getByRole('button', { name: 'Next sentence' }).click()
-    await expect(page.getByRole('heading', { name: 'Choose what happens next', exact: true })).toBeVisible()
-    await page.locator('[data-toggle]').click()
-    const picnic = stories.find((item) => item.id === 'picnic')
-    for (const [index, option] of picnic.sentences[1].choices.entries()) {
-      const translation = page.locator('#translation p').nth(index + 1)
-      await expect(translation.locator('span')).toHaveAttribute('lang', 'fr')
-      await expect(translation.locator('span')).toHaveText(option.fr)
-      await expect(translation).toHaveText(`${option.fr} — ${option.en}`)
-      await expect(translation).not.toHaveAttribute('lang', 'fr')
-    }
-    await fits(page)
-    await page.locator(`[data-choice="${choice}"]`).click()
-    await expect(page.locator('#view p[lang="fr"]')).toHaveText(ending)
-    await page.getByRole('button', { name: 'Finish story' }).click()
-    await expect(page.getByRole('heading', { name: 'The end' })).toBeVisible()
-    await expect(page.locator('[data-answer]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Read again' }).click()
-  }
-})
-
 test('story history stays navigable across a replay boundary', async ({ page }) => {
   await page.goto('./branching-stories/')
   for (const [index] of story.sentences.entries()) {
@@ -816,7 +726,7 @@ test('story history stays navigable across a replay boundary', async ({ page }) 
   await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
   await page.goBack()
   await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
-  await expect(page.locator('[data-toggle]').first()).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('[data-toggle]').first()).toHaveAttribute('aria-expanded', 'false')
   await page.goForward()
   await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
   await page.goForward()
@@ -862,7 +772,7 @@ test('companion identities, caches and storage are isolated from the anchor', as
     await expect(page.locator('h1')).toBeVisible()
   }
   expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), anchorKey)).toEqual({ completed: ['time_frames'], sound: true })
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([anchorKey])
+  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual([anchorKey, 'french-paths-memory-v1'].sort())
 })
 
 for (const app of apps) {

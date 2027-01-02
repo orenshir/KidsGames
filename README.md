@@ -110,7 +110,7 @@ own content is taller than the available screen.
 One bottom bar stays visible; its ☰ menu holds the topic
 picker, current learning goal, offline status and Apps. Sentence cards start with
 the French rather than repeating the topic title and goal.
-Explanations keep their panels without a redundant outer bar, bullet dots or list indentation.
+Explanations use plain, spaced lines without panels, bullet dots or list indentation.
 The meaning toggle sits by the French, and **Read explanation** sits alongside
 the rule rather than taking a separate row.
 Speech loading and voice notices appear beside the reader that was tapped.
@@ -211,7 +211,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 | --- | --- | --- |
 | [French Scroll](./french-scroll/index.html) | `french-scroll/` | Endless, one-card-at-a-time French flip journey with optional listening and pattern checks |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Compact verb picker, sentence games and independent six-subject recall for jouer, être, aller, avoir, aimer and faire |
-| [French Paths](./branching-stories/index.html) | `branching-stories/` | A French fable and two branching stories with English support and optional on-device French speakers |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | Three linear stories with contextual word/phrase translations, automatic views and meaning recall |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
@@ -221,7 +221,9 @@ same app-specific artwork. Regenerate the directory and companion PNGs with
 `PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
 dependencies and Chrome; the anchor retains its existing icon maker.
 No companion saves answers,
-review queues or reading state. Verb Memory saves only independently recalled
+review queues or unfinished reading state. French Paths saves only word/phrase
+view counts and independent meaning-recall flags in `french-paths-memory-v1`.
+Verb Memory saves only independently recalled
 subject IDs per verb in `verb-patterns-recall-v1`, shared with its compatibility
 route. Reload returns to the picker with those counts; unfinished games are not saved.
 Reset recall requires two taps; unavailable storage does not block play and is
@@ -265,9 +267,8 @@ table and family explanations live on a separate reference screen, where longer
 content can scroll without crowding the games. English
 translations are always available; optional listening and finger-tracing provide
 other routes, never requirements. There are no timers, scores or penalties.
-Verb Memory keeps the shared explanation renderer but removes bullet markers,
-panel padding and excess gaps locally to leave room for the changing forms.
-The other apps retain their longer, structured explanation layouts.
+All five apps show explanations as plain, spaced lines without bullet markers
+or panels. Verb Memory uses smaller gaps to leave room for changing forms.
 
 The old `word-families/` route has been removed. Open Verb Memory at
 `verb-patterns/`; existing Verb Memory recall remains stored locally.
@@ -287,20 +288,32 @@ Fontaine's [French fable](https://fr.wikisource.org/wiki/Fables_de_La_Fontaine_(
 and [Elizur Wright's English translation](https://en.wikisource.org/wiki/Fables_(La_Fontaine,_tr._Wright)).
 Both sources are public domain. The app's French and English sentences are
 newly written for beginners, not quotations from those editions; the fox's
-jump is added to make his attempt clear. The original park story lets learners
-choose whether Léa follows a dog or watches a bird; the picnic story offers a
-choice of snack. Use Choose story in the header to switch stories. The objective is to recognize
-familiar people, things, animals and actions in context and choose a story path.
-Sentence translations and translated choices support reading, while revisiting
-the choice allows independent rereading and exploring the other path.
+jump is added to make his attempt clear. The park and picnic stories now follow
+one sequence without branching. Use **Stories** to switch stories.
+The objective is to recognize familiar words and phrases in a simple French
+story and independently recall their English meaning in that context.
+Tap any French word for its authored contextual meaning, open **Phrase meanings**
+for a chunk, or choose **Translate whole sentence** for the full translation.
+**Show English** fades phrases containing previously seen words into tappable
+French rather than repeating their English automatically; explicit translation
+always remains available. Idioms such as *Il a faim* mean “He is hungry” as a
+phrase, rather than a word-for-word dictionary substitution.
 This connects to [B.C. Grade 6 Core French](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french)
 competencies to comprehend simple stories and key information in simple texts.
-Some action and thing/animal words are coloured and underlined in different
-styles, with a text legend; unlabelled words are not classified. Learners can
-mark individual written forms they know and see a count for this reading session.
-Marks are self-assessments, not proof of mastery; they are not saved or shared
-with other apps. Story translation toggles never navigate; browser Back and Previous sentence
-restore the prior sentence's in-session translation. Read again clears them.
+There is no classification legend, duplicate word bank or manual “known” marking.
+**Memory bank** counts each written word once per sentence visit, translated or
+not; opening a meaning or the bank does not add views. Counts persist locally
+across reloads. Word forms are normalized for case and apostrophe typography;
+phrase/meaning pairs keep different contextual meanings separate.
+Choose a word in the bank to see its French form and sentence, then enter its
+English meaning. A first correct answer without help records “Recalled this
+time”; wrong answers or model review clear that flag and give explanatory feedback
+with unlimited retry. Supported retries never count as independent recall.
+No typed answers are saved, and neither views nor recall flags claim mastery.
+Reset takes two taps, touches only Stories memory, and storage failure is
+reported without blocking play. Translation controls never navigate.
+Each sentence visit starts with English hidden; replay and reload restart reading
+without clearing memory counts. All other apps' saves and cache prefixes stay isolated.
 Learning and enjoyment outcomes for these stories have not been validated with learners.
 
 The Pages workflow stages the root directory and all four app directories
@@ -353,9 +366,9 @@ Use an empty array for English-only explanations. Validation rejects missing
 chapter annotations or substrings absent from the original explanation; no
 language is guessed from the prose and the original wording stays unchanged.
 French Scroll shows the rule and its reader without opening the meaning dialog. Rules use spaced
-bullets: the instruction comes first, a larger blue example follows when one
+lines: the instruction comes first, a larger blue example follows when one
 is introduced with a colon, and parenthesized meanings appear on their own
-line. Green instruction panels, blue examples, bullet structure and size
+line. Plain line breaks, blue examples and size
 differences provide visual cues without making colour essential.
 The English reader complements, rather than replaces, French pronunciation.
 Both readers need an installed on-device voice in the respective language;
@@ -376,7 +389,7 @@ supporting text and 31.5px-equivalent French sentences at the browser's normal
 within the feed; word-entry controls stack to leave room for larger text.
 Verb Memory keeps at least 16px-equivalent supporting text on short phones
 so its six-verb picker remains visible.
-Study explanations and feedback may scroll instead of shrinking their panels.
+Study explanations and feedback may scroll instead of shrinking their text.
 
 ### Consistent explanation presentation
 
@@ -389,9 +402,9 @@ Navigation labels, progress metadata, French sentences and their standalone
 translations retain their own layouts.
 
 - Keep authored wording as the source of truth. Split sentence boundaries and
-  semicolon-separated ideas into spaced bullets, without rewriting French.
+  semicolon-separated ideas into spaced lines, without rewriting French.
 - Separate a colon-introduced detail (usually a model) from its instruction.
-  Use a larger, bold blue panel for that detail and a green instruction panel.
+  Use larger, bold blue text for that detail; keep both on plain lines without panels or bullet dots.
   Do not infer the language from the text.
 - Put parenthesized meanings on their own line. Preserve accents, punctuation,
   translations and the original text passed to the speech reader.
@@ -408,7 +421,7 @@ translations retain their own layouts.
   and Rule's related examples are expanded. Do not reveal an exercise's model
   before its existing check/review step or add hints to hidden retrieval.
 - Let long content scroll; retain readable text, keyboard access, visible footer
-  actions and offline delivery. Meaning is conveyed by wording, bullets and size
+  actions and offline delivery. Meaning is conveyed by wording, line breaks and size
   as well as colour.
 
 The presentation method is a design convention, not evidence of improved
