@@ -104,7 +104,7 @@ test.describe('native sentence speech', () => {
           await page.getByRole('button', { name: 'Read explanation', exact: true }).first().click()
         } else if (app === 'french-scroll') {
           await page.locator('#menu').getByRole('button', { name: 'Close' }).click()
-          await page.locator('#feed article').first().getByRole('button', { name: 'Listen', exact: true }).click()
+          await page.locator('#feed article').first().getByRole('button', { name: 'Listen to French', exact: true }).click()
           expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(1.25)
           await page.locator('#feed article').first().getByRole('button', { name: 'Read explanation', exact: true }).click()
         } else if (app === 'verb-patterns') {

@@ -45,13 +45,14 @@ original `./` ID so existing installations retain their identity.
 
 `french-scroll/` is a quiet, endless feed for low-energy reading. Scroll vertically
 or use the up/down icon buttons; flip short cards for meaning, read rules directly, and
-use the speaker for optional on-device French speech (Canadian French preferred). Cards grow with their
+use **Listen to French** for optional on-device speech (Canadian French preferred). Cards grow with their
 content inside one continuous feed scroll, snapping to each card's start while allowing
 taller cards to scroll fully without nested scrolling.
 Up/Down and Page Up/Down scroll naturally; Left/Right move between cards.
 Cards fill the screen above one bottom bar; its ☰ menu holds the topic picker, offline status and Apps.
 Explanations keep their panels without a redundant outer bar, bullet dots or list indentation.
-Their reader shares the card's action row. Flipping reserves the meaning's space so the
+The meaning toggle sits by the French, and **Read explanation** sits by the rule.
+Flipping reserves the meaning's space so the
 sentence, rule, controls and following cards stay in place. There are 28 topics
 (eight original chapters and 20 supplements). The feed starts with the chosen topic,
 rolls into the next and wraps around; the ⏭ button jumps to the next topic, and the

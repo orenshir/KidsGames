@@ -56,29 +56,46 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       if (card.sentence) continue
       const article = await view(page, index)
       const flip = article.locator('[data-action="flip"]')
+      const frenchReader = article.getByRole('button', { name: 'Listen to French' })
+      const explanationReader = article.getByRole('button', { name: 'Read explanation' })
+      await expect(frenchReader).toBeVisible()
+      await expect(flip).toHaveText('Flip for meaning')
+      await expect(explanationReader).toBeVisible()
+      expect(await article.evaluate((element) => {
+        const actions = element.querySelector('.study-actions')
+        return actions.previousElementSibling.matches('h2, .context') &&
+          actions.nextElementSibling.matches('.back') &&
+          actions.nextElementSibling.nextElementSibling.matches('.rule') &&
+          element.querySelector('.rule').nextElementSibling.matches('[data-action="read-explanation"]')
+      })).toBe(true)
+      for (const button of [frenchReader, flip, explanationReader]) {
+        expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(48)
+      }
       await flip.focus()
       const geometry = () => article.evaluate((element) => ({
         height: element.getBoundingClientRect().height,
         next: element.nextElementSibling.offsetTop,
         scroll: element.parentElement.scrollTop,
-        content: [...element.querySelectorAll('h2, .rule, .card-actions')].map((item) =>
+        content: [...element.querySelectorAll('h2, .study-actions, .rule')].map((item) =>
           item.getBoundingClientRect().toJSON()),
       }))
       const before = await geometry()
       await flip.press('Enter')
       await expect(article.locator('.back')).toBeVisible()
+      await expect(flip).toHaveText('Flip to French')
       expect(await geometry()).toEqual(before)
       await flip.press('Enter')
       await expect(article.locator('.back')).toBeHidden()
       expect(await geometry()).toEqual(before)
       expect(await article.locator('.rule').evaluate((element) =>
         getComputedStyle(element).borderLeftWidth)).toBe('0px')
-      await expect(article.locator('.card-actions').getByRole('button', { name: 'Read explanation' })).toBeVisible()
+      await expect(article.getByRole('button', { name: 'Read explanation' })).toBeVisible()
     }
     await view(page, 0)
     const feed = page.locator('#feed')
     const target = await feed.evaluate((element) => {
-      element.scrollTop = element.children[1].offsetTop + 20
+      const card = element.children[1]
+      element.scrollTop = card.offsetTop + (card.offsetHeight <= element.clientHeight ? 20 : 0)
       return element.children[1].offsetTop
     })
     await expect.poll(() => feed.evaluate((element) => element.scrollTop)).toBeCloseTo(target, 0)
@@ -366,7 +383,7 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     const card = page.locator('#feed article').first()
     await card.focus()
     await page.keyboard.press('Tab')
-    await expect(card.getByRole('button', { name: 'Read explanation' })).toBeFocused()
+    await expect(card.getByRole('button', { name: 'Listen to French' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(card.getByRole('button', { name: 'Flip for meaning' })).toBeFocused()
     await page.keyboard.press('Enter')
@@ -403,7 +420,7 @@ test('reaches the toolbar from a card by keyboard even when more topics are appe
   const active = page.locator('#feed article:focus')
   await expect(active).toBeFocused()
   const card = page.locator(`#feed article[data-index="${await active.getAttribute('data-index')}"]`)
-  await card.getByRole('button', { name: 'Listen', exact: true }).focus()
+  await card.getByRole('button', { name: 'Read explanation' }).focus()
   await page.keyboard.press('Tab')
   const skip = card.getByRole('link', { name: 'Skip to toolbar' })
   await expect(skip).toBeFocused()
@@ -435,20 +452,20 @@ test('listens on demand with local Canadian French and cancels on scroll, flip a
   await open(page)
   expect(await page.evaluate(() => window.spoken)).toEqual([])
   let article = await view(page, 0)
-  await article.getByRole('button', { name: 'Listen', exact: true }).click()
+  await article.getByRole('button', { name: 'Listen to French' }).click()
   expect(await page.evaluate(() => window.spoken)).toEqual([{
     text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '), voice: 'Canada', rate: 0.75,
   }])
   await article.getByRole('button', { name: 'Flip for meaning' }).click()
   expect(await page.evaluate(() => window.cancelled)).toBe(1)
-  await article.getByRole('button', { name: 'Listen', exact: true }).click()
+  await article.getByRole('button', { name: 'Listen to French' }).click()
   article = await view(page, 1)
   expect(await page.evaluate(() => window.cancelled)).toBe(2)
-  await article.getByRole('button', { name: 'Listen', exact: true }).click()
+  await article.getByRole('button', { name: 'Listen to French' }).click()
   await choose(page, chapters[1].id)
   expect(await page.evaluate(() => window.cancelled)).toBe(3)
   await page.evaluate(() => { window.voices = [{ name: 'Remote', lang: 'fr-CA', localService: false }] })
-  await page.locator('#feed article').first().getByRole('button', { name: 'Listen', exact: true }).click()
+  await page.locator('#feed article').first().getByRole('button', { name: 'Listen to French' }).click()
   await expect(page.locator('#feed article').first().locator('.speech-note')).toContainText('No on-device French voice is ready')
 })
 
