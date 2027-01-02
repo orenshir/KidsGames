@@ -23,6 +23,14 @@ async function view(page, index) {
   return page.locator('#feed article').nth(index)
 }
 
+async function showMeaning(article) {
+  await article.locator('[data-action="meaning"]').click()
+}
+
+async function closeMeaning(page) {
+  await page.getByRole('button', { name: 'Close meaning' }).click()
+}
+
 test('supplemental rules and feedback avoid unexplained technical grammar terms', () => {
   for (const topic of topics) {
     for (const text of [...topic.models.map((model) => model.rule), ...topic.practices.map((practice) => practice.why)]) {
@@ -38,11 +46,32 @@ test('time models explain yesterday, today and tomorrow in familiar words', asyn
   const index = cards.findIndex((card) => card.french?.startsWith('Hier, j’ai lu.'))
   expect(index).toBeGreaterThanOrEqual(0)
   const article = await view(page, index)
-  await article.getByRole('button', { name: /Flip for/ }).click()
   await expect(article.locator('.rule')).toContainText('j’ai lu means I read')
   await expect(article.locator('.rule')).toContainText('je lis means I read')
   await expect(article.locator('.rule')).toContainText('je vais lire means I am going to read')
   await expect(article.locator('.rule')).not.toContainText(/participle|infinitive|conjugat/i)
+})
+
+test('opens the meaning from French text until dismissed and restores focus', async ({ page }) => {
+  await open(page)
+  await page.clock.install()
+  const article = page.locator('#feed article').first()
+  const trigger = article.locator('[data-action="meaning"]')
+  await trigger.focus()
+  await trigger.press('Space')
+  const dialog = page.getByRole('dialog', { name: 'Meaning' })
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('#meaning-text')).toHaveText(chapters[0].meaning)
+  await page.clock.fastForward(3000)
+  await expect(dialog).toBeVisible()
+  await closeMeaning(page)
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(trigger).toBeFocused()
+  expect(new URL(page.url()).hash).toBe('')
 })
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }, { width: 480, height: 854 }]) {
@@ -70,17 +99,51 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }
     expect(bounds.nextTop).toBe(bounds.bottom)
     expect((await heading.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))).toBeGreaterThanOrEqual(31.5)
     expect((await rule.boundingBox()).y).toBe((await reader.boundingBox()).y)
+    const layout = await article.evaluate((element) => {
+      const actions = element.querySelector('.study-actions').getBoundingClientRect()
+      const heading = element.querySelector('h2')
+      const firstText = document.createRange()
+      firstText.selectNodeContents(heading.querySelector('.meaning-trigger').firstChild)
+      const firstLine = firstText.getClientRects()[0]
+      const rule = element.querySelector('.rule').getBoundingClientRect()
+      const reader = element.querySelector('[data-action="read-explanation"]').getBoundingClientRect()
+      const text = element.querySelector('.rule li')
+      const ruleText = document.createRange()
+      ruleText.selectNodeContents(text)
+      return {
+        actions: actions.toJSON(), firstLine: firstLine.toJSON(),
+        rule: rule.toJSON(), reader: reader.toJSON(),
+        ruleFirstLine: ruleText.getClientRects()[0].toJSON(),
+        panel: element.querySelector('.rule li').getBoundingClientRect().toJSON(),
+        studyBottom: element.querySelector('.study-text').getBoundingClientRect().bottom,
+      }
+    })
+    expect(layout.firstLine.top).toBeLessThan(layout.actions.bottom)
+    expect(layout.firstLine.left).toBeGreaterThanOrEqual(layout.actions.right)
+    expect(layout.ruleFirstLine.left).toBeGreaterThanOrEqual(layout.reader.right)
+    expect(layout.panel.right).toBeCloseTo(layout.rule.right)
+    expect(layout.rule.top - layout.studyBottom).toBe(8)
     await reader.focus()
     await expect(reader).toBeInViewport()
     await expect(page.locator('#next')).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+    const word = page.locator('#feed article').nth(1)
+    const wordLayout = await word.evaluate((element) => {
+      const heading = element.querySelector('h2').getBoundingClientRect()
+      const context = element.querySelector('.context').getBoundingClientRect()
+      const study = element.querySelector('.study-text').getBoundingClientRect()
+      const rule = element.querySelector('.rule-block').getBoundingClientRect()
+      return { heading: heading.toJSON(), context: context.toJSON(), study: study.toJSON(), rule: rule.toJSON() }
+    })
+    expect(wordLayout.context.top).toBeCloseTo(wordLayout.heading.bottom)
+    expect(wordLayout.rule.top - wordLayout.study.bottom).toBe(8)
     await page.getByRole('button', { name: 'Menu and topics' }).click()
     await expect(page.locator('#topic-goal')).toHaveText(chapters[0].learning_goal)
   })
 }
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
-  test(`snaps cards and reveals meanings without moving content at ${viewport.width}px`, async ({ page }) => {
+  test(`snaps cards and reveals meanings at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await open(page)
     await choose(page, 'questions')
@@ -89,26 +152,28 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     for (const [index, card] of cards.entries()) {
       if (card.sentence) continue
       const article = await view(page, index)
-      const flip = article.locator('[data-action="flip"]')
+      const meaning = article.locator('[data-action="meaning"]')
       const frenchReader = article.getByRole('button', { name: 'Listen to French' })
       const explanationReader = article.getByRole('button', { name: 'Read explanation' })
       await expect(frenchReader).toBeVisible()
-      await expect(flip).toHaveAccessibleName('Flip for meaning')
+      await expect(meaning).toHaveAccessibleName(card.french)
+      await expect(meaning).toHaveAttribute('aria-haspopup', 'dialog')
+      await expect(meaning).toHaveAccessibleDescription('Show meaning in a dialog.')
+      expect((await meaning.boundingBox()).height).toBeGreaterThanOrEqual(48)
+      expect((await meaning.boundingBox()).width).toBeGreaterThanOrEqual(48)
       await expect(explanationReader).toBeVisible()
       expect(await article.evaluate((element) => {
         const actions = element.querySelector('.study-actions')
-        return actions.previousElementSibling.matches('h2, .context') &&
-          actions.nextElementSibling.matches('.back') &&
-          actions.nextElementSibling.nextElementSibling.matches('.rule-block') &&
-          element.querySelector('.rule').nextElementSibling.matches('[data-action="read-explanation"]')
+        return actions.nextElementSibling.matches('h2') &&
+          actions.parentElement.nextElementSibling.matches('.rule-block') &&
+          element.querySelector('.rule').previousElementSibling.matches('[data-action="read-explanation"]')
       })).toBe(true)
-      for (const button of [frenchReader, flip, explanationReader]) {
+      for (const button of [frenchReader, explanationReader]) {
         expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(48)
         expect((await button.boundingBox()).width).toBeGreaterThanOrEqual(48)
         await expect(button).toHaveText('')
       }
-      expect((await frenchReader.boundingBox()).y).toBe((await flip.boundingBox()).y)
-      await flip.focus()
+      await meaning.focus()
       const geometry = () => article.evaluate((element) => ({
         height: element.getBoundingClientRect().height,
         next: element.nextElementSibling.offsetTop,
@@ -117,13 +182,18 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
           item.getBoundingClientRect().toJSON()),
       }))
       const before = await geometry()
-      await flip.press('Enter')
-      await expect(article.locator('.back')).toBeVisible()
-      await expect(flip).toHaveAccessibleName('Flip to French')
-      await expect(flip).toHaveAttribute('title', 'Flip to French')
+      await meaning.press('Enter')
+      await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeVisible()
+      await expect(page.locator('#meaning-text')).toHaveText(card.meaning)
+      await expect(page.getByRole('button', { name: 'Close meaning' })).toBeFocused()
+      const close = await page.getByRole('button', { name: 'Close meaning' }).boundingBox()
+      expect(close.width).toBeGreaterThanOrEqual(48)
+      expect(close.height).toBeGreaterThanOrEqual(48)
+      expect(close.y + close.height).toBeLessThanOrEqual(viewport.height)
       expect(await geometry()).toEqual(before)
-      await flip.press('Enter')
-      await expect(article.locator('.back')).toBeHidden()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeHidden()
+      await expect(meaning).toBeFocused()
       expect(await geometry()).toEqual(before)
       expect(await article.locator('.rule').evaluate((element) =>
         getComputedStyle(element).borderLeftWidth)).toBe('0px')
@@ -153,7 +223,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     const index = createCards([chapter]).findIndex((card) => card.rule === chapter.rule_clauses.order)
     const article = await view(page, index)
     const lines = article.locator('.explanation-lines')
-    await expect(article.locator('.back')).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeHidden()
     await expect(lines).toBeVisible()
     await expect(lines.locator('li')).toHaveText([
       'After est-ce que, put the person before the action:',
@@ -172,9 +242,8 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       parseFloat(getComputedStyle(element).fontSize)))
     expect(sizes[0]).toBeGreaterThanOrEqual(18)
     expect(sizes[1]).toBeGreaterThan(sizes[0])
-    await article.getByRole('button', { name: 'Flip for meaning' }).click()
-    await expect(lines).toBeVisible()
-    await article.getByRole('button', { name: 'Flip to French' }).click()
+    await showMeaning(article)
+    await closeMeaning(page)
     await expect(lines).toBeVisible()
     const reader = article.getByRole('button', { name: 'Read explanation' })
     await reader.focus()
@@ -194,12 +263,12 @@ test('shares exact models, vocabulary context and local rules across every chapt
       const article = await view(page, index)
       if (card.sentence) continue
       await expect(article.locator('h2')).toHaveText(card.french)
-      await article.getByRole('button', { name: /Flip for/ }).click()
-      await expect(article.locator('.back')).toContainText(card.meaning)
+      await showMeaning(article)
+      await expect(page.locator('#meaning-text')).toHaveText(card.meaning)
+      await closeMeaning(page)
       await expect(article.locator('.rule')).toContainText(card.rule)
       if (card.context) await expect(article.locator('.context')).toHaveText(card.context)
-      await article.getByRole('button', { name: 'Flip to French' }).click()
-      await expect(article.locator('.back')).toBeHidden()
+      await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeHidden()
     }
   }
 })
@@ -364,13 +433,15 @@ for (const [topicIndex, topic] of topics.entries()) {
     const cards = createTopicCards([topic])
     await expect(page.locator('#feed article')).toHaveCount(cards.length)
     const first = await view(page, 0)
-    await first.getByRole('button', { name: 'Flip for meaning' }).click()
-    await expect(first.locator('.back')).toContainText(topic.models[0].meaning)
+    await showMeaning(first)
+    await expect(page.locator('#meaning-text')).toHaveText(topic.models[0].meaning)
+    await closeMeaning(page)
     await expect(first.locator('.rule')).toContainText(topic.models[0].rule)
     const wordIndex = topic.models.length
     const word = await view(page, wordIndex)
-    await word.getByRole('button', { name: 'Flip for meaning' }).click()
-    await expect(word.locator('.back')).toHaveText(topic.words[0][1])
+    await showMeaning(word)
+    await expect(page.locator('#meaning-text')).toHaveText(topic.words[0][1])
+    await closeMeaning(page)
     for (const [index, card] of cards.entries()) {
       if (!card.sentence) continue
       const article = await view(page, index)
@@ -402,19 +473,19 @@ for (const [width, height] of [[320, 640], [480, 854]]) {
     await choose(page, 'topic-phonemes')
     const article = await view(page, 3)
     await expect(article.locator('h2')).toHaveText('Un enfant a du pain. Son ami arrive.')
-    await article.getByRole('button', { name: 'Flip for meaning' }).click()
+    await showMeaning(article)
+    await closeMeaning(page)
     await expect(article.locator('.rule')).toContainText('In enfant and pain, the vowel sound comes through your nose; do not add a separate n sound.')
     await expect(article.locator('.rule')).toContainText('In un enfant and son ami, link the words with an n sound.')
     await expect(article.locator('.rule')).toContainText('Sounds vary across French-speaking accents.')
     await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-    await article.getByRole('button', { name: 'Flip to French' }).click()
-    await expect(article.locator('.back')).toBeHidden()
+    await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeHidden()
   })
 }
 
 for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
-  test(`scrolls and flips by keyboard with visible navigation at ${width}x${height}`, async ({ page }) => {
+  test(`scrolls and reveals meanings by keyboard with visible navigation at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await open(page)
     await choose(page, chapters[0].id)
@@ -423,9 +494,11 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     await page.keyboard.press('Tab')
     await expect(card.getByRole('button', { name: 'Listen to French' })).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(card.getByRole('button', { name: 'Flip for meaning' })).toBeFocused()
+    await expect(card.locator('[data-action="meaning"]')).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(card.locator('.back')).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(card.locator('[data-action="meaning"]')).toBeFocused()
     await card.focus()
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('#position')).toHaveText(/^2 \//)
@@ -469,12 +542,12 @@ test('reaches the toolbar from a card by keyboard even when more topics are appe
   await expect(page.locator('#menu')).toBeVisible()
 })
 
-test('keeps compact controls and flip geometry stable across phone widths', async ({ page }) => {
+test('keeps compact controls and layout when showing meanings across phone widths', async ({ page }) => {
   await open(page)
   const article = page.locator('#feed article').first()
-  const flip = article.locator('[data-action="flip"]')
+  const meaning = article.locator('[data-action="meaning"]')
   const geometry = () => article.evaluate((element) => ({
-    content: [...element.querySelectorAll('h2, .study-actions, [data-action="flip"], .back, .rule')].map((item) =>
+    content: [...element.querySelectorAll('h2, .study-actions, [data-action="meaning"], .rule')].map((item) =>
       item.getBoundingClientRect().toJSON()),
     next: element.nextElementSibling.offsetTop,
     scroll: element.parentElement.scrollTop,
@@ -482,14 +555,11 @@ test('keeps compact controls and flip geometry stable across phone widths', asyn
   for (let width = 320; width <= 480; width += 4) {
     await page.setViewportSize({ width, height: 854 })
     await article.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }))
-    expect(await article.evaluate((element) =>
-      element.querySelector('[data-action="listen"]').offsetTop === element.querySelector('[data-action="flip"]').offsetTop)).toBe(true)
     const before = await geometry()
-    await flip.click()
-    await expect(flip).toHaveAccessibleName('Flip to French')
-    expect(await geometry(), `revealed at ${width}px`).toEqual(before)
-    await flip.click()
-    await expect(flip).toHaveAccessibleName('Flip for meaning')
+    await meaning.click()
+    await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await closeMeaning(page)
     expect(await geometry(), `hidden at ${width}px`).toEqual(before)
   }
 })
@@ -513,14 +583,12 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await open(page)
     await choose(page, 'questions')
     const article = await view(page, 0)
-    expect(await article.evaluate((element) =>
-      element.offsetHeight > element.parentElement.clientHeight)).toBe(true)
     const note = article.locator('.speech-note')
     const french = article.getByRole('button', { name: 'Listen to French' })
     await french.click()
     await expect(note).toContainText('Loading on-device French voices')
     await expect(note).toBeInViewport({ ratio: 1 })
-    expect(await note.evaluate((element) => element.nextElementSibling.matches('.study-actions'))).toBe(true)
+    expect(await note.evaluate((element) => element.nextElementSibling.matches('.study-text'))).toBe(true)
     await expect(note).toContainText('No on-device French voice is ready')
     await expect(note).toBeInViewport({ ratio: 1 })
     await page.evaluate(() => { window.voices.push({ lang: 'fr-CA', localService: true }) })
@@ -536,13 +604,13 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await french.click()
     await expect(note).toContainText('Loading on-device French voices')
     await expect(note).toBeInViewport({ ratio: 1 })
-    expect(await note.evaluate((element) => element.nextElementSibling.matches('.study-actions'))).toBe(true)
+    expect(await note.evaluate((element) => element.nextElementSibling.matches('.study-text'))).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
     await expect(page.locator('#next')).toBeInViewport()
   })
 }
 
-test('listens on demand with local Canadian French and cancels on scroll, flip and topic changes', async ({ page }) => {
+test('listens on demand with local Canadian French and cancels on scroll, meaning and topic changes', async ({ page }) => {
   await page.addInitScript(() => {
     window.spoken = []
     window.cancelled = 0
@@ -567,8 +635,9 @@ test('listens on demand with local Canadian French and cancels on scroll, flip a
   expect(await page.evaluate(() => window.spoken)).toEqual([{
     text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '), voice: 'Canada', rate: 0.75,
   }])
-  await article.getByRole('button', { name: 'Flip for meaning' }).click()
+  await showMeaning(article)
   expect(await page.evaluate(() => window.cancelled)).toBe(1)
+  await closeMeaning(page)
   await article.getByRole('button', { name: 'Listen to French' }).click()
   article = await view(page, 1)
   expect(await page.evaluate(() => window.cancelled)).toBe(2)
@@ -597,8 +666,9 @@ test('reloads offline and completes the reading, check and retry loop without ch
     await choose(page, chapter.id)
     const cards = createCards([chapter])
     const first = await view(page, 0)
-    await first.getByRole('button', { name: 'Flip for meaning' }).click()
-    await expect(first.locator('.back')).toContainText(chapter.meaning)
+    await showMeaning(first)
+    await expect(page.locator('#meaning-text')).toHaveText(chapter.meaning)
+    await closeMeaning(page)
     const index = cards.findIndex((card) => card.sentence)
     const article = await view(page, index)
     await article.getByRole('button', { name: 'Show model' }).click()
@@ -612,8 +682,9 @@ test('reloads offline and completes the reading, check and retry loop without ch
     await choose(page, topic.id)
     const cards = createTopicCards([topic])
     const first = await view(page, 0)
-    await first.getByRole('button', { name: 'Flip for meaning' }).click()
-    await expect(first.locator('.back')).toContainText(topic.models[0].meaning)
+    await showMeaning(first)
+    await expect(page.locator('#meaning-text')).toHaveText(topic.models[0].meaning)
+    await closeMeaning(page)
     const index = cards.findIndex((card) => card.sentence)
     const article = await view(page, index)
     await article.locator('input').fill(cards[index].sentence.valid_choice)
@@ -638,8 +709,8 @@ test('reports content and offline installation failures explicitly', async ({ pa
   await expect(page.locator('#offline-error')).toBeVisible()
   await expect(page.locator('#offline-error')).toContainText('Offline saving unavailable')
   await expect(page.locator('#next')).toBeInViewport()
-  await page.locator('#feed article').first().getByRole('button', { name: 'Flip for meaning' }).click()
-  await expect(page.locator('#feed article').first().locator('.back')).toBeVisible()
+  await showMeaning(page.locator('#feed article').first())
+  await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeVisible()
 })
 
 test('has its own relative install identity and standalone start URL', async ({ page, context, request }) => {
@@ -673,6 +744,6 @@ test('opens its standalone start URL and reads offline independently of the dire
   await page.reload()
   await expect(page.locator('#feed article').first()).toBeVisible()
   await choose(page, chapters[0].id)
-  await page.locator('#feed article').first().getByRole('button', { name: 'Flip for meaning' }).click()
-  await expect(page.locator('#feed article').first().locator('.back')).toContainText(chapters[0].meaning)
+  await showMeaning(page.locator('#feed article').first())
+  await expect(page.locator('#meaning-text')).toHaveText(chapters[0].meaning)
 })

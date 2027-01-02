@@ -44,7 +44,7 @@ original `./` ID so existing installations retain their identity.
 ### French Scroll: a little French is enough
 
 `french-scroll/` is a quiet, endless feed for low-energy reading. Scroll vertically
-or use the up/down icon buttons; flip short cards for meaning, read rules directly, and
+or use the up/down icon buttons; tap underlined French to open its meaning, read rules directly, and
 use **Listen to French** for optional on-device speech (Canadian French preferred). Cards grow with their
 content inside one continuous feed scroll, snapping to each card's start while allowing
 taller cards to scroll fully without nested scrolling.
@@ -288,7 +288,7 @@ and keyed `rule_french` arrays, or in the supplemental topic's model arrays.
 Use an empty array for English-only explanations. Validation rejects missing
 chapter annotations or substrings absent from the original explanation; no
 language is guessed from the prose and the original wording stays unchanged.
-French Scroll shows the rule and its reader without a flip. Rules use spaced
+French Scroll shows the rule and its reader without opening the meaning dialog. Rules use spaced
 bullets: the instruction comes first, a larger blue example follows when one
 is introduced with a colon, and parenthesized meanings appear on their own
 line. Green instruction panels, blue examples, bullet structure and size
@@ -333,7 +333,7 @@ translations retain their own layouts.
   larger and underlined on a warm panel. Highlight `person` in purple and
   `action` in warm orange, matching French Paths' action-word colour. These are explicit English cue words, not inferred French
   grammar tags; wording and emphasis remain meaningful without colour.
-- Keep study explanations visible: French Scroll needs no flip to read a rule,
+- Keep study explanations visible: French Scroll needs no meaning dialog to read a rule,
   and Rule's related examples are expanded. Do not reveal an exercise's model
   before its existing check/review step or add hints to hidden retrieval.
 - Let long content scroll; retain readable text, keyboard access, visible footer

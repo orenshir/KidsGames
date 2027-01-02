@@ -10,6 +10,7 @@ const offline = document.querySelector('#offline')
 const previous = document.querySelector('#previous')
 const next = document.querySelector('#next')
 const nextTopic = document.querySelector('#next-topic')
+const meaningDialog = document.querySelector('#meaning-dialog')
 const announce = (message) => { document.querySelector('#announcement').textContent = message }
 let speechNote = null
 const audio = createAudio({
@@ -30,7 +31,6 @@ const cardAt = (index) => cards[index % cards.length]
 const articleAt = (index) => feed.querySelector(`article[data-index="${index}"]`)
 
 const icons = {
-  flip: '<path d="M4 8h13l-4-4M20 16H7l4 4"/>',
   listen: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
   check: '<path d="M4 13l5 5L20 6"/>',
   reveal: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -60,19 +60,17 @@ function move(index) {
   card.focus({ preventScroll: true })
 }
 
-function studyCard(card, index) {
-  return `<h2 lang="fr">${escape(card.french)}</h2>
-    ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
-    <div class="study-actions">
-      ${iconButton('listen', 'Listen to French', 'type="button" data-action="listen"')}
-      ${iconButton('flip', 'Flip for meaning', `type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}"`)}
-    </div>
-    <div id="back-${index}" class="back" hidden>
-      <p>${escape(card.meaning)}</p>
+function studyCard(card) {
+  return `<div class="study-text">
+      <div class="study-actions">
+        ${iconButton('listen', 'Listen to French', 'type="button" data-action="listen"')}
+      </div>
+      <h2 lang="fr"><a class="meaning-trigger${card.french.length <= 3 ? ' short' : ''}" href="#meaning-dialog" role="button" data-action="meaning" aria-haspopup="dialog" aria-describedby="meaning-instruction" title="Show meaning">${escape(card.french)}</a></h2>
+      ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
     </div>
     ${card.rule ? `<div class="rule-block">
-      <div class="rule">${explanationMarkup(card.rule)}</div>
       ${iconButton('listen', 'Read explanation', 'type="button" data-action="read-explanation"')}
+      <div class="rule">${explanationMarkup(card.rule)}</div>
     </div>` : ''}`
 }
 
@@ -101,7 +99,7 @@ function cardMarkup(card, index) {
   return `<article tabindex="-1" data-index="${index}" aria-label="${escape(card.kind)}: ${escape(card.chapter.title)}">
     <div class="card-body">
       ${card.kind !== 'Sentence' ? `<p class="eyebrow">${escape(card.kind)}</p>` : ''}
-      ${card.sentence ? practiceCard(card, index) : studyCard(card, index)}
+      ${card.sentence ? practiceCard(card, index) : studyCard(card)}
       <p class="speech-note" hidden></p>
       <a class="skip-toolbar" href="#menu-button">Skip to toolbar</a>
     </div>
@@ -193,19 +191,16 @@ feed.addEventListener('submit', (event) => {
 })
 
 feed.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-action]')
+  const button = event.target.closest('[data-action]')
   if (!button) return
   const article = button.closest('article')
   const card = cardAt(Number(article.dataset.index))
   const action = button.dataset.action
-  if (action === 'flip') {
+  if (action === 'meaning') {
+    event.preventDefault()
     audio.stopSpeech()
-    const back = article.querySelector('.back')
-    back.hidden = !back.hidden
-    button.setAttribute('aria-expanded', String(!back.hidden))
-    const label = back.hidden ? 'Flip for meaning' : 'Flip to French'
-    button.setAttribute('aria-label', label)
-    button.title = label
+    document.querySelector('#meaning-text').textContent = card.meaning
+    meaningDialog.showModal()
   }
   if (action === 'choose') check(article, button.dataset.word)
   if (action === 'reveal') {
@@ -228,7 +223,7 @@ feed.addEventListener('click', (event) => {
   }
   if (action === 'listen' || action === 'read-explanation') {
     const note = article.querySelector('.speech-note')
-    const controls = button.closest('.study-actions, .card-actions, .rule-block') || button
+    const controls = button.closest('.study-text, .card-actions, .rule-block') || button
     controls.insertAdjacentElement('beforebegin', note)
     speechNote = note
   }
@@ -254,6 +249,11 @@ topic.addEventListener('change', () => {
   menu.close()
 })
 feed.addEventListener('keydown', (event) => {
+  if (event.key === ' ' && event.target.matches('.meaning-trigger')) {
+    event.preventDefault()
+    event.target.click()
+    return
+  }
   if (event.target !== feed && event.target.tagName !== 'ARTICLE') return
   if (['ArrowRight', 'ArrowLeft'].includes(event.key)) {
     event.preventDefault()

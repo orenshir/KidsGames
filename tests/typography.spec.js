@@ -78,7 +78,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     })
   }
 
-  test(`French Scroll keeps learning text large through flip, feedback and retry at ${viewport.width}px`, async ({ page }) => {
+  test(`French Scroll keeps learning text large through meaning, feedback and retry at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await page.goto('./french-scroll/')
     const readable = async () => {
@@ -94,8 +94,9 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await expect(page.locator('#feed article').first()).toBeVisible()
     await readable()
     const first = page.locator('#feed article').first()
-    await first.getByRole('button', { name: 'Flip for meaning' }).click()
+    await first.locator('[data-action="meaning"]').click()
     await readable()
+    await page.getByRole('button', { name: 'Close meaning' }).click()
     await expect(first.getByRole('button', { name: 'Read explanation' })).toBeVisible()
     const practice = page.locator('#feed article').filter({ has: page.locator('input') }).first()
     await practice.scrollIntoViewIfNeeded()

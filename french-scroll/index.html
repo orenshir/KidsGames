@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#163b39" />
-    <meta name="description" content="A quiet French feed. Scroll, flip, and listen to little sentences, words, and rules." />
+    <meta name="description" content="A quiet French feed. Scroll, reveal meanings, and listen to little sentences, words, and rules." />
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -29,10 +29,16 @@
         <button id="next-topic" class="icon" type="button" aria-label="Next topic" title="Next topic" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM19 5v14"/></svg></button>
       </footer>
+      <dialog id="meaning-dialog" aria-labelledby="meaning-title" aria-describedby="meaning-text">
+        <form method="dialog"><button class="icon" aria-label="Close meaning" title="Close meaning" autofocus>×</button></form>
+        <h2 id="meaning-title">Meaning</h2>
+        <p id="meaning-text"></p>
+      </dialog>
       <dialog id="menu" aria-labelledby="menu-title">
         <h2 id="menu-title">French Scroll</h2>
         <label for="topic">Topic</label>
         <select id="topic" disabled></select>
+        <p>Tap underlined French for its meaning.</p>
         <div id="topic-goal"></div>
         <p id="offline" role="status">Loading your French feed…</p>
         <div class="menu-actions">
@@ -42,6 +48,7 @@
         </div>
       </dialog>
     </main>
+    <span id="meaning-instruction" class="sr-only">Show meaning in a dialog.</span>
     <div id="announcement" class="sr-only" role="status"></div>
     <script type="module" src="./app.js"></script>
   </body>

@@ -385,7 +385,7 @@ test.describe('native sentence speech', () => {
       await expect(page.getByRole('button', { name: 'Read explanation' }).first()).toBeVisible()
     })
 
-    test(`French Scroll reads visible explanations and stops on flip and navigation at ${viewport.width}px`, async ({ page }) => {
+    test(`French Scroll reads visible explanations and stops on meaning and navigation at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('../french-scroll/')
       const article = page.locator('#feed article').nth(1)
@@ -401,9 +401,10 @@ test.describe('native sentence speech', () => {
       expect(bounds.y).toBeGreaterThanOrEqual(0)
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
-      await article.getByRole('button', { name: 'Flip for meaning' }).click()
-      await expect(reader).toBeVisible()
+      await article.locator('[data-action="meaning"]').click()
       expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+      await page.getByRole('button', { name: 'Close meaning' }).click()
+      await expect(reader).toBeVisible()
       await reader.click()
       await page.getByRole('button', { name: 'Menu and topics' }).click()
       await page.selectOption('#topic', 'questions')
