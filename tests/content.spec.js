@@ -50,6 +50,18 @@ test('explanations preserve wording, distinguish continued models, and escape au
   await expect(page.locator('.explanation-example')).toHaveCount(0)
 })
 
+test('explanations keep short paragraphs and colon models separate', async ({ page }) => {
+  await page.setContent(explanationMarkup('Before the model.\nUse the model: je vais jouer (I am going to play).\nTry it again.'))
+  await expect(page.getByRole('list')).toHaveText(
+    'Before the model. Use the model: je vais jouer (I am going to play). Try it again.')
+  await expect(page.locator('.explanation-step')).toHaveText([
+    'Before the model.',
+    'Use the model:',
+    'Try it again.',
+  ])
+  await expect(page.locator('.explanation-example')).toHaveText('je vais jouer (I am going to play).')
+})
+
 test('explanation emphasis marks grammar cues by role, not generic directions', () => {
   const markup = explanationMarkup('Use the model: je joue (I play). Before now, not never; person and action. Keep practising.')
   expect(markup).toMatch(/class="explanation-cue explanation-sequence">before<\/strong>/i)

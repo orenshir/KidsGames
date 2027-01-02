@@ -160,7 +160,7 @@ function checkBuilder() {
   const word = chapter.word_sentence
   const distractor = round.chosen.some((index) => index >= word.target_tiles.length)
   if (round.chosen.length < word.target_tiles.length && !distractor) {
-    round.feedback = 'Place all four chunks before checking.'
+    round.feedback = 'Model incomplete. Place all four chunks, then check.'
     renderBuilder()
     return
   }
@@ -169,7 +169,7 @@ function checkBuilder() {
     round.missed = true
     lastRuleTag = distractor ? word.rule_tag : chapter.anchor_chunks[Math.max(0, mismatch)].rule_tag
     reviewRule(lastRuleTag, true)
-    round.feedback = 'Not quite. Check the highlighted rule, then return a tile to try again.'
+    round.feedback = 'Not quite. Review the highlighted rule, undo a tile, then retry.'
     sound('error')
     renderBuilder()
     openExerciseRule(lastRuleTag)
@@ -183,7 +183,7 @@ function checkBuilder() {
   }
   if (!progress.completed.includes(chapter.id)) progress.completed.push(chapter.id)
   persist()
-  round.feedback = 'Anchor locked in. The bonus exercises are next.'
+  round.feedback = 'Anchor complete. You are ready for the optional practice rounds.'
   sound('lock')
   announce(round.feedback)
   renderBuilder()
@@ -209,14 +209,14 @@ function choosePattern(index) {
   const choice = round.choices[index]
   if (fitsPattern(sentence, choice)) {
     round.done = true
-    round.feedback = 'That fits. Read the completed sentence aloud.'
+    round.feedback = 'Correct model. Read the complete sentence aloud.'
     sound('lock')
     if (round.index === 1 && !round.missed) reviewRule(chapter.pattern_match.rule_tag, false)
   } else {
     round.missed = true
     lastRuleTag = chapter.pattern_match.rule_tag
     reviewRule(lastRuleTag, true)
-    round.feedback = 'Not this word. Read the hint, then try the other word.'
+    round.feedback = 'Not this choice. Read the hint, compare the words, then retry.'
     sound('error')
   }
   announce(`${round.feedback} ${sentence.why}`)

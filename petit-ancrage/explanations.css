@@ -1,16 +1,19 @@
 .explanation-lines {
   margin: 0 0 12px;
-  padding-left: 1.25em;
+  padding: 0;
+  list-style: none;
   display: grid;
   gap: 12px;
   font-size: 1rem;
   color: #183a38;
 }
 .explanation-lines li {
-  padding: 8px;
+  min-width: 0;
+  padding: 10px 12px;
   border-left: 3px solid #57775b;
+  border-radius: 0 10px 10px 0;
   background: #edf5e9;
-  line-height: 1.5;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 .explanation-lines .explanation-example {
@@ -19,6 +22,7 @@
   color: #174b70;
   font-size: 1.25rem;
   font-weight: 700;
+  line-height: 1.35;
 }
 .explanation-meaning {
   display: block;

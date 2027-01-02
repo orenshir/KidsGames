@@ -45,7 +45,10 @@ function explanationCues(text) {
 
 export function explanationMarkup(text) {
   if (!text) return ''
-  const lines = text.split(/(?<=[.!?])\s+(?=\p{Lu})/u).flatMap((sentence) => {
+  const sentences = String(text).replace(/\r\n?/g, '\n').split(/\n+/u).flatMap((paragraph) =>
+    paragraph.trim().split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}])/u)
+  )
+  const lines = sentences.flatMap((sentence) => {
     let exampleContinues = false
     return sentence.split(/(?<=\S;)\s+/u).flatMap((part) => {
       const example = part.match(/^(.+?:)\s+(\p{L}.*)$/u)
