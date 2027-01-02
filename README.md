@@ -20,7 +20,7 @@ Every app has its own directory, manifest, and offline worker.
 | French Scroll | <https://orenshir.github.io/KidsGames/french-scroll/> |
 | Verb Memory | <https://orenshir.github.io/KidsGames/verb-patterns/> |
 | French Paths | <https://orenshir.github.io/KidsGames/branching-stories/> |
-| Word Garden (local; Pages staging pending) | `word-garden/` |
+| Word Garden | <https://orenshir.github.io/KidsGames/word-garden/> |
 
 Petit Ancrage's runtime files live in `petit-ancrage/`. Curriculum and
 anchor runtime filenames below are relative to that directory. Existing local
@@ -44,7 +44,7 @@ original `./` ID so existing installations retain their identity.
 
 ### Word Garden: words with a purpose
 
-Open `http://127.0.0.1:4173/KidsGames/word-garden/` with the local server.
+Open Word Garden from the app directory or at its published URL above.
 `word-garden/` adds vocabulary in 12 **thematic families**, not etymological or
 phonics families: colours, all twelve months, body parts, days/seasons,
 food/drinks, clothing, family/people, animals, school things, places/directions,
@@ -94,8 +94,6 @@ families and shared assets on a successful online visit, without touching other
 apps' or retired caches. Content scrolls while footer actions stay visible at
 small screen sizes and enlarged fonts. Learning and enjoyment with
 representative learners are **unvalidated**.
-Pages currently stages the original four apps; adding `word-garden` requires
-authorization before the new app can be published.
 The French Paths worker's cache refresh was also blocked: existing offline
 installations can retain the earlier “all four apps” speech-settings wording
 until that refresh is authorized. Speech behaviour is unchanged.
@@ -316,7 +314,7 @@ Each sentence visit starts with English hidden; replay and reload restart readin
 without clearing memory counts. All other apps' saves and cache prefixes stay isolated.
 Learning and enjoyment outcomes for these stories have not been validated with learners.
 
-The Pages workflow stages the root directory and all four app directories
+The Pages workflow stages the root directory and all five app directories
 without compiling or bundling.
 
 ## Run locally
@@ -743,7 +741,7 @@ active chapter before reloading for an update.
 4. Open `https://<username>.github.io/<repo>/`
    (this repository: <https://orenshir.github.io/KidsGames/>).
 
-The workflow tests the app and companions, stages the root directory and all four
+The workflow tests the app and companions, stages the root directory and all five
 app directories, including the anchor icon maker, in `_site`, then uploads it to Pages.
 There is no compilation or bundling.
 The app uses `./` URLs and needs no routing rewrites or repository-name edits.
