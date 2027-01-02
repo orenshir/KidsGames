@@ -43,13 +43,17 @@ original `./` ID so existing installations retain their identity.
 
 ### French Scroll: a little French is enough
 
-`french-scroll/` is a quiet, finite feed for low-energy reading. Scroll vertically
-or use Previous/Next; flip short cards for meaning, read rules directly, and tap Listen for
-optional on-device French speech (Canadian French preferred). Choose from 28 topics
-(eight original chapters and 20 supplements), or read all topics. It opens with
-one short chapter rather than a huge feed. There is no autoplay, endless feed, timer, score, streak,
-account or saved reading history. Stop anytime; the final card offers a pause,
-Read again, or the existing sentence-rebuilding app.
+`french-scroll/` is a quiet, endless feed for low-energy reading. Scroll vertically
+or use the up/down icon buttons; flip short cards for meaning, read rules directly, and
+use the speaker for optional on-device French speech (Canadian French preferred). Cards grow with their
+content inside one continuous feed scroll, without nested scrolling or forced snapping.
+Up/Down and Page Up/Down scroll naturally; Left/Right move between cards.
+Cards fill the screen above one bottom bar; its ☰ menu holds the topic picker, offline status and Apps.
+Explanations keep their panels without bullet dots or list indentation. There are 28 topics
+(eight original chapters and 20 supplements). The feed starts with the chosen topic,
+rolls into the next and wraps around; the ⏭ button jumps to the next topic, and the
+bar shows the position within the current topic. There is no autoplay, timer, score, streak,
+account or saved reading history. Stop anytime.
 
 The learner objective is to connect familiar French expressions to meaning,
 notice one small grammar pattern, and retrieve that pattern in a new sentence.

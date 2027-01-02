@@ -8,6 +8,12 @@ async function open(page) {
   await expect(page.locator('#feed article').first()).toBeVisible()
 }
 
+async function choose(page, id) {
+  await page.getByRole('button', { name: 'Menu and topics' }).click()
+  await page.selectOption('#topic', id)
+  await expect(page.locator('#menu')).toBeHidden()
+}
+
 async function view(page, index) {
   await page.locator('#feed article').nth(index).evaluate((card) => {
     card.scrollIntoView({ block: 'start', behavior: 'instant' })
@@ -27,7 +33,7 @@ test('supplemental rules and feedback avoid unexplained technical grammar terms'
 
 test('time models explain yesterday, today and tomorrow in familiar words', async ({ page }) => {
   await open(page)
-  await page.selectOption('#topic', 'topic-frequency')
+  await choose(page, 'topic-frequency')
   const cards = createTopicCards(topics.filter((topic) => topic.id === 'topic-frequency'))
   const index = cards.findIndex((card) => card.french?.startsWith('Hier, j’ai lu.'))
   expect(index).toBeGreaterThanOrEqual(0)
@@ -47,7 +53,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await page.evaluate(() => navigator.serviceWorker.ready)
     await context.setOffline(true)
     await page.reload()
-    await page.selectOption('#topic', 'questions')
+    await choose(page, 'questions')
     const chapter = chapters.find((entry) => entry.id === 'questions')
     const index = createCards([chapter]).findIndex((card) => card.rule === chapter.rule_clauses.order)
     const article = await view(page, index)
@@ -86,9 +92,9 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
 test('shares exact models, vocabulary context and local rules across every chapter', async ({ page }) => {
   await open(page)
   for (const chapter of chapters) {
-    await page.selectOption('#topic', chapter.id)
+    await choose(page, chapter.id)
     const cards = createCards([chapter])
-    await expect(page.locator('#feed article')).toHaveCount(cards.length + 1)
+    await expect(page.locator('#feed article')).toHaveCount(cards.length)
     for (const [index, card] of cards.entries()) {
       const article = await view(page, index)
       if (card.sentence) continue
@@ -103,9 +109,9 @@ test('shares exact models, vocabulary context and local rules across every chapt
   }
 })
 
-test('offers supported practice, explanatory retry, independent retrieval and a finite stopping point', async ({ page }) => {
+test('offers supported practice, explanatory retry, independent retrieval and an endless next topic', async ({ page }) => {
   await open(page)
-  await page.selectOption('#topic', chapters[0].id)
+  await choose(page, chapters[0].id)
   const cards = createCards([chapters[0]])
   const index = cards.findIndex((card) => card.sentence)
   let article = await view(page, index)
@@ -131,17 +137,16 @@ test('offers supported practice, explanatory retry, independent retrieval and a 
   await article.locator('input').press('Enter')
   await expect(article.locator('.feedback')).toContainText('Yes')
   await expect(article.locator('.answer-slot')).toHaveText('jouer')
-  article = await view(page, cards.length)
-  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
-  await article.getByRole('button', { name: 'Read again' }).click()
-  await expect(page.locator('#position')).toHaveText(`1 / ${cards.length + 1}`)
+  await page.getByRole('button', { name: 'Next topic' }).click()
+  await expect(page.locator('#topic')).toHaveValue(chapters[1].id)
+  await expect(page.locator('#position')).toHaveText(`1 / ${createCards([chapters[1]]).length}`)
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
 })
 
 test('accepts every authored valid candidate and explains incorrect candidates', async ({ page }) => {
   await open(page)
   for (const chapter of chapters) {
-    await page.selectOption('#topic', chapter.id)
+    await choose(page, chapter.id)
     const cards = createCards([chapter])
     for (const [index, card] of cards.entries()) {
       if (!card.sentence) continue
@@ -169,9 +174,9 @@ for (const [topicIndex, topic] of topics.entries()) {
     const width = topicIndex % 2 ? 480 : 320
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
     await open(page)
-    await page.selectOption('#topic', topic.id)
+    await choose(page, topic.id)
     const cards = createTopicCards([topic])
-    await expect(page.locator('#feed article')).toHaveCount(cards.length + 1)
+    await expect(page.locator('#feed article')).toHaveCount(cards.length)
     const first = await view(page, 0)
     await first.getByRole('button', { name: 'Flip for meaning' }).click()
     await expect(first.locator('.back')).toContainText(topic.models[0].meaning)
@@ -198,8 +203,9 @@ for (const [topicIndex, topic] of topics.entries()) {
       await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
-    await view(page, cards.length)
-    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
+    const following = topics[topicIndex + 1]?.id || chapters[0].id
+    await page.getByRole('button', { name: 'Next topic' }).click()
+    await expect(page.locator('#topic')).toHaveValue(following)
   })
 }
 
@@ -207,7 +213,7 @@ for (const [width, height] of [[320, 640], [480, 854]]) {
   test(`distinguishes nasal vowels from /n/ liaison at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await open(page)
-    await page.selectOption('#topic', 'topic-phonemes')
+    await choose(page, 'topic-phonemes')
     const article = await view(page, 3)
     await expect(article.locator('h2')).toHaveText('Un enfant a du pain. Son ami arrive.')
     await article.getByRole('button', { name: 'Flip for meaning' }).click()
@@ -225,7 +231,7 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
   test(`scrolls and flips by keyboard with visible navigation at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await open(page)
-    await page.selectOption('#topic', chapters[0].id)
+    await choose(page, chapters[0].id)
     const card = page.locator('#feed article').first()
     await card.focus()
     await page.keyboard.press('Tab')
@@ -235,14 +241,14 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     await page.keyboard.press('Enter')
     await expect(card.locator('.back')).toBeVisible()
     await card.focus()
-    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowRight')
     await expect(page.locator('#position')).toHaveText(/^2 \//)
-    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowLeft')
     await expect(page.locator('#position')).toHaveText(/^1 \//)
     const count = await page.locator('#feed article').count()
     for (let index = 0; index < count; index++) {
       await view(page, index)
-      for (const name of ['Previous', 'Next']) {
+      for (const name of ['Menu and topics', 'Previous', 'Next', 'Next topic']) {
         const button = page.getByRole('button', { name, exact: true })
         await expect(button).toBeInViewport()
         expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(52)
@@ -253,7 +259,7 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     await view(page, 0)
     const box = await page.locator('#feed').boundingBox()
     await page.mouse.move(box.x + 2, box.y + box.height / 2)
-    await page.mouse.wheel(0, height)
+    await page.mouse.wheel(0, height * 2)
     await expect(page.locator('#position')).not.toHaveText(/^1 \//)
   })
 }
@@ -289,14 +295,14 @@ test('listens on demand with local Canadian French and cancels on scroll, flip a
   article = await view(page, 1)
   expect(await page.evaluate(() => window.cancelled)).toBe(2)
   await article.getByRole('button', { name: 'Listen', exact: true }).click()
-  await page.selectOption('#topic', chapters[1].id)
+  await choose(page, chapters[1].id)
   expect(await page.evaluate(() => window.cancelled)).toBe(3)
   await page.evaluate(() => { window.voices = [{ name: 'Remote', lang: 'fr-CA', localService: false }] })
   await page.locator('#feed article').first().getByRole('button', { name: 'Listen', exact: true }).click()
   await expect(page.locator('#feed article').first().locator('.speech-note')).toContainText('No on-device French voice is ready')
 })
 
-test('reloads offline and completes the reading, check, retry and pause loop without changing other caches or progress', async ({ page, context }) => {
+test('reloads offline and completes the reading, check and retry loop without changing other caches or progress', async ({ page, context }) => {
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.evaluate(async () => {
@@ -310,7 +316,7 @@ test('reloads offline and completes the reading, check, retry and pause loop wit
   await page.reload()
   await expect(page.locator('#offline')).toContainText('Saved for offline')
   for (const chapter of chapters) {
-    await page.selectOption('#topic', chapter.id)
+    await choose(page, chapter.id)
     const cards = createCards([chapter])
     const first = await view(page, 0)
     await first.getByRole('button', { name: 'Flip for meaning' }).click()
@@ -323,11 +329,9 @@ test('reloads offline and completes the reading, check, retry and pause loop wit
     await article.locator('input').fill(Array.isArray(valid) ? valid[0] : valid)
     await article.getByRole('button', { name: 'Check word' }).click()
     await expect(article.locator('.feedback')).toContainText('Yes')
-    const end = await view(page, cards.length)
-    await end.getByRole('button', { name: 'Read again' }).click()
   }
   for (const topic of topics) {
-    await page.selectOption('#topic', topic.id)
+    await choose(page, topic.id)
     const cards = createTopicCards([topic])
     const first = await view(page, 0)
     await first.getByRole('button', { name: 'Flip for meaning' }).click()
@@ -385,7 +389,7 @@ test('opens its standalone start URL and reads offline independently of the dire
   await context.setOffline(true)
   await page.reload()
   await expect(page.locator('#feed article').first()).toBeVisible()
-  await page.selectOption('#topic', chapters[0].id)
+  await choose(page, chapters[0].id)
   await page.locator('#feed article').first().getByRole('button', { name: 'Flip for meaning' }).click()
   await expect(page.locator('#feed article').first().locator('.back')).toContainText(chapters[0].meaning)
 })

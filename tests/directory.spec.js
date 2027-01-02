@@ -119,6 +119,7 @@ for (const width of [320, 480]) {
       await page.locator(`a[href="./${app}/"]`).click()
       await expect(page).toHaveURL(new RegExp(`/${app}/$`))
       await expect(page.locator('h1')).toBeVisible()
+      if (app === 'french-scroll') await page.getByRole('button', { name: 'Menu and topics' }).click()
       await expect(page.getByText(/Saved for offline/)).toBeVisible()
       await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toContain(`/${app}/sw.js`)
       await page.goto('./')
