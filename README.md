@@ -288,6 +288,11 @@ Both sources are public domain. The app's French and English sentences are
 newly written for beginners, not quotations from those editions; the fox's
 jump is added to make his attempt clear. The park and picnic stories now follow
 one sequence without branching. Use **Stories** to switch stories.
+**Readout from start** narrates each sentence with an on-device French voice
+and immediately continues through the stories in order. Pause, advance a
+sentence, jump to the next story, or stop to return to normal reading and
+meaning checks. If narration is off or unavailable, use **Next** to read at
+your own pace; the final story ends rather than looping.
 The objective is to recognize familiar words and phrases in a simple French
 story and independently recall their English meaning in that context.
 Tap any French word for its authored contextual meaning, open **Phrase meanings**

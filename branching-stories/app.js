@@ -10,7 +10,10 @@ let position = 0
 let story = stories[0]
 let utterance = null
 let stopWaitingForVoice = null
-const speechSettings = createSpeechSettings({ stopSpeech, announce: (message) => {
+const speechSettings = createSpeechSettings({ stopSpeech: () => {
+  if (screen === 'readout') pauseReadout()
+  else stopSpeech()
+}, announce: (message) => {
   document.querySelector('#announcement').textContent = message
 } })
 const MEMORY_KEY = 'french-paths-memory-v1'
@@ -22,6 +25,8 @@ let previousViews = {}
 let screen = 'read'
 let check = null
 let resetPending = false
+let readoutPaused = false
+let readoutMuted = false
 const allUnits = new Map(stories.flatMap((item) => item.sentences.flatMap(sentenceUnits))
   .map((unit) => [unitKey(unit), unit]))
 const wordUnits = new Map(stories.flatMap((item) => item.sentences.flatMap((sentence) =>
@@ -133,12 +138,13 @@ function stopSpeech() {
   utterance = null
   window.speechSynthesis.cancel()
 }
-function listen(text) {
+function listen(text, onDone = () => {}) {
   stopSpeech()
   const note = document.querySelector('#speech-note')
   const report = (message) => { note.textContent = message; note.hidden = !message }
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
     report('Text-to-speech is unavailable on this device. You can still read the French.')
+    onDone(false)
     return
   }
   try {
@@ -152,14 +158,16 @@ function listen(text) {
         try {
           if (synthesis.getVoices().some((entry) => entry.localService && /^fr(?:[-_]|$)/i.test(entry.lang))) {
             stopWaitingForVoice()
-            listen(text)
+            listen(text, onDone)
           } else if (finished) {
             stopWaitingForVoice()
             report('No on-device French voice is ready. Check your device speech settings and try again.')
+            onDone(false)
           }
         } catch {
           stopSpeech()
           report('Text-to-speech is unavailable right now. Check your device speech settings and try again.')
+          onDone(false)
         }
       }
       const onVoicesChanged = () => checkVoice()
@@ -176,11 +184,16 @@ function listen(text) {
     sentence.voice = voice
     sentence.lang = voice.lang
     sentence.rate = speechSettings.getRate()
-    sentence.onend = () => { if (utterance === sentence) utterance = null }
+    sentence.onend = () => {
+      if (utterance !== sentence) return
+      utterance = null
+      onDone(true)
+    }
     sentence.onerror = () => {
       if (utterance !== sentence) return
       utterance = null
       report('Could not play speech. Check your device speech settings and try again.')
+      onDone(false)
     }
     report('')
     utterance = sentence
@@ -188,7 +201,50 @@ function listen(text) {
   } catch {
     stopSpeech()
     report('Text-to-speech is unavailable right now. Check your device speech settings and try again.')
+    onDone(false)
   }
+}
+function pauseReadout() {
+  if (screen !== 'readout' || readoutPaused) return
+  readoutPaused = true
+  stopSpeech()
+  render(false)
+}
+function playReadout() {
+  if (screen !== 'readout' || readoutPaused || readoutMuted) return
+  listen(story.sentences[position].fr, (completed) => {
+    if (completed) advanceReadout()
+    else {
+      const note = document.querySelector('#speech-note')
+      const message = note.textContent
+      pauseReadout()
+      note.textContent = message
+      note.hidden = false
+    }
+  })
+}
+function showReadoutSentence() {
+  enterSentence()
+  screen = 'readout'
+  save(true)
+  render(false)
+  playReadout()
+}
+function advanceReadout(nextStory = false) {
+  stopSpeech()
+  if (nextStory || position === story.sentences.length - 1) {
+    const index = stories.indexOf(story) + 1
+    if (index === stories.length) {
+      position = story.sentences.length
+      screen = 'read'
+      save(true)
+      render()
+      return
+    }
+    story = stories[index]
+    position = 0
+  } else position++
+  showReadoutSentence()
 }
 function save(replace = false) {
   history[replace ? 'replaceState' : 'pushState']({ storySession: session, storyId: story.id, position }, '')
@@ -212,17 +268,23 @@ function render(focus = true) {
     actions.innerHTML = '<button data-action="replay">Read again</button><button data-action="back">Review story</button>'
   } else {
     const sentence = story.sentences[position]
-    view.innerHTML = `<div class="spoken-row"><h1 tabindex="-1" lang="fr">${escape(story.title)}</h1>${speaker(story.title)}</div>
+    const readout = screen === 'readout'
+    view.innerHTML = `<div class="spoken-row"><h1 tabindex="-1" lang="fr">${escape(story.title)}</h1>${readout ? '' : speaker(story.title)}</div>
       ${position === 0 ? explanationMarkup(story.model) : ''}
-      <section><div class="spoken-row"><p class="story-sentence" lang="fr">${sentence.chunks.map(wordMarkup).join(' ')}</p>${speaker(sentence.fr)}</div>
+      ${readout ? `<p id="readout-status">${readoutMuted ? 'Narration off. Use Next to continue.' : readoutPaused ? 'Readout paused' : 'Reading aloud…'}</p>
+        <button data-action="toggle-narration">${readoutMuted ? 'Turn narration on' : 'Turn narration off'}</button>
+        <button data-action="stop-readout">Stop readout</button>` : '<button data-action="start-readout">Readout from start</button>'}
+      <section><div class="spoken-row"><p class="story-sentence" lang="fr">${sentence.chunks.map(wordMarkup).join(' ')}</p>${readout ? '' : speaker(sentence.fr)}</div>
         <button class="translation" data-toggle="english" aria-expanded="${englishOpen}" aria-controls="translation">${englishOpen ? 'Hide' : 'Show'} English</button>
         <div id="translation" ${englishOpen ? '' : 'hidden'}>${englishMarkup(sentence)}</div>
         <button class="translation" data-full-translation aria-controls="translation">Translate whole sentence</button>
         <details><summary>Phrase meanings</summary><div class="phrases">${sentence.chunks.map((part) =>
           `<button lang="fr" data-meaning="${escape(unitKey(part))}" aria-expanded="${revealed.has(unitKey(part))}">${escape(part.fr)}</button>`).join('')}</div></details>
         <div id="word-meaning" role="status"></div></section>`
-    actions.innerHTML = `${position > 0 ? '<button data-action="back">Previous sentence</button>' : ''}
-      <button data-action="next">${position === story.sentences.length - 1 ? 'Finish story' : 'Next sentence'}</button>`
+    actions.innerHTML = readout
+      ? `<button data-action="pause-readout">${readoutPaused ? 'Resume' : 'Pause'}</button><button data-action="next-readout" aria-label="Next sentence">Next</button><button data-action="next-story">${stories.indexOf(story) === stories.length - 1 ? 'Finish' : 'Next story'}</button>`
+      : `${position > 0 ? '<button data-action="back">Previous sentence</button>' : ''}
+        <button data-action="next">${position === story.sentences.length - 1 ? 'Finish story' : 'Next sentence'}</button>`
   }
   view.scrollTop = 0
   if (focus) view.querySelector('h1').focus()
@@ -272,6 +334,26 @@ document.addEventListener('click', (event) => {
   }
   if (button.dataset.story) replay(stories.find((item) => item.id === button.dataset.story))
   if (button.dataset.check) startCheck(button.dataset.check)
+  if (button.dataset.action === 'start-readout') {
+    readoutPaused = false; readoutMuted = false; position = 0
+    showReadoutSentence()
+  }
+  if (button.dataset.action === 'pause-readout') {
+    if (readoutPaused) { readoutPaused = false; render(false); playReadout() }
+    else pauseReadout()
+  }
+  if (button.dataset.action === 'toggle-narration') {
+    readoutMuted = !readoutMuted
+    stopSpeech(); render(false)
+    if (!readoutPaused) playReadout()
+  }
+  if (button.dataset.action === 'next-readout') advanceReadout()
+  if (button.dataset.action === 'next-story') {
+    advanceReadout(true)
+  }
+  if (button.dataset.action === 'stop-readout') {
+    stopSpeech(); screen = 'read'; render()
+  }
   if (button.dataset.action === 'next') {
     position++
     enterSentence(); save(); render()
@@ -340,7 +422,13 @@ window.addEventListener('popstate', (event) => {
   enterSentence()
   render()
 })
-window.addEventListener('pagehide', stopSpeech)
+window.addEventListener('pagehide', () => {
+  if (screen === 'readout') pauseReadout()
+  else stopSpeech()
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseReadout()
+})
 async function boot() {
   try { stories.forEach(validateStory); loadMemory(); enterSentence(); save(true); render() }
   catch (error) { view.textContent = error.message; return }
