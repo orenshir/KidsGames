@@ -13,7 +13,7 @@ async function lockAnchor(page) {
     await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
   }
   await page.locator('[data-action="builder-check"]').click()
-  await expect(page.locator('.builder-feedback')).toContainText('Anchor locked in')
+  await expect(page.locator('.builder-feedback')).toContainText('Anchor complete')
 }
 
 async function matchPatterns(page, data) {
@@ -164,7 +164,7 @@ test('builder guides incomplete recall and shows a readable sentence after succe
   await openJourney(page, chapters[0])
   await page.locator('[data-action="builder-place"][data-index="0"]').click()
   await page.locator('[data-action="builder-check"]').click()
-  await expect(page.locator('.builder-feedback')).toHaveText('Place all four chunks before checking.')
+  await expect(page.locator('.builder-feedback')).toContainText('Place all four chunks, then check.')
   await expect(page.locator('#drawer')).not.toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('bc-french-proofreader-v1'))).toBeNull()
   for (let index = 1; index < 4; index++) {
@@ -194,7 +194,7 @@ test('pattern practice gives immediate feedback, allows retries, and advances on
   await page.keyboard.press('Enter')
   await expect(incorrect).toBeFocused()
   await expect(page.locator('.pattern-why')).toHaveCount(1)
-  await expect(page.locator('.feedback')).toContainText('try the other word')
+  await expect(page.locator('.feedback')).toContainText('compare the words, then retry')
   await expect(page.locator('.pattern-slot')).toHaveText('___blank')
   await expect(page.locator('[data-action="pattern-next"]')).toHaveCount(0)
   await fitsPhone(page)
@@ -204,7 +204,7 @@ test('pattern practice gives immediate feedback, allows retries, and advances on
   const correct = page.getByRole('button', { name: 'jouer', exact: true })
   await correct.focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('.feedback')).toContainText('Read the completed sentence aloud')
+  await expect(page.locator('.feedback')).toContainText('Read the complete sentence aloud')
   await expect(correct).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Hear the completed sentence' })).toBeVisible()
   await expect(page.locator('[data-action="pattern-next"]')).toBeFocused()
@@ -445,7 +445,7 @@ test.describe('guided exercise authoring validation', () => {
       await page.locator('[data-action="builder-next"]').click()
       await page.locator('[data-action="slide-next"]').click()
       await page.getByRole('button', { name: choice, exact: true }).click()
-      await expect(page.locator('.feedback')).toContainText('That fits')
+      await expect(page.locator('.feedback')).toContainText('Correct model')
       await expect(page.locator('.pattern-slot')).toHaveText(choice)
       await expect(page.locator('[data-action="pattern-next"]')).toBeVisible()
     })
