@@ -17,6 +17,28 @@ async function view(page, index) {
   return page.locator('#feed article').nth(index)
 }
 
+test('supplemental rules and feedback avoid unexplained technical grammar terms', () => {
+  for (const topic of topics) {
+    for (const text of [...topic.models.map((model) => model.rule), ...topic.practices.map((practice) => practice.why)]) {
+      expect(text, topic.id).not.toMatch(/\b(conjugat\w*|infinitive|participle|adjective|definite article)\b/i)
+    }
+  }
+})
+
+test('time models explain yesterday, today and tomorrow in familiar words', async ({ page }) => {
+  await open(page)
+  await page.selectOption('#topic', 'topic-frequency')
+  const cards = createTopicCards(topics.filter((topic) => topic.id === 'topic-frequency'))
+  const index = cards.findIndex((card) => card.french?.startsWith('Hier, j’ai lu.'))
+  expect(index).toBeGreaterThanOrEqual(0)
+  const article = await view(page, index)
+  await article.getByRole('button', { name: /Flip for/ }).click()
+  await expect(article.locator('.back')).toContainText('j’ai lu means I read')
+  await expect(article.locator('.back')).toContainText('je lis means I read')
+  await expect(article.locator('.back')).toContainText('je vais lire means I am going to read')
+  await expect(article.locator('.back')).not.toContainText(/participle|infinitive|conjugat/i)
+})
+
 test('shares exact models, vocabulary context and local rules across every chapter', async ({ page }) => {
   await open(page)
   for (const chapter of chapters) {
@@ -145,9 +167,9 @@ for (const [width, height] of [[320, 640], [480, 854]]) {
     const article = await view(page, 3)
     await expect(article.locator('h2')).toHaveText('Un enfant a du pain. Son ami arrive.')
     await article.getByRole('button', { name: 'Flip for meaning' }).click()
-    await expect(article.locator('.rule')).toContainText('In enfant and pain, do not add a separate n sound.')
-    await expect(article.locator('.rule')).toContainText('In un enfant and son ami, pronounce a linking /n/ before the next vowel (liaison).')
-    await expect(article.locator('.rule')).toContainText('Nasalization varies across Francophone accents.')
+    await expect(article.locator('.rule')).toContainText('In enfant and pain, the vowel sound comes through your nose; do not add a separate n sound.')
+    await expect(article.locator('.rule')).toContainText('In un enfant and son ami, link the words with an n sound.')
+    await expect(article.locator('.rule')).toContainText('Sounds vary across French-speaking accents.')
     await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await article.getByRole('button', { name: 'Flip to French' }).click()
