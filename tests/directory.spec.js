@@ -119,6 +119,7 @@ for (const width of [320, 480]) {
       await page.locator(`a[href="./${app}/"]`).click()
       await expect(page).toHaveURL(new RegExp(`/${app}/$`))
       await expect(page.locator('h1')).toBeVisible()
+      if (app === 'french-scroll') await page.getByRole('button', { name: 'Menu and topics' }).click()
       await expect(page.getByText(/Saved for offline/)).toBeVisible()
       await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toContain(`/${app}/sw.js`)
       await page.goto('./')
@@ -149,7 +150,7 @@ test(`updating the old root worker preserves progress and caches in ${standalone
   const files = ['index.html', 'directory.css', 'directory.js', 'sw.js', 'manifest.json',
     'directory.webmanifest', 'icon-192.png', 'icon-512.png',
     ...['index.html', 'app.js', 'dom.js', 'content.js', 'puzzle.js', 'audio.js', 'views.js',
-      'progress.js', 'styles.css', 'explanations.css', 'puzzles.json', 'manifest.json',
+      'progress.js', 'styles.css', 'explanations.css', 'speech-settings.js', 'speech-settings.css', 'puzzles.json', 'manifest.json',
       'icon-192.png', 'icon-512.png', 'sw.js', 'tools/make-icons.html'].map((file) => `petit-ancrage/${file}`)]
   const resources = new Map(await Promise.all(files.map(async (file) => [
     `/KidsGames/${file}`, await readFile(new URL(`../${file}`, import.meta.url)),

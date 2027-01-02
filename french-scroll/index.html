@@ -15,20 +15,31 @@
   </head>
   <body>
     <main>
-      <header><a href="../">Apps</a><h1>French Scroll</h1></header>
-      <section class="intro" aria-label="Feed controls">
-        <p>A little French is enough. Scroll or use Next. Stop anytime.</p>
-        <label for="topic">Topic</label>
-        <select id="topic" disabled><option value="">All topics</option></select>
-        <button class="speech-settings-button" data-speech-settings aria-label="Speech settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-      </section>
-      <div id="feed" aria-label="French learning cards" tabindex="0"></div>
+      <h1 class="sr-only">French Scroll</h1>
+      <div id="feed" aria-label="French learning cards" tabindex="0"><p class="notice">Loading your French feed…</p></div>
+      <p id="offline-error" role="alert" hidden></p>
       <footer>
-        <button id="previous" type="button" disabled>Previous</button>
+        <button id="menu-button" class="icon" type="button" aria-label="Menu and topics" title="Menu and topics" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button id="previous" class="icon" type="button" aria-label="Previous" title="Previous" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
         <span id="position" aria-live="polite"></span>
-        <button id="next" type="button" disabled>Next</button>
+        <button id="next" class="icon" type="button" aria-label="Next" title="Next" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+        <button id="next-topic" class="icon" type="button" aria-label="Next topic" title="Next topic" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM19 5v14"/></svg></button>
       </footer>
-      <p id="offline" role="status">Loading your French feed…</p>
+      <dialog id="menu" aria-labelledby="menu-title">
+        <h2 id="menu-title">French Scroll</h2>
+        <label for="topic">Topic</label>
+        <select id="topic" disabled></select>
+        <p id="offline" role="status">Loading your French feed…</p>
+        <div class="menu-actions">
+          <a href="../">Apps</a>
+          <button type="button" data-speech-settings aria-haspopup="dialog">Speech settings</button>
+          <form method="dialog"><button>Close</button></form>
+        </div>
+      </dialog>
     </main>
     <div id="announcement" class="sr-only" role="status"></div>
     <script type="module" src="./app.js"></script>

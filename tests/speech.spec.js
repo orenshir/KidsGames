@@ -56,11 +56,13 @@ test.describe('native sentence speech', () => {
       test(`${app} adjusts and saves speech speed offline by keyboard at ${width}px`, async ({ page, context }) => {
         await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
         await page.goto(`../${app}/`)
-        await expect(page.getByText(/Saved for offline/).first()).toBeVisible()
+        if (app === 'french-scroll') await expect(page.locator('#offline')).toContainText('Saved for offline')
+        else await expect(page.getByText(/Saved for offline/).first()).toBeVisible()
         await page.evaluate(() => navigator.serviceWorker.ready)
         await context.setOffline(true)
         const openSettings = async () => {
           if (app === 'petit-ancrage') await page.getByRole('button', { name: 'Progress', exact: true }).click()
+          if (app === 'french-scroll') await page.getByRole('button', { name: 'Menu and topics' }).click()
           await page.getByRole('button', { name: 'Speech settings', exact: true }).focus()
           await page.keyboard.press('Enter')
         }
@@ -101,6 +103,7 @@ test.describe('native sentence speech', () => {
           await page.locator('#rule').click()
           await page.getByRole('button', { name: 'Read explanation', exact: true }).first().click()
         } else if (app === 'french-scroll') {
+          await page.locator('#menu').getByRole('button', { name: 'Close' }).click()
           await page.locator('#feed article').first().getByRole('button', { name: 'Listen', exact: true }).click()
           expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(1.25)
           await page.locator('#feed article').first().getByRole('button', { name: 'Read explanation', exact: true }).click()
@@ -402,6 +405,7 @@ test.describe('native sentence speech', () => {
       await expect(reader).toBeVisible()
       expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
       await reader.click()
+      await page.getByRole('button', { name: 'Menu and topics' }).click()
       await page.selectOption('#topic', 'questions')
       expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
     })
@@ -519,6 +523,7 @@ test.describe('native sentence speech', () => {
 
   test('supplemental explanations switch voices without changing wording and discard cancelled segments', async ({ page }) => {
     await page.goto('../french-scroll/')
+    await page.getByRole('button', { name: 'Menu and topics' }).click()
     await page.getByRole('button', { name: 'Speech settings', exact: true }).click()
     await page.getByLabel('Speech speed').selectOption('1.25')
     await page.getByRole('dialog', { name: 'Speech settings' }).getByRole('button', { name: 'Back to practice' }).click()
@@ -534,6 +539,7 @@ test.describe('native sentence speech', () => {
     await page.evaluate(() => window.speechTest.cancelled.onend())
     expect(await page.evaluate(() => window.speechTest.spoken.length)).toBe(count + 1)
     await page.evaluate(() => { window.speechTest.cancelled = window.speechTest.last })
+    await page.getByRole('button', { name: 'Menu and topics' }).click()
     await page.selectOption('#topic', 'questions')
     await page.evaluate(() => window.speechTest.cancelled.onend())
     expect(await page.evaluate(() => window.speechTest.spoken.length)).toBe(count + 1)

@@ -103,7 +103,8 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 
 ## Architecture
 
-- `french-scroll/` offers a finite, low-pressure scrolling/flipping feed with
+- `french-scroll/` offers an endless, low-pressure scrolling/flipping feed (topics
+  follow each other and wrap, with a next-topic button) with
   optional listening and supported/typed pattern checks. It imports chapter
   validation, speech and DOM helpers and loads `petit-ancrage/puzzles.json`
   directly; do not duplicate its curriculum. It saves no reading or learner
@@ -197,6 +198,16 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   supporting text across apps. French Scroll
   uses 1.75rem sentences even on small phones; allow cards to scroll instead
   of reducing learning text.
+- **Content first on small screens:** hide UI that is not needed right now.
+  Give the learning content the screen; keep only controls for the current
+  action visible. Move secondary items (app links, filters, settings, status,
+  intro text) into a clearly labelled, keyboard-accessible menu or drawer, and
+  remove redundant titles, copy and empty chrome. Errors and feedback must stay
+  visible. Prefer a stable layout over bars that auto-hide while scrolling, and
+  avoid nested scroll areas. French Scroll is the example: edge-to-edge cards,
+  one bottom bar and a ☰ menu. Use icon buttons with accessible names for
+  familiar actions (navigate, listen, flip, check, retry); keep visible text
+  for answer choices and wherever an icon would be unclear.
 - Treat 320 × 640 through 480 × 854 portrait as the primary screen budget.
   Use `100dvh`, a header no taller than 48px, tap targets at least 48px, and
   primary footer actions at least 52px. Never bury a CTA or allow horizontal

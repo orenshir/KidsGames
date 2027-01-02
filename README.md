@@ -43,13 +43,17 @@ original `./` ID so existing installations retain their identity.
 
 ### French Scroll: a little French is enough
 
-`french-scroll/` is a quiet, finite feed for low-energy reading. Scroll vertically
-or use Previous/Next; flip short cards for meaning, read rules directly, and tap Listen for
-optional on-device French speech (Canadian French preferred). Choose from 28 topics
-(eight original chapters and 20 supplements), or read all topics. It opens with
-one short chapter rather than a huge feed. There is no autoplay, endless feed, timer, score, streak,
-account or saved reading history. Stop anytime; the final card offers a pause,
-Read again, or the existing sentence-rebuilding app.
+`french-scroll/` is a quiet, endless feed for low-energy reading. Scroll vertically
+or use the up/down icon buttons; flip short cards for meaning, read rules directly, and
+use the speaker for optional on-device French speech (Canadian French preferred). Cards grow with their
+content inside one continuous feed scroll, without nested scrolling or forced snapping.
+Up/Down and Page Up/Down scroll naturally; Left/Right move between cards.
+Cards fill the screen above one bottom bar; its ☰ menu holds the topic picker, offline status and Apps.
+Explanations keep their panels without bullet dots or list indentation. There are 28 topics
+(eight original chapters and 20 supplements). The feed starts with the chosen topic,
+rolls into the next and wraps around; the ⏭ button jumps to the next topic, and the
+bar shows the position within the current topic. There is no autoplay, timer, score, streak,
+account or saved reading history. Stop anytime.
 
 The learner objective is to connect familiar French expressions to meaning,
 notice one small grammar pattern, and retrieve that pattern in a new sentence.
@@ -122,7 +126,7 @@ work without speech; listening requires an already available local French voice.
 Missing voices and loading/cache failures display explicit messages. The
 standalone manifest has its own identity and card artwork, with PNG install icons
 generated from `french-scroll/icon.svg`. Keyboard users
-can Tab to controls or use arrow/Page keys while the feed or a card is focused;
+can Tab to controls, use each card's Skip to toolbar link, or use arrow/Page keys while the feed or a card is focused;
 native touch scrolling works without requiring gestures.
 
 Open French Scroll from the app directory or directly at
@@ -252,8 +256,9 @@ meanings for words and expressions in the current sentence.
 Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
 after recall, on the locked-in builder sentence, and on validated Busted! notes.
-Open **Progress → Speech settings** in Petit Ancrage, or the sliders button
-in the other apps, to choose **0.5×, 0.75× (default), 1× or 1.25×** speech.
+Open **Progress → Speech settings** in Petit Ancrage, **Menu → Speech settings**
+in French Scroll, or the sliders button in the other apps to choose
+**0.5×, 0.75× (default), 1× or 1.25×** speech.
 The setting applies to French and English readers across all four apps and saves
 locally in `kids-games-speech-rate-v1`, separately from learning progress.
 It works offline; if saving is unavailable, the choice still applies for the

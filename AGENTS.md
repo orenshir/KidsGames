@@ -61,7 +61,7 @@ learning gains from completion alone.
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
-- `french-scroll/`: finite scroll/flip feed sharing Petit Ancrage chapter data,
+- `french-scroll/`: endless topic-by-topic scroll/flip feed sharing Petit Ancrage chapter data,
   validators and on-device speech. `topics.js` adds validated bilingual models
   and vocabulary for all B.C. Grades 6–8 content categories; README maps them.
   Optional supported/typed pattern checks never
@@ -131,6 +131,9 @@ the existing CI browser setup is unchanged.
 - Once the requested change and required validation are complete, stop.
 - Keep changes focused and follow the existing plain-JavaScript style. Preserve
   unrelated work and update documentation directly affected by your changes.
+- On small screens, hide UI that is not needed for the current action; move
+  secondary items into a menu or drawer. See "Content first on small screens"
+  in `.github/copilot-instructions.md`.
 - Preserve portrait layouts from 320 x 640 through 480 x 854, the 48px maximum
   header height, at least 48px tap targets, and at least 52px footer actions.
   Keep primary actions visible and prevent horizontal scrolling.
