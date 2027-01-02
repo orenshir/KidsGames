@@ -103,7 +103,10 @@ test('Verb Memory speaks models with local French voices, not unfinished exercis
     Object.defineProperty(window, 'speechSynthesis', {
       value: {
         getVoices: () => window.speechTest.voices,
-        speak: (sentence) => { window.speechTest.spoken.push({ text: sentence.text, voice: sentence.voice.name }) },
+        speak: (sentence) => {
+          window.speechTest.last = sentence
+          window.speechTest.spoken.push({ text: sentence.text, voice: sentence.voice.name })
+        },
         cancel: () => { window.speechTest.cancellations++ },
         addEventListener: () => {},
         removeEventListener: () => {},
@@ -113,6 +116,7 @@ test('Verb Memory speaks models with local French voices, not unfinished exercis
   await page.goto('./verb-patterns/')
   await page.locator('[data-verb="0"]').click()
   await page.getByRole('button', { name: 'Hear Je joue au parc.' }).click()
+  expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(0.75)
   await page.getByRole('button', { name: 'Play memory games' }).click()
   await page.getByRole('button', { name: 'Sentence builder' }).click()
   expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
@@ -380,6 +384,7 @@ test('French Paths speaks visible French independently of reading and answers', 
   await page.getByRole('button', { name: `Hear ${story.title}` }).focus()
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
+  expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(0.75)
   await expect(page.locator('#view p[lang="fr"]')).toHaveText(start.fr)
   expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([
     { text: story.title, voice: 'Canadian', lang: 'fr-CA' },

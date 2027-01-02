@@ -10,14 +10,16 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="../petit-ancrage/explanations.css">
+  <link rel="stylesheet" href="../petit-ancrage/speech-settings.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <div class="app">
-    <header>Verb Memory</header>
+    <header class="speech-header"><span>Verb Memory</span><button class="speech-settings-button" data-speech-settings aria-label="Speech settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></header>
     <main id="view"></main>
     <footer id="actions"></footer>
     <p id="status" role="status"></p>
+    <span id="speech-settings-announcement" class="sr-only" role="status"></span>
   </div>
 </body>
 </html>

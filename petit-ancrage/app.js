@@ -1,4 +1,4 @@
-import { $, escape, action, explanationMarkup } from './dom.js'
+import { $, escape, action, explanationMarkup, explanationSpeech } from './dom.js'
 import { validateChapters } from './content.js'
 import { today, hash, shuffle, sentenceBits as splitSentence, adjacentCells } from './puzzle.js'
 import { createAudio } from './audio.js'
@@ -535,8 +535,8 @@ function openRule() {
   const tags = [...new Set(chapter.anchor_chunks.map((chunk) => chunk.rule_tag))]
   const related = Object.entries(chapter.rule_clauses).filter(([tag]) => !tags.includes(tag))
   const canListen = screen !== 'play' && (screen !== 'retrieval' || round.revealed)
-  const explanation = (text, highlight = false) => `<div class="rule-clause ${highlight ? 'highlight' : ''}">
-    ${explanationMarkup(text)}${canListen ? action('read-explanation', 'Read explanation', '', `data-text="${escape(text)}"`) : ''}</div>`
+  const explanation = (text, french, highlight = false) => `<div class="rule-clause ${highlight ? 'highlight' : ''}">
+    ${explanationMarkup(text)}${canListen ? action('read-explanation', 'Read explanation', '', `data-text="${escape(text)}" data-french="${escape(JSON.stringify(french))}"`) : ''}</div>`
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
     <div role="status" aria-live="polite"><p id="drawer-speech-note" class="subtitle" hidden></p></div>
     ${explanationMarkup(chapter.micro_rule)}
@@ -545,15 +545,15 @@ function openRule() {
       ${chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) =>
         `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${canListen
           ? listenButton(chunk.text, `Hear example: ${chunk.text}`) : ''}</div>`).join('')}
-      ${explanation(chapter.rule_clauses[tag], lastRuleTag === tag)}</div>`).join('')}
+      ${explanation(chapter.rule_clauses[tag], chapter.rule_french[tag], lastRuleTag === tag)}</div>`).join('')}
     ${canListen && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
       ${chapter.anchor_chunks.map((chunk, index) => {
         const entries = chapter.vocabulary.filter((entry) => entry.chunk_index === index)
         return entries.length ? `<h4 lang="fr">${escape(chunk.text)}</h4><dl>${entries.map((entry) =>
           `<dt class="masthead"><span lang="fr">${escape(entry.surface)}</span>${listenButton(entry.surface, `Hear vocabulary: ${entry.surface}`)}</dt><dd>${escape(entry.meaning)}</dd>`).join('')}</dl>` : ''
       }).join('')}</section>` : ''}
-    ${related.length ? `<section class="more-rules"><h3>More examples</h3>${related.map(([, text]) =>
-      explanation(text)).join('')}</section>` : ''}
+    ${related.length ? `<section class="more-rules"><h3>More examples</h3>${related.map(([tag, text]) =>
+      explanation(text, chapter.rule_french[tag])).join('')}</section>` : ''}
     <h3>Francophone connection</h3><p lang="fr">${escape(chapter.culture_note)}</p><small>${escape(chapter.bc_strand)}</small>`)
 }
 function openProgress() {
@@ -564,6 +564,7 @@ function openProgress() {
     <div class="review-list">${chapters.filter((item) => progress.completed.includes(item.id)).map((item) =>
       action('chapter', escape(item.title), '', `data-id="${escape(item.id)}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
     ${action('sound', `Game effects: ${progress.sound ? 'On' : 'Off'}`, '', `id="sound" aria-pressed="${progress.sound}"`)}
+    <button type="button" data-speech-settings aria-haspopup="dialog">Speech settings</button>
     <div class="subtitle">${explanationMarkup('Effects are taps and chimes. Use the speaker beside a sentence to hear French.')}</div>
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
@@ -636,7 +637,7 @@ document.addEventListener('click', (event) => {
   }
   if (name === 'listen') return listen(button.dataset.text,
     $(button.closest('#drawer-content') ? '#drawer-speech-note' : '#speech-note'))
-  if (name === 'read-explanation') return listen(button.dataset.text, $('#drawer-speech-note'), 'en')
+  if (name === 'read-explanation') return listen(explanationSpeech(button.dataset.text, JSON.parse(button.dataset.french)), $('#drawer-speech-note'), 'en')
   if (name === 'peek') return peek()
   if (name === 'role') {
     lastRuleTag = chapter.anchor_chunks[index].rule_tag

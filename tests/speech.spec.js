@@ -1,7 +1,22 @@
 import { expect, test } from '@playwright/test'
 import { anchorURL, chapters, fitsPhone, finishSession } from './helpers.js'
+import { explanationSpeech } from '../petit-ancrage/dom.js'
+import { topics } from '../french-scroll/topics.js'
 
 test.use({ baseURL: anchorURL })
+
+async function completeExplanation(page, text, french, rate = 0.75) {
+  const parts = explanationSpeech(text, french)
+  expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(rate)
+  for (let index = 1; index < parts.length; index++) {
+    await page.evaluate(() => window.speechTest.last.onend())
+    expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(rate)
+  }
+  expect(await page.evaluate(() => window.speechTest.spoken)).toEqual(parts.map((part) => ({
+    text: part.text, lang: `${part.language}-CA`,
+    voice: part.language === 'fr' ? 'Canadian French' : 'Canadian English',
+  })))
+}
 
 test.describe('native sentence speech', () => {
   test.beforeEach(async ({ page }) => {
@@ -36,6 +51,111 @@ test.describe('native sentence speech', () => {
     })
   })
 
+  for (const width of [320, 480]) {
+    for (const app of ['petit-ancrage', 'french-scroll', 'verb-patterns', 'branching-stories']) {
+      test(`${app} adjusts and saves speech speed offline by keyboard at ${width}px`, async ({ page, context }) => {
+        await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
+        await page.goto(`../${app}/`)
+        if (app === 'french-scroll') await expect(page.locator('#offline')).toContainText('Saved for offline')
+        else await expect(page.getByText(/Saved for offline/).first()).toBeVisible()
+        await page.evaluate(() => navigator.serviceWorker.ready)
+        await context.setOffline(true)
+        const openSettings = async () => {
+          if (app === 'petit-ancrage') await page.getByRole('button', { name: 'Progress', exact: true }).click()
+          if (app === 'french-scroll') await page.getByRole('button', { name: 'Menu and topics' }).click()
+          await page.getByRole('button', { name: 'Speech settings', exact: true }).focus()
+          await page.keyboard.press('Enter')
+        }
+        await openSettings()
+        const dialog = page.getByRole('dialog', { name: 'Speech settings', exact: true })
+        const speed = dialog.getByLabel('Speech speed')
+        await expect(speed).toHaveValue('0.75')
+        await speed.focus()
+        await page.keyboard.press('ArrowUp')
+        await page.keyboard.press('Tab')
+        await expect(speed).toHaveValue('0.5')
+        await expect(dialog.getByRole('status')).toContainText('saved on this device')
+        const browser = await context.newCDPSession(page)
+        await browser.send('Page.setFontSizes', { fontSizes: { standard: 24 } })
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+        const box = await dialog.boundingBox()
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+        expect(box.y).toBeGreaterThanOrEqual(0)
+        expect(box.y + box.height).toBeLessThanOrEqual(width === 320 ? 640 : 854)
+        const back = dialog.getByRole('button', { name: 'Back to practice' })
+        await back.scrollIntoViewIfNeeded()
+        await expect(back).toBeInViewport()
+        expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(52)
+        await page.keyboard.press('Escape')
+        await expect(dialog).not.toBeVisible()
+        await expect(page.getByRole('button', { name: 'Speech settings', exact: true })).toBeFocused()
+        await page.reload()
+        await openSettings()
+        await expect(speed).toHaveValue('0.5')
+        await speed.selectOption('1.25')
+        await dialog.getByRole('button', { name: 'Back to practice' }).click()
+        if (app === 'petit-ancrage') {
+          await page.locator('#close-drawer').click()
+          await page.locator('[data-id="time_frames"]').click()
+          await page.getByRole('button', { name: 'Hear the chapter sentence' }).click()
+          expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(1.25)
+          await page.locator('#rule').click()
+          await page.getByRole('button', { name: 'Read explanation', exact: true }).first().click()
+        } else if (app === 'french-scroll') {
+          await page.locator('#menu').getByRole('button', { name: 'Close' }).click()
+          await page.locator('#feed article').first().getByRole('button', { name: 'Listen', exact: true }).click()
+          expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(1.25)
+          await page.locator('#feed article').first().getByRole('button', { name: 'Read explanation', exact: true }).click()
+        } else if (app === 'verb-patterns') {
+          await page.locator('[data-verb="0"]').click()
+          await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+        } else {
+          await page.locator('[data-speak]').first().click()
+        }
+        expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(1.25)
+      })
+    }
+  }
+
+  test('shares speech speed between apps without changing learning progress and cancels playback on settings entry', async ({ page }) => {
+    await page.goto('./')
+    await page.getByRole('button', { name: 'Progress', exact: true }).click()
+    await page.getByRole('button', { name: 'Speech settings', exact: true }).click()
+    await page.getByLabel('Speech speed').selectOption('1')
+    await page.goto('../verb-patterns/')
+    await page.locator('[data-verb="0"]').click()
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(1)
+    await page.getByRole('button', { name: 'Speech settings', exact: true }).click()
+    expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+    await expect(page.getByLabel('Speech speed')).toHaveValue('1')
+    expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('verb-patterns-recall-v1'))).toBeNull()
+  })
+
+  test('reports invalid saved speed and keeps adjustable speech usable when saving fails', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('kids-games-speech-rate-v1', '3')
+      const setItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'kids-games-speech-rate-v1') throw new Error('Storage unavailable')
+        return setItem.call(this, key, value)
+      }
+    })
+    await page.goto('../verb-patterns/')
+    await page.getByRole('button', { name: 'Speech settings', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Speech settings' })
+    await expect(dialog.getByLabel('Speech speed')).toHaveValue('0.75')
+    await expect(dialog.getByRole('status')).toContainText('Could not load saved speech speed')
+    await dialog.getByLabel('Speech speed').selectOption('0.5')
+    await expect(dialog.getByRole('status')).toContainText('session only')
+    await dialog.getByRole('button', { name: 'Back to practice' }).click()
+    await page.locator('[data-verb="0"]').click()
+    await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
+    expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(0.5)
+  })
+
   test('speaks the exact sentence on tap, prefers local Canadian French, and stops before recall', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 })
     await page.goto('./')
@@ -51,6 +171,7 @@ test.describe('native sentence speech', () => {
       lang: 'fr-CA', voice: 'Canadian French',
     }
     expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([expected])
+    expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(0.75)
     await speaker.click()
     expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
     await page.locator('[data-action="start"]').click()
@@ -246,9 +367,8 @@ test.describe('native sentence speech', () => {
       expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
       await reader.focus()
       await page.keyboard.press('Enter')
-      expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
-        text: chapters[0].rule_clauses.past, lang: 'en-CA', voice: 'Canadian English',
-      }])
+      await completeExplanation(page, chapters[0].rule_clauses.past, chapters[0].rule_french.past)
+      expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(0.75)
       const bounds = await reader.boundingBox()
       expect(bounds.height).toBeGreaterThanOrEqual(48)
       expect(bounds.y).toBeGreaterThanOrEqual(0)
@@ -274,9 +394,8 @@ test.describe('native sentence speech', () => {
       await expect(reader).toBeVisible()
       await reader.focus()
       await page.keyboard.press('Enter')
-      expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
-        text: chapters[0].rule_clauses.past, lang: 'en-CA', voice: 'Canadian English',
-      }])
+      await completeExplanation(page, chapters[0].rule_clauses.past, chapters[0].rule_french.past)
+      expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(0.75)
       const bounds = await reader.boundingBox()
       expect(bounds.height).toBeGreaterThanOrEqual(48)
       expect(bounds.y).toBeGreaterThanOrEqual(0)
@@ -387,7 +506,8 @@ test.describe('native sentence speech', () => {
       window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
     })
     expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
-      text: chapters[0].rule_clauses.past, lang: 'en-US', voice: 'English',
+      text: explanationSpeech(chapters[0].rule_clauses.past, chapters[0].rule_french.past)[0].text,
+      lang: 'en-US', voice: 'English',
     }])
     await page.evaluate(() => window.speechTest.last.onerror())
     await expect(notice).toContainText('The sentence could not be spoken')
@@ -399,6 +519,51 @@ test.describe('native sentence speech', () => {
       window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
     })
     expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(1)
+  })
+
+  test('supplemental explanations switch voices without changing wording and discard cancelled segments', async ({ page }) => {
+    await page.goto('../french-scroll/')
+    await page.getByRole('button', { name: 'Menu and topics' }).click()
+    await page.getByRole('button', { name: 'Speech settings', exact: true }).click()
+    await page.getByLabel('Speech speed').selectOption('1.25')
+    await page.getByRole('dialog', { name: 'Speech settings' }).getByRole('button', { name: 'Back to practice' }).click()
+    await page.selectOption('#topic', 'topic-hobbies')
+    const article = page.locator('#feed article').first()
+    const reader = article.getByRole('button', { name: 'Read explanation', exact: true })
+    await reader.click()
+    const model = topics.find((topic) => topic.id === 'topic-hobbies').models[0]
+    await completeExplanation(page, model.rule, model.rule_french, 1.25)
+    const count = await page.evaluate(() => window.speechTest.spoken.length)
+    await page.evaluate(() => { window.speechTest.cancelled = window.speechTest.last })
+    await reader.click()
+    await page.evaluate(() => window.speechTest.cancelled.onend())
+    expect(await page.evaluate(() => window.speechTest.spoken.length)).toBe(count + 1)
+    await page.evaluate(() => { window.speechTest.cancelled = window.speechTest.last })
+    await page.getByRole('button', { name: 'Menu and topics' }).click()
+    await page.selectOption('#topic', 'questions')
+    await page.evaluate(() => window.speechTest.cancelled.onend())
+    expect(await page.evaluate(() => window.speechTest.spoken.length)).toBe(count + 1)
+  })
+
+  test('bilingual explanations wait for French rather than reading French words in English', async ({ page }) => {
+    await page.clock.install()
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('#rule').click()
+    await page.evaluate(() => {
+      window.speechTest.voices = [{ name: 'Canadian English', lang: 'en-CA', localService: true }]
+    })
+    const reader = page.getByRole('button', { name: 'Read explanation', exact: true }).first()
+    await reader.click()
+    await page.clock.fastForward(2000)
+    await expect(page.locator('#drawer-speech-note')).toContainText('No on-device French voice is ready')
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+    await reader.click()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'Canadian French', lang: 'fr-CA', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    await completeExplanation(page, chapters[0].rule_clauses.past, chapters[0].rule_french.past)
   })
 
   test('keeps delayed speech and errors in the Rule drawer and cancels them on close', async ({ page }) => {

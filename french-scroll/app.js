@@ -1,6 +1,6 @@
 import { validateChapters } from '../petit-ancrage/content.js'
 import { createAudio } from '../petit-ancrage/audio.js'
-import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
+import { escape, explanationMarkup, explanationSpeech } from '../petit-ancrage/dom.js'
 import { createCards, createTopicCards } from './content.js'
 import { topics, validateTopics } from './topics.js'
 
@@ -200,7 +200,7 @@ feed.addEventListener('click', (event) => {
       : card.context || card.french
     audio.listen(text, article.querySelector('.speech-note'))
   }
-  if (action === 'read-explanation') audio.listen(card.rule, article.querySelector('.speech-note'), 'en')
+  if (action === 'read-explanation') audio.listen(explanationSpeech(card.rule, card.rule_french), article.querySelector('.speech-note'), 'en')
 })
 
 previous.addEventListener('click', () => move(active - 1))

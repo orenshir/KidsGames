@@ -1,6 +1,10 @@
 // Supplemental models fill curriculum topics not covered by the shared anchors.
-const topic = (id, title, standards, goal, models, words, practices) => ({
-  id: `topic-${id}`, title, standards, learning_goal: goal, models, words, practices,
+import { explanationSpeech } from '../petit-ancrage/dom.js'
+
+const topic = (id, title, standards, goal, models, words, practices, ruleFrench = []) => ({
+  id: `topic-${id}`, title, standards, learning_goal: goal,
+  models: models.map((entry, index) => ({ ...entry, rule_french: ruleFrench[index] || [] })),
+  words, practices,
 })
 const model = (french, meaning, rule) => ({ french, meaning, rule })
 const practice = (before, after, choices, valid_choice, why) => ({ before, after, choices, valid_choice, why })
@@ -38,7 +42,7 @@ export const topics = [
     [
       practice('Je ', ' Sam.', ['m’appelle', 't’appelles'], 'm’appelle', 'Use je m’appelle to give your own name.'),
       practice('Comment ', '-vous ?', ['vous appelez', 'tu appelles'], 'vous appelez', 'Keep vous appelez together when asking politely.'),
-    ]),
+    ], [['Bonjour', 'Je m’appelle'], ['Vous', 'tu'], ['Salut', 'Bonjour']]),
   topic('people', 'People, family & agreement', ['people'],
     'Describe a person using family words and matching describing words.',
     [
@@ -51,7 +55,7 @@ export const topics = [
     [
       practice('Ma sœur est ', '.', ['petite', 'petit'], 'petite', 'Sœur means sister, so add e: petite.'),
       practice('Mes amis sont ', '.', ['gentils', 'gentil'], 'gentils', 'Amis means friends, more than one, so add s: gentils.'),
-    ]),
+    ], [['petite', 'sœur', 'petit', 'frère'], ['Mes', 'gentil', 'gentils'], ['il', 'elle'], ['Notre', 'ses', 'mon amie', 'mon']]),
   topic('items', 'Things, colours & clothing', ['items'],
     'Describe familiar things with words for the, colours, and one or many.',
     [
@@ -63,7 +67,7 @@ export const topics = [
     [
       practice('Une chemise ', '.', ['bleue', 'bleu'], 'bleue', 'Chemise uses une, so add e: bleue.'),
       practice('Les livres sont ', '.', ['rouges', 'rouge'], 'rouges', 'Livres means books, more than one, so add s: rouges.'),
-    ]),
+    ], [['Un', 'une', 'sac', 'un', 'chemise', 'bleu'], ['Le', 'la', 'l’', 'les', 'livre', 'rouge'], ['Ce', 'cette', 'ce livre', 'cette table', 'ces', 'ces livres']]),
   topic('hobbies', 'Hobbies & everyday activities', ['interests'],
     'Say what you do and what interests you with common present-tense verbs.',
     [
@@ -75,7 +79,7 @@ export const topics = [
     [
       practice('Nous ', ' de la musique.', ['écoutons', 'écoute'], 'écoutons', 'With nous (we), change -er in écouter to -ons: nous écoutons.'),
       practice('Vous ', ' du vélo.', ['faites', 'fais'], 'faites', 'With vous (you), use faites: vous faites du vélo.'),
-    ]),
+    ], [['Jouer', 'je', 'je joue', 'Écouter', 'nous', 'nous écoutons'], ['j’aime', 'lire', 'dessiner', 'jouer', 'Et'], ['Faire', 'je fais', 'tu fais', 'nous faisons', 'vous faites']]),
   topic('verbs', 'Pronouns & common verbs', ['people', 'interests', 'states', 'time'],
     'Choose a common verb form that matches who is speaking.',
     [
@@ -88,6 +92,11 @@ export const topics = [
     [
       practice('Nous ', ' au parc.', ['sommes', 'sont'], 'sommes', 'Nous takes sommes, the nous form of être.'),
       practice('Ils ', ' des livres.', ['ont', 'avons'], 'ont', 'Ils takes ont, the ils form of avoir.'),
+    ], [
+      ['Être', 'je suis', 'tu es', 'il/elle/on est', 'nous sommes', 'vous êtes', 'ils/elles sont'],
+      ['Avoir', 'j’ai', 'tu as', 'il/elle/on a', 'nous avons', 'vous avez', 'ils/elles ont', 'Je', 'j’'],
+      ['Aller', 'je vais', 'tu vas', 'il/elle/on va', 'nous allons', 'vous allez', 'ils/elles vont'],
+      ['On', 'ils', 'on joue', 'ils jouent'],
     ]),
   topic('preferences', 'Likes, dislikes & reasons', ['preferences'],
     'Give a degree of preference and explain why.',
@@ -100,7 +109,7 @@ export const topics = [
     [
       practice('J’aime lire ', ' c’est calme.', ['parce que', 'mais'], 'parce que', 'Parce que introduces the reason for liking reading.'),
       practice('Je ', 'aime pas le bruit.', ['n’', 'ne '], 'n’', 'Ne becomes n’ before the vowel sound in aime.'),
-    ]),
+    ], [['J’adore', 'Parce que', 'c’est'], ['ne', 'pas', 'aime', 'n’', 'Mais'], ['j’aime', 'j’adore', 'je n’aime pas', 'je déteste', 'je préfère']]),
   topic('feelings', 'Feelings, needs & reasons', ['states', 'reasons'],
     'Describe how you feel and give a simple reason.',
     [
@@ -112,7 +121,7 @@ export const topics = [
     [
       practice('J’', ' soif.', ['ai', 'suis'], 'ai', 'French uses avoir, not être, to express thirst.'),
       practice('Je suis ', ' parce que je veux dormir.', ['fatigué', 'faim'], 'fatigué', 'Être combines with fatigué to describe feeling tired.'),
-    ]),
+    ], [['être', 'triste', 'content', 'Parce que'], ['avoir', 'faim', 'soif', 'chaud', 'froid', 'Parce que', 'parce qu’', 'il'], ['avoir mal à', 'avoir besoin de']]),
   topic('questions', 'Questions & useful replies', ['questions'],
     'Recognize the question word that asks for the information you need.',
     [
@@ -126,7 +135,7 @@ export const topics = [
     [
       practice('', ' est le parc ?', ['Où', 'Qui'], 'Où', 'Où asks for a place, such as the location of a park.'),
       practice('', ' de livres as-tu ?', ['Combien', 'Quand'], 'Combien', 'Combien de asks how many books someone has.'),
-    ]),
+    ], [['Qui', 'où'], ['Quand', 'pourquoi', 'parce que'], ['Comment', 'combien'], ['Quel', 'quel livre', 'quelle table', 'Qu’est-ce que'], ['Est-ce que', 'tu', 'aimes', 'oui', 'non']]),
   topic('locations', 'Places & directions', ['locations'],
     'Say where something is and understand a short direction.',
     [
@@ -138,7 +147,7 @@ export const topics = [
     [
       practice('Le livre est ', ' la table, pas dessous.', ['sur', 'sous'], 'sur', 'Sur means on; sous means under. Pas dessous confirms it is not underneath.'),
       practice('Je vais ', ' parc.', ['au', 'à le'], 'au', 'À and le combine to make au.'),
-    ]),
+    ], [['sur', 'sous', 'devant', 'derrière', 'près de'], ['va', 'tourne', 'Puis'], ['À', 'le', 'au', 'à', 'les', 'aux', 'à la', 'à l’']]),
   topic('events', 'Events, dates & numbers', ['events', 'time'],
     'Find the date, time and place of a familiar event.',
     [
@@ -150,7 +159,7 @@ export const topics = [
     [
       practice('Le concert est ', ' trois heures.', ['à', 'sur'], 'à', 'À introduces a clock time.'),
       practice('Mon anniversaire est ', ' deux juin.', ['le', 'la'], 'le', 'Use le before the number in a date.'),
-    ]),
+    ], [['À'], ['le', 'le premier'], []]),
   topic('frequency', 'Time & frequency', ['time'],
     'Tell when and how often an everyday activity happens.',
     [
@@ -162,7 +171,7 @@ export const topics = [
     [
       practice('Je ne joue ', ' la nuit.', ['jamais', 'toujours'], 'jamais', 'Ne… jamais expresses never.'),
       practice('Demain, je vais ', '.', ['lire', 'lu'], 'lire', 'After vais, keep lire (to read) just as it is.'),
-    ]),
+    ], [['Chaque jour', 'parfois'], ['ne', 'jamais', 'joue', 'Toujours', 'souvent', 'parfois'], ['j’ai lu', 'je lis', 'je vais lire', 'lire']]),
   topic('comparisons', 'Compare & contrast', ['comparisons'],
     'Compare people and interests without needing to agree with someone else.',
     [
@@ -174,7 +183,7 @@ export const topics = [
     [
       practice('Sarah est plus jeune ', ' Nicole.', ['que', 'de'], 'que', 'Que introduces the person you compare Sarah with.'),
       practice('Ce livre est ', ' intéressant que ce film.', ['aussi', 'beaucoup'], 'aussi', 'Aussi… que expresses an equal degree.'),
-    ]),
+    ], [['plus', 'jeune', 'que', 'Moins… que', 'aussi… que'], ['Aussi… que', 'plus… que', 'moins… que'], ['Mais', 'Aussi', 'je joue aussi au soccer']]),
   topic('opinions', 'Beliefs & opinions', ['opinions'],
     'State an opinion and explain it respectfully.',
     [
@@ -186,7 +195,7 @@ export const topics = [
     [
       practice('Je pense ', ' ce livre est intéressant.', ['que', 'à'], 'que', 'Use que to introduce the idea after je pense.'),
       practice('Je ne suis ', ' d’accord.', ['pas', 'plus que'], 'pas', 'Ne… pas surrounds suis to express disagreement.'),
-    ]),
+    ], [['Je pense que', 'je crois que'], ['À mon avis'], ['Je suis d’accord', 'je ne suis pas d’accord', 'parce que']]),
   topic('food', 'Food & everyday culture', ['culture', 'preferences'],
     'Talk about familiar food and distinguish some from a general preference.',
     [
@@ -198,7 +207,7 @@ export const topics = [
     [
       practice('Je mange ', ' pain.', ['du', 'de la'], 'du', 'Use du with pain: du pain means some bread.'),
       practice('Je ne mange pas ', ' fromage.', ['de', 'du'], 'de', 'After ne… pas, du becomes de in this sentence.'),
-    ]),
+    ], [['Du', 'de la', 'du pain', 'de la soupe', 'des', 'des pommes'], ['les', 'j’aime les pommes', 'du fromage', 'pas de fromage'], []]),
   topic('phonemes', 'French sounds: look & listen', ['phonemes', 'letters'],
     'Notice French sound contrasts with optional listening and written clues.',
     [
@@ -215,7 +224,7 @@ export const topics = [
     [
       practice('Le ', ' nage.', ['poisson', 'poison'], 'poisson', 'Poisson means fish. Its ss keeps the s sound between vowels.'),
       practice('', ' va bien.', ['Tout', 'Tu'], 'Tout', 'Tout means everything. Ou and u represent different sounds.'),
-    ]),
+    ], [['tu', 'tout'], ['le', 'jeu'], ['maison', 'poisson'], ['enfant', 'pain', 'un enfant', 'son ami'], [], [], [], []]),
   topic('letter-patterns', 'Letter patterns, elision & liaison', ['letters'],
     'Connect common written letter groups to pronunciation without changing the spelling.',
     [
@@ -230,6 +239,11 @@ export const topics = [
     [
       practice('Les ', ' arrivent.', ['amis', 'zamis'], 'amis', 'Liaison adds a sound, not a written z.'),
       practice('Je vais à ', '.', ['l’école', 'la école'], 'l’école', 'La loses its vowel before école: l’école.'),
+    ], [
+      ['Au', 'aux', 'eau', 'chaud', 'chevaux', 'chapeau', 'hôte', 'dos'],
+      ['aime', 'montagne', 'fille', 'ville'],
+      ['dos'], ['voit', 'Thomas', 'huit'],
+      ['les amis', 'la école', 'l’école'], ['Bateau', 'eau'],
     ]),
   topic('culture', 'Celebrations, arts & respect', ['culture'],
     'Name cultural activities and ask about them without assuming everyone shares one tradition.',
@@ -254,7 +268,7 @@ export const topics = [
     [
       practice('On parle ', ' en Colombie-Britannique.', ['français', 'France'], 'français', 'Français names the language; France names a country.'),
       practice('Une communauté a son ', '.', ['histoire', 'hier'], 'histoire', 'Histoire names a story or history; hier means yesterday.'),
-    ]),
+    ], [['Québécois', 'Québec'], ['Baie-Saint-Paul', 'Île-à-la-Crosse'], []]),
   topic('world', 'French-speaking communities worldwide', ['world', 'culture'],
     'Locate some places where French is spoken without treating a country as one uniform culture.',
     [
@@ -266,7 +280,7 @@ export const topics = [
     [
       practice('Je vais ', ' France.', ['en', 'au'], 'en', 'Use en before France: en France means to France.'),
       practice('Mon ami va ', ' Maroc.', ['au', 'en'], 'au', 'Use au before Maroc: au Maroc means to Morocco.'),
-    ]),
+    ], [['Côte d’Ivoire'], [], ['en', 'France', 'au', 'Maroc']]),
   topic('stories', 'Story: who, where & what happens', ['stories', 'questions', 'time'],
     'Follow a tiny original story and identify its character, setting, problem and ending.',
     [
@@ -279,7 +293,7 @@ export const topics = [
     [
       practice('Mina cherche son ', '.', ['livre', 'vélo'], 'livre', 'The story says Mina is looking for her book, not her bicycle.'),
       practice('Son ami trouve le livre dans un ', '.', ['sac', 'banc'], 'sac', 'The text says the book is in a bag. Review the story to find the detail.'),
-    ]),
+    ], [[], ['D’abord'], ['Puis'], ['Enfin']]),
 ]
 
 export function validateTopics(items) {
@@ -292,6 +306,10 @@ export function validateTopics(items) {
     if (!Array.isArray(item.standards) || !item.standards.length ||
       !item.standards.every((key) => Object.hasOwn(curriculum, key))) fail('provide known curriculum connections')
     if (!item.models.length || !item.models.every((entry) => ['french', 'meaning', 'rule'].every((key) => text(entry[key])))) fail('provide bilingual models and rules')
+    for (const entry of item.models) {
+      try { explanationSpeech(entry.rule, entry.rule_french) }
+      catch { fail('provide exact French substrings for explanation speech') }
+    }
     if (!item.words.length || !item.words.every((entry) => entry.length === 2 && entry.every(text))) fail('provide French vocabulary and meanings')
     if (item.practices.length !== 2) fail('provide supported and independent checks')
     for (const entry of item.practices) {

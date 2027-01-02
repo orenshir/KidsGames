@@ -1,7 +1,7 @@
-const CACHE_NAME = 'french-paths-v13'
+const CACHE_NAME = 'french-paths-v16'
 const CACHE_PREFIX = 'french-paths-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png',
-  '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css']
+  '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css', '../petit-ancrage/speech-settings.js', '../petit-ancrage/speech-settings.css']
 const coreURLs = new Set(CORE.map((path) => new URL(path, self.registration.scope).href))
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()))

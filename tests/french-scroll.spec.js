@@ -296,7 +296,7 @@ test('listens on demand with local Canadian French and cancels on scroll, flip a
     Object.defineProperty(window, 'speechSynthesis', {
       value: Object.assign(new EventTarget(), {
         getVoices: () => window.voices,
-        speak: (utterance) => window.spoken.push({ text: utterance.text, voice: utterance.voice.name }),
+        speak: (utterance) => window.spoken.push({ text: utterance.text, voice: utterance.voice.name, rate: utterance.rate }),
         cancel: () => window.cancelled++,
       }),
     })
@@ -306,7 +306,7 @@ test('listens on demand with local Canadian French and cancels on scroll, flip a
   let article = await view(page, 0)
   await article.getByRole('button', { name: 'Listen', exact: true }).click()
   expect(await page.evaluate(() => window.spoken)).toEqual([{
-    text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '), voice: 'Canada',
+    text: chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' '), voice: 'Canada', rate: 0.75,
   }])
   await article.getByRole('button', { name: 'Flip for meaning' }).click()
   expect(await page.evaluate(() => window.cancelled)).toBe(1)

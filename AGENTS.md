@@ -170,6 +170,9 @@ the existing CI browser setup is unchanged.
   bonus rounds never block progress. Guided data lives in each chapter, with local
   rule_tag/clause_index references and no chapter-ID mappings.
   Preserve repeatable daily seeds and two-second anchor reminders.
+  Speech settings share 0.5×, 0.75× (default), 1× and 1.25× playback across all
+  four apps in the separate `kids-games-speech-rate-v1` key, never learner progress.
+  Keep settings available offline and usable for the session when storage fails.
   Memory check is an optional no-tile full-sentence check from the English
   meaning. Preserve words, accents and punctuation while accepting case,
   whitespace, apostrophe typography and Unicode-equivalent accents. Rule
