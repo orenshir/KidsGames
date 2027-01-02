@@ -16,6 +16,42 @@ const apps = [
   { path: './branching-stories/', text: '#view p', ready: '#view p[lang="fr"]', action: '[data-toggle]', status: '#status' },
 ]
 
+for (const path of ['./petit-ancrage/', './french-scroll/', './verb-patterns/', './branching-stories/', './word-garden/']) {
+  test(`${path} uses plain explanation lines offline with enlarged text`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto(path)
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    const browser = await context.newCDPSession(page)
+    await browser.send('Page.setFontSizes', { fontSizes: { standard: 24 } })
+    await context.setOffline(true)
+    await page.reload()
+    if (path === './petit-ancrage/') {
+      await page.locator('[data-id="time_frames"]').click()
+      await page.getByRole('button', { name: 'Rule', exact: true }).click()
+    }
+    if (path === './verb-patterns/') await page.locator('[data-verb="0"]').click()
+    if (path === './word-garden/') await page.getByRole('button', { name: 'Colours 11 words' }).click()
+    const lines = page.locator('.explanation-lines').filter({ visible: true }).first()
+    await expect(lines).toBeVisible()
+    const styles = await lines.evaluate((element) => ({
+      marker: getComputedStyle(element).listStyleType,
+      items: [...element.children].map((item) => ({
+        border: getComputedStyle(item).borderLeftWidth,
+        background: getComputedStyle(item).backgroundColor,
+        size: parseFloat(getComputedStyle(item).fontSize),
+      })),
+    }))
+    expect(styles.marker).toBe('none')
+    for (const item of styles.items) {
+      expect(item.border).toBe('0px')
+      expect(item.background).toBe('rgba(0, 0, 0, 0)')
+      expect(item.size).toBeGreaterThanOrEqual(24)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  })
+}
+
 for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
   for (const app of apps) {
     test(`${app.path} respects browser text size at ${viewport.width}px offline`, async ({ page, context }) => {

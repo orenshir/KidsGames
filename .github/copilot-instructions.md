@@ -142,11 +142,18 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   snapshots, not mastery claims. Only recalled subject IDs per verb persist in
   `verb-patterns-recall-v1`; reset takes two taps and storage failure never blocks play.
   Its `content.js` owns verb forms, sentences, translations and word-family clues.
-  Verb Memory alone compacts the shared explanation markup without bullet markers
-  or panels to prioritize changing forms; other apps keep structured explanations.
+  All five apps use plain explanation lines without bullet markers or panels.
+  Verb Memory alone compacts their spacing to prioritize changing forms.
   `branching-stories/` stays independent. They persist no answers
   and must not change anchor storage. The retired `word-families/` route is not
   staged; its old caches must not be deleted by other apps.
+  French Paths uses linear stories with authored contextual sentence/phrase/word
+  meanings. It automatically saves word/phrase exposure counts and independent
+  French-to-English meaning-recall flags in `french-paths-memory-v1`, never answers.
+  Count once per word or phrase per sentence visit, not per render or translation
+  tap. Fade previously seen English help but always allow explicit translation.
+  Views are not knowledge; misses or model review clear independent recall flags,
+  supported retries do not earn them, and reset requires two taps.
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
   directory. Its worker caches only directory files, never app routes, and leaves
@@ -168,12 +175,12 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Home hides the header and offers How to play and Progress. The two-second
   Show sentence reminder lives in the recall footer; Game effects lives in Progress.
   Rule explains the current sentence first, with related clauses visible under
-  More examples. Use spaced instruction/example bullets, larger examples and
-  contrasting panels without relying on colour. French Scroll rules stay
+  More examples. Use plain, spaced instruction/example lines, larger examples
+  and no bullet markers or panels, without relying on colour. French Scroll rules stay
   visible without flipping; meanings may still be flipped.
   All five apps use `explanationMarkup` from `petit-ancrage/dom.js` and
   `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
-  feedback. Sentence/semicolon boundaries form bullets, colon-introduced details
+  feedback. Sentence/semicolon boundaries form separate lines, colon-introduced details
   use larger bold examples, and parenthesized meanings get separate italic lines.
   Use the inherited system font throughout. Color only meaningful English cues:
   person (purple), action (orange), before/after/now (blue), and not/never
