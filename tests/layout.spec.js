@@ -10,9 +10,10 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
     const chapter = page.locator('[data-id="comparisons"]')
     const normalSize = await chapter.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))
-    await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+    const style = await page.addStyleTag({ content: 'html { font-size: 150%; }' })
     await expect.poll(() => chapter.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))
       .toBe(normalSize * 1.5)
+    await style.evaluate((element) => { element.textContent = '' })
     const footerFits = async () => {
       const bounds = await page.locator('#thumb-zone').boundingBox()
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
@@ -21,8 +22,16 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     }
     await footerFits()
     await chapter.click()
+    const textSelectors = ['.entry h1', '.entry .rule-card p', '.role-slot']
+    const sizes = async () => Promise.all(textSelectors.map((selector) =>
+      page.locator(selector).first().evaluate((element) => parseFloat(getComputedStyle(element).fontSize))))
+    const baseline = await sizes()
+    await style.evaluate((element) => { element.textContent = 'html { font-size: 112.5%; }' })
+    for (const [index, size] of (await sizes()).entries()) expect(size).toBeGreaterThan(baseline[index])
+    await style.evaluate((element) => { element.textContent = 'html { font-size: 150%; }' })
+    for (const [index, size] of (await sizes()).entries()) expect(size).toBeGreaterThan(baseline[index])
     await footerFits()
-    await expect(page.locator('.role-slot').first()).toHaveCSS('font-size', '30px')
+    expect((await sizes())[2]).toBeGreaterThanOrEqual(30)
     await page.locator('#rule').click()
     await expect(page.locator('#close-drawer')).toBeInViewport()
     await page.locator('#close-drawer').click()
@@ -36,6 +45,97 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
   })
 }
+
+test('enlarged text keeps controls, instructions and game cards readable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./')
+  await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' })
+  const horizontalFit = async (selector) => {
+    const issues = await page.locator(selector).evaluateAll((elements) => elements.filter((element) => {
+      const bounds = element.getBoundingClientRect()
+      const view = document.querySelector('#view').getBoundingClientRect()
+      return bounds.left < view.left || bounds.right > view.right || element.scrollWidth > element.clientWidth + 1
+    }).map((element) => element.textContent))
+    expect(issues).toEqual([])
+  }
+  await horizontalFit('.status-line, .status-actions, .status-actions button')
+  await page.getByRole('button', { name: 'Progress', exact: true }).click()
+  await page.locator('#close-drawer').click()
+  const chapter = chapters.find((item) => item.id === 'preferences_reasons')
+  await page.locator(`[data-id="${chapter.id}"]`).click()
+  await horizontalFit('.entry-extra, .entry-extra button')
+  await page.locator('[data-action="arrange"]').click()
+  await expect(page.locator('.grid-tile')).toHaveCount(8)
+  const tilesFit = async (selector) => {
+    const issues = await page.locator(selector).evaluateAll((elements) => elements.filter((element) =>
+      element.scrollHeight > element.clientHeight + 1).map((element) => element.textContent))
+    expect(issues).toEqual([])
+  }
+  await tilesFit('.grid-tile')
+  await page.goBack()
+  await page.locator('[data-action="proofreader"]').click()
+  for (const card of chapter.proofreader_cards) {
+    for (const error of card.errors) {
+      await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
+      await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+    }
+    if (!card.errors.length) {
+      await expect(page.locator('.proof-context')).toContainText('Clean note — tap Valid')
+      await tilesFit('.proof-context')
+    }
+    await page.locator(`[data-action="${card.errors.length ? 'proof-check' : 'proof-valid'}"]`).click()
+    await page.locator('[data-action="proof-next"]').click()
+  }
+  await page.locator('[data-action="journey"]').click()
+  for (let index = 0; index < 4; index++) await page.locator(`[data-action="builder-place"][data-index="${index}"]`).click()
+  await page.locator('[data-action="builder-check"]').click()
+  await page.locator('[data-action="builder-next"]').click()
+  await page.locator('[data-action="slide-next"]').click()
+  await page.locator('[data-action="pattern-skip"]').click()
+  for (const card of chapter.proofreader_cards) {
+    for (const error of card.errors) {
+      await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
+      await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+    }
+    await page.locator(`[data-action="${card.errors.length ? 'proof-check' : 'proof-valid'}"]`).click()
+    await page.locator('[data-action="proof-next"]').click()
+  }
+  let revealedLongCard = false
+  for (let index = 0; index < 12; index++) {
+    const card = page.locator(`[data-action="memory-flip"][data-index="${index}"]`)
+    if (await card.isDisabled()) continue
+    await card.click()
+    await tilesFit('.memory-card')
+    if ((await card.textContent()).includes('mais je préfère danser')) revealedLongCard = true
+  }
+  expect(revealedLongCard).toBeTruthy()
+  await horizontalFit('.memory-grid, .memory-card')
+  await expect(page.locator('[data-action="memory-skip"]')).toBeInViewport()
+})
+
+test('clean-note instructions wrap at 150% on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('./')
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  const chapter = chapters.find((item) => item.id === 'comparisons')
+  await page.locator(`[data-id="${chapter.id}"]`).click()
+  await page.locator('[data-action="proofreader"]').click()
+  for (const error of chapter.proofreader_cards[0].errors) {
+    await page.locator(`[data-action="proof-token"][data-index="${error.token_index}"]`).click()
+    await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+  }
+  await page.locator('[data-action="proof-check"]').click()
+  await page.locator('[data-action="proof-next"]').click()
+  const context = page.locator('.proof-context')
+  await expect(context).toHaveText('comparison · Clean note — tap Valid')
+  const dimensions = await context.evaluate((element) => ({
+    height: element.clientHeight, content: element.scrollHeight,
+    lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+  }))
+  expect(dimensions.height).toBeGreaterThan(dimensions.lineHeight)
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.height)
+})
 
 test('uses contextual controls and explains liaison in the sentence before related examples', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })

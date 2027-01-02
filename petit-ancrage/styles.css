@@ -10,8 +10,9 @@
   --paper: #faf9f3;
   --teal: #136b60;
   --line: #d8e0d6;
-  --chip: clamp(.875rem, 3.6vw, 1.125rem);
-  --sentence: clamp(1.25rem, 5vw, 1.5rem);
+  /* Keep the original viewport sizing at 16px while following the browser default. */
+  --chip: clamp(.875rem, calc(3.6vw + 1rem - 16px), 1.125rem);
+  --sentence: clamp(1.25rem, calc(5vw + 1rem - 16px), 1.5rem);
 }
 
 * { box-sizing: border-box; }
@@ -35,7 +36,7 @@ button:disabled { cursor: default; opacity: .45; }
 button:focus-visible, input:focus-visible, #drawer-content:focus-visible { outline: 3px solid #bc651e; outline-offset: 2px; }
 button:not(:disabled):active { transform: translateY(1px); }
 h1, h2, h3, p { margin: 0; overflow-wrap: anywhere; }
-h1 { font-size: clamp(1.4375rem, 5.8vw, 1.8125rem); line-height: 1.15; }
+h1 { font-size: clamp(1.4375rem, calc(5.8vw + 1rem - 16px), 1.8125rem); line-height: 1.15; }
 h2 { font-size: var(--sentence); line-height: 1.2; }
 h3 { font-size: var(--chip); }
 p { font-size: var(--chip); line-height: 1.4; }
@@ -83,8 +84,8 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 }
 .chapter small { color: #226359; }
 .chapter .number { font-size: .625rem; letter-spacing: 1px; color: var(--muted); }
-.status-line { display: flex; justify-content: space-between; gap: 6px; font-size: .75rem; color: var(--muted); }
-.status-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.status-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: .75rem; color: var(--muted); }
+.status-actions { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .status-actions button { padding: 4px 8px; font-size: .75rem; }
 .thumb-zone {
   grid-row: 3; display: flex; gap: 8px; padding: 10px 14px max(10px, env(safe-area-inset-bottom));
@@ -111,7 +112,7 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 .chapter:nth-child(4n + 3), .tile:nth-child(4n + 3) { background: #fff0cd; border-color: #d9bb78; }
 .chapter:nth-child(4n), .tile:nth-child(4n) { background: #fce1e6; border-color: #d9a6b0; }
 .role-info { min-height: 20px; font-size: .875rem; text-align: center; color: var(--teal); }
-.entry-extra { display: flex; align-items: center; gap: 8px; }
+.entry-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .entry-extra .role-info { flex: 1; }
 .entry-extra button { flex-shrink: 0; }
 .builder { gap: 8px; }
@@ -142,7 +143,7 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 .pattern-sentence .pattern-why { margin-top: 12px; color: var(--teal); font-size: .875rem; }
 .memory-grid {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(48px, 1fr)); gap: 6px; flex: 1; min-height: 210px;
+  grid-template-rows: repeat(4, minmax(max-content, 1fr)); gap: 6px; flex: 1; min-height: min-content;
 }
 .memory-card { min-width: 0; min-height: 48px; font-size: .875rem; padding: 6px; }
 .memory-card.matched:disabled { opacity: 1; background: #e0efdf; }
@@ -161,10 +162,10 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 .tile { min-width: 0; }
 .sentence-grid {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(64px, 1fr)); gap: 8px;
-  width: 100%; max-height: 360px; flex: 1; min-height: 208px;
+  grid-template-rows: repeat(3, minmax(max-content, 1fr)); gap: 8px;
+  width: 100%; max-height: 360px; flex: 1; min-height: min-content;
 }
-.grid-tile { min-width: 0; font-size: var(--chip); background: #dceefa; border: 2px solid transparent; }
+.grid-tile { min-width: 0; min-height: 64px; font-size: var(--chip); background: #dceefa; border: 2px solid transparent; }
 .grid-tile[data-bit="1"], .grid-tile[data-bit="5"] { background: #eee3fb; }
 .grid-tile[data-bit="2"], .grid-tile[data-bit="6"] { background: #fff0cd; }
 .grid-tile[data-bit="3"], .grid-tile[data-bit="7"] { background: #fce1e6; }
@@ -173,7 +174,7 @@ main, #drawer-content { overflow-y: auto; overflow-x: hidden; overscroll-behavio
 .feedback { min-height: 40px; font-size: .875rem; line-height: 1.35; color: #8b3829; display: flex; align-items: center; }
 .proofreader { gap: 8px; }
 .proof-context {
-  flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex-shrink: 0;
   font-size: .8125rem; line-height: 1.55; color: var(--teal); font-weight: 750;
 }
 .proof-instruction { font-size: .8125rem; color: var(--muted); }
