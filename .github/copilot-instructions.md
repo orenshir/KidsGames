@@ -185,6 +185,10 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   usable on supported phones: allow content to scroll, prevent horizontal
   overflow, and keep primary actions accessible. Cover typography changes
   with cross-app browser-size, keyboard, small-screen and offline checks.
+  Use a 112.5% root (100% for Verb Memory on short phones) and at least 1rem
+  supporting text across apps. French Scroll
+  uses 1.75rem sentences even on small phones; allow cards to scroll instead
+  of reducing learning text.
 - Treat 320 × 640 through 480 × 854 portrait as the primary screen budget.
   Use `100dvh`, a header no taller than 48px, tap targets at least 48px, and
   primary footer actions at least 52px. Never bury a CTA or allow horizontal
@@ -233,6 +237,9 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   preferring Canadian French. Offer speakers in study/results, Rule chunks and
   vocabulary, locked-in builders, correct pattern sentences and validated proofreader notes, not hidden recall
   or unfinished exercises. Stop playback on view changes and drawer open/close.
+  Visible Rule explanations and flipped French Scroll rule cards offer an
+  optional on-device English reader, preferring Canadian English. Keep it out
+  of hidden recall; retain separate French model pronunciation controls.
   Speech stays independent of the synthesized Sound effects preference.
   Sliding word/phrase cards also speak on tap using the same on-device French
   voices; only outlined cards beside the empty cell move. Never use isolated letters.

@@ -80,7 +80,7 @@ test.describe('replaceable sentence content', () => {
       await page.locator('[data-action="role"][data-index="0"]').click()
       await expect(page.locator('#role-info')).toHaveText(chapter.anchor_chunks[0].role)
       await page.locator('#rule').click()
-      await expect(page.locator('.rule-clause.highlight')).toHaveText(chapter.rule_clauses.completed_action)
+      await expect(page.locator('.rule-clause.highlight > p')).toHaveText(chapter.rule_clauses.completed_action)
       await page.locator('#close-drawer').click()
       await fitsPhone(page)
       await page.locator('[data-action="start"]').click()

@@ -253,13 +253,28 @@ Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
 after recall, on the locked-in builder sentence, and on validated Busted! notes.
 In **Rule**, speakers beside sentence chunks and vocabulary let you practise
-just that French text. Speakers stay out of hidden recall and unfinished
-exercises, and work independently of the Sound effects toggle. Only on-device French
-voices are used (Canadian French when available), with no external audio or
+just that French text. **Read explanation** reads a visible rule aloud with a
+local English voice (Canadian English preferred), including **More examples**.
+French Scroll offers the same reader after flipping a rule card.
+The English reader complements, rather than replaces, French pronunciation.
+Both readers need an installed on-device voice in the respective language;
+no audio is fetched or reading state saved. Learning and enjoyment outcomes
+for this optional reading support have not been validated with learners.
+Speakers stay out of hidden recall and unfinished
+exercises, and work independently of the Sound effects toggle. French pronunciation
+uses only on-device French voices (Canadian French when available), with no external audio or
 speech service. If voices are still loading, the app waits briefly and plays
 the sentence as soon as a French voice is ready, without a second tap. If none is available, it explains how
 to check your browser or enable a French voice in your phone's speech settings. Offline speech requires that
 voice to be installed. Speech stops when you move on or open or close a drawer.
+
+All apps use larger, browser-scalable text, including secondary labels,
+translations and speech notices. French Scroll starts with 18px-equivalent
+supporting text and 31.5px-equivalent French sentences at the browser's normal
+16px default, without shrinking sentences on small phones. Long cards scroll
+within the feed; word-entry controls stack to leave room for larger text.
+Verb Memory keeps at least 16px-equivalent supporting text on short phones
+so its six-verb picker remains visible.
 
 **Hide & recall** hides the sentence and explanations. Tap the shuffled chunks
 to rebuild that exact sentence; tap a placed chunk to undo it. **Check & reveal**

@@ -1,5 +1,6 @@
 :root {
   font-family: system-ui, sans-serif;
+  font-size: 112.5%;
   color: #18363d;
   background: #faf9f3;
 }
@@ -24,11 +25,12 @@ a:hover { background: #e5eee8; }
 a:focus-visible { outline: 3px solid #136b60; outline-offset: 3px; }
 strong { font-size: 1.1rem; }
 span { line-height: 1.35; }
-#status { font-size: .875rem; }
+#status { font-size: 1rem; }
 
 @media (max-height: 700px) {
-  main { padding: 12px; }
+  main { padding: 8px; }
+  p { margin: 10px 0; }
   h1 { font-size: 1.4rem; }
-  nav { gap: 8px; }
-  a { padding: 10px 12px; gap: 4px; }
+  nav { gap: 6px; }
+  a { padding: 8px 10px; gap: 4px; }
 }

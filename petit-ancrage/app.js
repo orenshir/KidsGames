@@ -532,23 +532,26 @@ function openRule() {
   if (screen === 'retrieval' && !round.revealed) round.usedReview = true
   const tags = [...new Set(chapter.anchor_chunks.map((chunk) => chunk.rule_tag))]
   const related = Object.entries(chapter.rule_clauses).filter(([tag]) => !tags.includes(tag))
+  const canListen = screen !== 'play' && (screen !== 'retrieval' || round.revealed)
+  const explanation = (text, highlight = false) => `<div class="rule-clause ${highlight ? 'highlight' : ''}">
+    <p>${escape(text)}</p>${canListen ? action('read-explanation', 'Read explanation', '', `data-text="${escape(text)}"`) : ''}</div>`
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
     <div role="status" aria-live="polite"><p id="drawer-speech-note" class="subtitle" hidden></p></div>
     <p>${escape(chapter.micro_rule)}</p>
     <h3>In your sentence</h3>
     ${tags.map((tag) => `<div class="rule-example">
       ${chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) =>
-        `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${screen !== 'play' && (screen !== 'retrieval' || round.revealed)
+        `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${canListen
           ? listenButton(chunk.text, `Hear example: ${chunk.text}`) : ''}</div>`).join('')}
-      <p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(chapter.rule_clauses[tag])}</p></div>`).join('')}
-    ${screen !== 'play' && (screen !== 'retrieval' || round.revealed) && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
+      ${explanation(chapter.rule_clauses[tag], lastRuleTag === tag)}</div>`).join('')}
+    ${canListen && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
       ${chapter.anchor_chunks.map((chunk, index) => {
         const entries = chapter.vocabulary.filter((entry) => entry.chunk_index === index)
         return entries.length ? `<h4 lang="fr">${escape(chunk.text)}</h4><dl>${entries.map((entry) =>
           `<dt class="masthead"><span lang="fr">${escape(entry.surface)}</span>${listenButton(entry.surface, `Hear vocabulary: ${entry.surface}`)}</dt><dd>${escape(entry.meaning)}</dd>`).join('')}</dl>` : ''
       }).join('')}</section>` : ''}
     ${related.length ? `<details class="more-rules"><summary>More examples</summary>${related.map(([, text]) =>
-      `<p class="rule-clause">${escape(text)}</p>`).join('')}</details>` : ''}
+      explanation(text)).join('')}</details>` : ''}
     <h3>Francophone connection</h3><p lang="fr">${escape(chapter.culture_note)}</p><small>${escape(chapter.bc_strand)}</small>`)
 }
 function openProgress() {
@@ -631,6 +634,7 @@ document.addEventListener('click', (event) => {
   }
   if (name === 'listen') return listen(button.dataset.text,
     $(button.closest('#drawer-content') ? '#drawer-speech-note' : '#speech-note'))
+  if (name === 'read-explanation') return listen(button.dataset.text, $('#drawer-speech-note'), 'en')
   if (name === 'peek') return peek()
   if (name === 'role') {
     lastRuleTag = chapter.anchor_chunks[index].rule_tag

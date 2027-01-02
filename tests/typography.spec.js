@@ -28,6 +28,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       const text = page.locator(app.text).first()
       const size = () => text.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))
       const normal = await size()
+      expect(normal).toBeGreaterThanOrEqual(app.path === './verb-patterns/' && viewport.width === 320 ? 16 : 18)
       expect(await page.locator('html').evaluate((element) => getComputedStyle(element).fontFamily)).toContain('system-ui')
       const session = await context.newCDPSession(page)
       await session.send('Page.setFontSizes', { fontSizes: { standard: 24 } })
@@ -76,4 +77,39 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       if (app.path === './branching-stories/') await expect(page.locator('#translation')).toBeVisible()
     })
   }
+
+  test(`French Scroll keeps learning text large through flip, feedback and retry at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('./french-scroll/')
+    const readable = async () => {
+      const smallText = await page.locator('p, label, button, summary, #position').evaluateAll((elements) =>
+        elements.filter((element) => element.checkVisibility() && element.textContent.trim()
+          && parseFloat(getComputedStyle(element).fontSize) < 18)
+          .map((element) => element.textContent))
+      expect(smallText).toEqual([])
+      expect(await page.locator('#feed h2').first().evaluate((element) =>
+        parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(28)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+    }
+    await expect(page.locator('#feed article').first()).toBeVisible()
+    await readable()
+    const first = page.locator('#feed article').first()
+    await first.getByRole('button', { name: 'Flip for meaning' }).click()
+    await readable()
+    await expect(first.getByRole('button', { name: 'Read explanation' })).toBeVisible()
+    const practice = page.locator('#feed article').filter({ has: page.locator('input') }).first()
+    await practice.scrollIntoViewIfNeeded()
+    await practice.locator('input').fill('wrong')
+    await practice.getByRole('button', { name: 'Check word' }).click()
+    await expect(practice.locator('.feedback')).toContainText('Not quite')
+    await readable()
+    await practice.getByRole('button', { name: 'Show model' }).click()
+    await readable()
+    await practice.getByRole('button', { name: 'Try again' }).click()
+    await expect(practice.locator('input')).toHaveValue('')
+    await readable()
+    await page.locator('#next').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#next')).toBeInViewport()
+  })
 }

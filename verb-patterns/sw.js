@@ -1,4 +1,4 @@
-const CACHE_NAME = 'verb-patterns-v11'
+const CACHE_NAME = 'verb-patterns-v12'
 const CACHE_PREFIX = 'verb-patterns-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png']
 self.addEventListener('install', (event) => {

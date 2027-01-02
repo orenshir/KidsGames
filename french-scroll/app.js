@@ -36,7 +36,8 @@ function studyCard(card, index) {
   return `<h2 lang="fr">${escape(card.french)}</h2>
     ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
     <div id="back-${index}" class="back" hidden>
-      <p>${escape(card.meaning)}</p>${card.rule ? `<p class="rule">${escape(card.rule)}</p>` : ''}
+      <p>${escape(card.meaning)}</p>${card.rule ? `<p class="rule">${escape(card.rule)}</p>
+        <button type="button" data-action="read-explanation">Read explanation</button>` : ''}
     </div>
     <div class="card-actions">
       <button type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}">Flip for ${card.kind === 'One small rule' ? 'rule' : 'meaning'}</button>
@@ -170,6 +171,7 @@ feed.addEventListener('click', (event) => {
       : card.context || card.french
     audio.listen(text, article.querySelector('.speech-note'))
   }
+  if (action === 'read-explanation') audio.listen(card.rule, article.querySelector('.speech-note'), 'en')
 })
 
 previous.addEventListener('click', () => move(active - 1))
