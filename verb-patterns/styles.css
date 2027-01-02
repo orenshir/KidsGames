@@ -56,3 +56,8 @@ td .speaker { float: right; }
   #feedback:empty, #speech-note:empty { display: none; }
 }
 :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+#view .explanation-lines { list-style: none; padding: 0; margin: 8px 0; gap: 4px; }
+#view .explanation-lines li { padding: 0; border: 0; background: transparent; line-height: 1.35; }
+#view .explanation-lines .explanation-example { font-size: 1rem; background: transparent; }
+#feedback:not(:empty) { border-left: 3px solid #174d46; padding-left: 8px; }
+#feedback:empty, #speech-note:empty { display: none; }

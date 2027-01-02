@@ -181,9 +181,16 @@ Models include
 
 Start with a six-card verb picker designed without scrolling at 320 × 640 through
 480 × 854. Each card shows how many of its six subject forms were recalled
-without help. Study a translated model, switch subjects in three form-choice
-rounds with explanatory feedback, then assemble the sentence from four chunks
-and compare with the model. There is no Hide action. A separate **Check my memory**
+without help. Study a translated model, then switch all six subjects in a freshly
+mixed order, choosing among every distinct form of that verb. Correct and incorrect
+choices give explanatory feedback; retries are unlimited. Next, study each subject's
+spelling model and **Hide & spell**: finish the word with a prefix shown, then spell
+with a shorter prefix, then recall the whole form. Regular verbs begin with their
+stem shown; irregular forms begin with all but the last letter shown. These are
+letter supports, not syllable or morpheme divisions. Each subject has its own model,
+review and retry. **Spelling steps** also opens this practice directly.
+The four-chunk sentence builder remains an optional alternative.
+A separate **Check my memory**
 challenge asks for all six verb forms without a word bank, one meaningful sentence
 at a time. Review this form gives the exact translated model; retries are unlimited.
 Only a correct first answer without review records independent recall. A miss or
@@ -199,6 +206,9 @@ table and family explanations live on a separate reference screen, where longer
 content can scroll without crowding the games. English
 translations are always available; optional listening and finger-tracing provide
 other routes, never requirements. There are no timers, scores or penalties.
+Verb Memory keeps the shared explanation renderer but removes bullet markers,
+panel padding and excess gaps locally to leave room for the changing forms.
+The other apps retain their longer, structured explanation layouts.
 
 The old `word-families/` route has been removed. Open Verb Memory at
 `verb-patterns/`; existing Verb Memory recall remains stored locally.

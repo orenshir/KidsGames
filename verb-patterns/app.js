@@ -1,6 +1,7 @@
 import { verbs, validateVerbs, sentence } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
 import { createSpeechSettings } from '../petit-ancrage/speech-settings.js'
+import { shuffle } from '../petit-ancrage/puzzle.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
@@ -12,9 +13,21 @@ let selected = []
 let feedback = ''
 let solved = false
 let choiceRound = 0
+let practiceOrder = [0, 1, 2, 3, 4, 5]
+let choiceAnswers = []
+let spellingRound = 0
+let spellingStep = 0
 let checkRound = 0
 let assisted = false
 let resetPending = false
+const shuffled = (values) => shuffle(values, String(Math.random()))
+function prepareChoice() {
+  choiceAnswers = shuffled([...new Set(verbs[verbIndex].tenses[0].forms.map((form) => form.answer))])
+}
+function spellingPrefixes(form) {
+  const length = form.segments?.[0].text.length || form.answer.length - 1
+  return [...new Set([length, Math.floor(length / 2), 0])]
+}
 const progressKey = 'verb-patterns-recall-v1'
 let recalled = {}
 const notices = []
@@ -163,23 +176,33 @@ function render(focus = true) {
   const verb = verbs[verbIndex]
   const tense = verb.tenses[0]
   const model = tense.forms[attempt % 6]
-  const practice = tense.forms[(attempt + choiceRound + 1) % 6]
+  const practice = tense.forms[practiceOrder[choiceRound % 6]]
+  const spelling = tense.forms[practiceOrder[spellingRound % 6]]
+  const prefixes = spellingPrefixes(spelling)
+  const prefix = spelling.answer.slice(0, prefixes[spellingStep])
   const transfer = tense.forms[(attempt + checkRound + 3) % 6]
-  const choices = [practice.answer, tense.forms.find((form) => form.answer !== practice.answer).answer]
-  if ((attempt + verbIndex) % 2) choices.reverse()
   const bank = [2, 0, 3, 1].map((slot) => (slot + attempt + verbIndex) % 4)
   const hear = (text) => `<button class="speaker" data-speak="${escape(text)}" aria-label="Hear ${escape(text)}">${speakerIcon}</button>`
   const example = (form) => `<p class="sentence" lang="fr">${escape(sentence(form.chunks))}</p><p>${escape(form.meaning)}</p>${hear(sentence(form.chunks))}`
   view.innerHTML = `<h1 tabindex="-1"><span lang="fr">${escape(verb.infinitive)}</span><span class="verb-meaning"> · ${escape(verb.meaning)}</span> <button class="speaker" data-speak="${escape(verb.infinitive)}" aria-label="Hear ${escape(verb.infinitive)}" title="Hear ${escape(verb.infinitive)}">${speakerIcon}</button></h1>
-    <h2>${({ study: 'Study the model', choice: `Switch the subject · ${choiceRound + 1}/3`, build: 'Sentence builder', reveal: 'Compare with the model', transfer: `Memory check · ${checkRound + 1}/6`, result: 'Check complete', reference: 'Forms & word-family clues' })[phase]}</h2>
+    <h2>${({ study: 'Study the model', choice: `Switch the subject · ${choiceRound + 1}/6`, 'spelling-model': `Spelling model · ${spellingRound + 1}/6`, spelling: `Spelling · ${spellingRound + 1}/6 · Step ${spellingStep + 1}/${prefixes.length}`, 'spelling-result': 'Spelling practice complete', build: 'Sentence builder', reveal: 'Compare with the model', transfer: `Memory check · ${checkRound + 1}/6`, result: 'Check complete', reference: 'Forms & word-family clues' })[phase]}</h2>
     ${phase === 'study' ? `${example(model)}${explanationMarkup(tense.construction_note)}
-      ${explanationMarkup('Read, say or finger-trace the subject and verb. Play two games, then check all six subjects without a word bank.')}` : ''}
+      ${explanationMarkup('Switch all six subjects, then spell with fewer letters shown each time. Finish with a no-help check.')}` : ''}
+    ${phase === 'spelling-model' ? `${example(spelling)}
+      ${explanationMarkup(spelling.segments ? `Keep ${spelling.segments[0].text}- and notice the ending -${spelling.segments.slice(1).map((part) => part.text).join('')}.` : 'This form is irregular. Notice every letter, including accents.')}
+      ${explanationMarkup('Read, say or finger-trace the form. Hide it, then finish the spelling with gradually less support.')}` : ''}
+    ${phase === 'spelling' ? (solved ? `${example(spelling)}${explanationMarkup('Correct spelling. Next, try with fewer letters shown.')}` :
+      `<p>${escape(spelling.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([spelling.chunks[0], `${prefix}____`, ...spelling.chunks.slice(2)]))}</p>
+      <label for="spelling-answer">${prefix ? 'Type the missing letters' : 'Type the whole verb form'}</label>
+      <p id="spelling-hint">${prefix ? `Letters shown: ${escape(prefix)}. Add the rest.` : 'No letters shown. Recall the complete spelling.'}</p>
+      <input id="spelling-answer" data-prefix="${escape(prefix)}" aria-describedby="spelling-hint" autocomplete="off" autocapitalize="none" spellcheck="false" lang="fr">`) : ''}
+    ${phase === 'spelling-result' ? `${explanationMarkup('You practised spelling all six subject forms. Now try a fresh check without letter support. Practice alone does not record recall.')}` : ''}
     ${phase === 'reference' ? `${explanationMarkup(verb.family_note)}
       ${verb.family.map((word) => `<p><span lang="fr">${escape(word.fr)}</span> · ${escape(word.en)}</p>`).join('')}
       <table><caption>${escape(tense.label)} · vous can mean plural or polite you. Recall snapshot:</caption><tbody>${tense.forms.map((form) => `<tr><th scope="row" lang="fr">${escape(form.subject)}</th><td lang="fr">${escape(form.answer)}</td><td class="hint">${recalled[verb.id]?.includes(form.subject_id) ? 'Recalled' : 'Not yet'}</td></tr>`).join('')}</tbody></table>
       ${model.segments ? `<p>${model.segments.map((part) => `${escape(part.text)} (${escape(part.label)})`).join(' + ')}</p>` : ''}` : ''}
     ${phase === 'choice' ? `<p>${escape(practice.meaning)}</p><p class="sentence" lang="fr">${escape(sentence([practice.chunks[0], '____', ...practice.chunks.slice(2)]))}</p>
-      ${explanationMarkup('Choose the form for this subject.')}<div class="bank">${choices.map((answer) => `<button data-choice="${escape(answer)}" lang="fr" ${solved ? 'disabled' : ''}>${escape(answer)}</button>`).join('')}</div>
+      ${explanationMarkup('Choose the form for this subject.')}<div class="bank">${choiceAnswers.map((answer) => `<button data-choice="${escape(answer)}" lang="fr" ${solved ? 'disabled' : ''}>${escape(answer)}</button>`).join('')}</div>
       ${solved ? hear(sentence(practice.chunks)) : ''}` : ''}
     ${phase === 'build' ? `<p>${escape(model.meaning)}</p>${explanationMarkup('Order the chunks. Tap a placed chunk to undo.')}
       <div class="assembled" aria-label="Your sentence">${selected.length ? selected.map((slot, index) => `<button data-undo="${index}" lang="fr">${escape(model.chunks[slot])}</button>`).join('') : '<p>Your sentence goes here.</p>'}</div>
@@ -192,18 +215,22 @@ function render(focus = true) {
       ${explanationMarkup(`Review next: ${tense.forms.filter((form) => !recalled[verb.id]?.includes(form.subject_id)).map((form) => form.subject).join(', ') || 'none from this check'}.`)}
       ${explanationMarkup('This is a recall snapshot, not a mastery claim. Revisit the model or retry any forms that needed help.')}` : ''}
     <div id="feedback" role="status" tabindex="-1">${explanationMarkup(feedback)}</div><p id="speech-note" class="speech-note" role="status"></p>`
-  if (['build', 'transfer'].includes(phase) || (phase === 'choice' && !solved)) view.querySelector('h1 [data-speak]').remove()
+  if (['build', 'transfer', 'spelling'].includes(phase) || (phase === 'choice' && !solved)) view.querySelector('h1 [data-speak]').remove()
   actions.innerHTML = ({
     study: button('choice', 'Play memory games') + button('start-check', 'Check my memory'),
     reference: button('study', 'Back to model'),
     choice: button('next-choice', 'Next subject', !solved) + button('build', 'Sentence builder'),
+    'spelling-model': button('hide-spelling', 'Hide & spell') + button('start-check', 'Check my memory'),
+    spelling: solved ? button('next-spelling', spellingStep < prefixes.length - 1 ? 'Less support' : spellingRound === 5 ? 'Finish spelling' : 'Next subject') :
+      button('check-spelling', 'Check spelling') + button('review-spelling', 'Review this form'),
+    'spelling-result': button('start-check', 'Check my memory') + button('start-spelling', 'Spell again'),
     build: button('check', 'Check sentence', selected.length !== 4) + button('study', 'Review model'),
     reveal: button('start-check', 'Check my memory') + button('build', 'Build again'),
     transfer: solved ? button('next-check', checkRound === 5 ? 'See recall summary' : 'Next subject') :
       button('check-transfer', 'Check form') + button('help', 'Review this form'),
     result: button('start-check', 'Check again') + button('next', 'Practise again'),
   })[phase]
-  if (phase === 'study') view.querySelector('#speech-note').insertAdjacentHTML('beforebegin', button('reference', 'Forms & clues'))
+  if (phase === 'study') view.querySelector('#speech-note').insertAdjacentHTML('beforebegin', `<div class="bank">${button('start-spelling', 'Spelling steps')}${button('reference', 'Forms & clues')}</div>`)
   if (phase === 'reference') view.classList.add('reference')
   else view.classList.remove('reference')
   view.insertAdjacentHTML('afterbegin', `<button class="back" data-action="home">Verbs</button>`)
@@ -213,7 +240,34 @@ function act(action) {
   const verb = verbs[verbIndex]
   const forms = verb.tenses[0].forms
   const target = forms[(attempt + checkRound + 3) % 6]
-  if (action === 'check') {
+  if (action === 'check-spelling') {
+    const input = view.querySelector('#spelling-answer')
+    if (!input || solved) return
+    const form = forms[practiceOrder[spellingRound]]
+    const prefix = form.answer.slice(0, spellingPrefixes(form)[spellingStep])
+    if ((prefix + input.value.trim()).normalize('NFC').toLocaleLowerCase('fr') !== form.answer) {
+      feedback = 'Not quite. Keep the shown letters and check the remaining spelling, including accents. Retry or review this form.'
+      view.querySelector('#feedback').innerHTML = explanationMarkup(feedback)
+      input.focus()
+      return
+    }
+    solved = true
+    feedback = 'The spelling fits this subject.'
+  } else if (action === 'start-spelling') {
+    practiceOrder = shuffled([0, 1, 2, 3, 4, 5])
+    spellingRound = 0; spellingStep = 0
+    phase = 'spelling-model'; feedback = ''; solved = false
+  } else if (action === 'hide-spelling' || action === 'review-spelling') {
+    phase = action === 'hide-spelling' ? 'spelling' : 'spelling-model'
+    feedback = ''; solved = false
+  } else if (action === 'next-spelling') {
+    if (!solved) return
+    if (++spellingStep === spellingPrefixes(forms[practiceOrder[spellingRound]]).length) {
+      spellingRound++; spellingStep = 0
+      phase = spellingRound === 6 ? 'spelling-result' : 'spelling-model'
+    }
+    feedback = ''; solved = false
+  } else if (action === 'check') {
     if (selected.length !== 4) return
     if (!selected.every((slot, index) => slot === index)) {
       feedback = 'Not quite. Order: subject, verb, expression, full stop. Undo and retry.'
@@ -245,7 +299,9 @@ function act(action) {
   } else if (action === 'next-choice') {
     if (!solved) return
     choiceRound++
-    if (choiceRound === 3) phase = 'build'
+    if (choiceRound === 6) {
+      phase = 'spelling-model'; spellingRound = 0; spellingStep = 0
+    } else prepareChoice()
     selected = []; feedback = ''; solved = false
   } else if (action === 'next-check') {
     if (!solved) return
@@ -261,7 +317,11 @@ function act(action) {
     if (action === 'next') { attempt++; phase = 'study' }
     else if (action === 'start-check') { checkRound = 0; assisted = false; phase = 'transfer' }
     else phase = action
-    if (phase === 'choice') choiceRound = 0
+    if (phase === 'choice') {
+      choiceRound = 0
+      practiceOrder = shuffled([0, 1, 2, 3, 4, 5])
+      prepareChoice()
+    }
     if (phase === 'home') { resetPending = false; view.classList.remove('reference') }
     selected = []; feedback = ''; solved = false
   }
@@ -290,7 +350,7 @@ view.addEventListener('click', (event) => {
   else if (undo) selected.splice(Number(undo.dataset.undo), 1)
   else if (choice && !choice.disabled) {
     const verb = verbs[verbIndex]
-    const target = verb.tenses[0].forms[(attempt + choiceRound + 1) % 6]
+    const target = verb.tenses[0].forms[practiceOrder[choiceRound]]
     solved = choice.dataset.choice === target.answer
     feedback = solved ? `That fits: ${sentence(target.chunks)} ${target.meaning}` :
       `Not quite. Match ${target.chunks[0]} with its verb form. ${verb.tenses[0].construction_note} Try again.`
@@ -309,7 +369,11 @@ view.addEventListener('click', (event) => {
   }
 })
 view.addEventListener('keydown', (event) => {
-  if (event.target.id === 'answer' && event.key === 'Enter') act('check-transfer')
+  if (event.key !== 'Enter' || event.isComposing) return
+  if (event.target.id === 'answer' || event.target.id === 'spelling-answer') {
+    event.preventDefault()
+    act(event.target.id === 'answer' ? 'check-transfer' : 'check-spelling')
+  }
 })
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech() })
 window.addEventListener('pagehide', stopSpeech)
