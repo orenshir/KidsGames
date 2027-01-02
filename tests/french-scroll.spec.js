@@ -264,6 +264,25 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
   })
 }
 
+test('reaches the toolbar from a card by keyboard even when more topics are appended', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await open(page)
+  await page.getByRole('button', { name: 'Next topic' }).click()
+  await page.getByRole('button', { name: 'Next topic' }).click()
+  const active = page.locator('#feed article:focus')
+  await expect(active).toBeFocused()
+  const card = page.locator('#feed article').nth(Number(await active.getAttribute('data-index')))
+  await card.getByRole('button', { name: 'Listen', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  const skip = card.getByRole('link', { name: 'Skip to toolbar' })
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Menu and topics' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#menu')).toBeVisible()
+})
+
 test('listens on demand with local Canadian French and cancels on scroll, flip and topic changes', async ({ page }) => {
   await page.addInitScript(() => {
     window.spoken = []
@@ -347,6 +366,7 @@ test('reloads offline and completes the reading, check and retry loop without ch
 })
 
 test('reports content and offline installation failures explicitly', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
   await context.route('**/petit-ancrage/puzzles.json', (route) => route.fulfill({ status: 503, body: 'Unavailable' }))
   await page.goto('./french-scroll/')
   await expect(page.locator('#offline')).toContainText('Chapter request failed (503)')
@@ -355,6 +375,10 @@ test('reports content and offline installation failures explicitly', async ({ pa
   await context.route('**/french-scroll/icon-192.png', (route) => route.abort())
   await open(page)
   await expect(page.locator('#offline')).toContainText('Offline saving unavailable')
+  await expect(page.locator('#menu')).toBeHidden()
+  await expect(page.locator('#offline-error')).toBeVisible()
+  await expect(page.locator('#offline-error')).toContainText('Offline saving unavailable')
+  await expect(page.locator('#next')).toBeInViewport()
   await page.locator('#feed article').first().getByRole('button', { name: 'Flip for meaning' }).click()
   await expect(page.locator('#feed article').first().locator('.back')).toBeVisible()
 })

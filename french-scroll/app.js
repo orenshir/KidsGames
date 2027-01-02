@@ -91,6 +91,7 @@ function cardMarkup(card, index) {
       ${card.step === 0 || card.kind === 'Sentence' ? `<div class="goal">${explanationMarkup(card.chapter.learning_goal)}</div>` : ''}
       ${card.sentence ? practiceCard(card, index) : studyCard(card, index)}
       <p class="speech-note" hidden></p>
+      <a class="skip-toolbar" href="#menu-button">Skip to toolbar</a>
     </div>
   </article>`
 }
@@ -276,6 +277,9 @@ async function start() {
   }
   try { await saveOffline() } catch (error) {
     offline.textContent = `Offline saving unavailable: ${error.message} You can still read online.`
+    const warning = document.querySelector('#offline-error')
+    warning.textContent = offline.textContent
+    warning.hidden = false
   }
 }
 void start()

@@ -126,7 +126,7 @@ work without speech; listening requires an already available local French voice.
 Missing voices and loading/cache failures display explicit messages. The
 standalone manifest has its own identity and card artwork, with PNG install icons
 generated from `french-scroll/icon.svg`. Keyboard users
-can Tab to controls or use arrow/Page keys while the feed or a card is focused;
+can Tab to controls, use each card's Skip to toolbar link, or use arrow/Page keys while the feed or a card is focused;
 native touch scrolling works without requiring gestures.
 
 Open French Scroll from the app directory or directly at

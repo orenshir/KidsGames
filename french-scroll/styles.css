@@ -40,6 +40,9 @@ summary { display: list-item; list-style-position: inside; }
 footer { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 8px; flex-shrink: 0; border-top: 1px solid #c2d3c5; }
 #position { font-size: 1rem; white-space: nowrap; text-align: center; flex: 1; min-width: 0; }
 #offline { font-size: 1rem; }
+#offline-error { margin: 0; padding: 8px; max-height: 25dvh; overflow-y: auto; overflow-wrap: anywhere; background: #fff0df; }
+.skip-toolbar { position: fixed; z-index: 1; bottom: 64px; left: 50%; transform: translateX(-50%); min-height: 48px; padding: 10px 12px; border: 1px solid #6b8580; border-radius: 12px; background: #f1f5ed; white-space: nowrap; }
+.skip-toolbar:not(:focus) { width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
 .sr-only { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 360px) {
   .card-body { padding: 12px; }
