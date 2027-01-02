@@ -66,7 +66,10 @@ learning gains from completion alone.
 - `tests/screenshots.spec.js`: opt-in documentation screenshot capture.
 - `tools/serve.mjs`: local static server that exercises subpath hosting.
 - `verb-patterns/`: Verb Memory, merging verb forms and word-family clues into
-  translated sentence games. The retired `word-families/` route is not staged.
+  translated sentence games: six mixed subject rounds, progressively faded
+  spelling supports, optional sentence building and independent recall.
+  Its explanations use shared markup with locally compact, marker-free styling.
+  The retired `word-families/` route is not staged.
   `branching-stories/` remains independent. They save no
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.

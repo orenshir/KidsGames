@@ -135,12 +135,15 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Petit Ancrage resources.
 
 - `verb-patterns/` contains Verb Memory: a no-scroll six-verb picker, translated
-  sentence study, three subject-switch rounds, exact four-chunk building and
+  sentence study, six mixed subject-switch rounds, progressively faded spelling
+  supports for every subject, optional exact four-chunk building and
   independent six-subject retrieval. Recall flags record only first correct
   answers without help; misses/review clear the subject flag. Progress counts are
   snapshots, not mastery claims. Only recalled subject IDs per verb persist in
   `verb-patterns-recall-v1`; reset takes two taps and storage failure never blocks play.
   Its `content.js` owns verb forms, sentences, translations and word-family clues.
+  Verb Memory alone compacts the shared explanation markup without bullet markers
+  or panels to prioritize changing forms; other apps keep structured explanations.
   `branching-stories/` stays independent. They persist no answers
   and must not change anchor storage. The retired `word-families/` route is not
   staged; its old caches must not be deleted by other apps.
