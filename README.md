@@ -209,7 +209,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 | --- | --- | --- |
 | [French Scroll](./french-scroll/index.html) | `french-scroll/` | Endless, one-card-at-a-time French flip journey with optional listening and pattern checks |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Compact verb picker, sentence games and independent six-subject recall for jouer, être, aller, avoir, aimer and faire |
-| [French Paths](./branching-stories/index.html) | `branching-stories/` | Three linear stories with contextual word/phrase translations, automatic views and meaning recall |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | Three linear stories with phrase-aligned French/English reveals and on-device speech |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
@@ -218,11 +218,9 @@ paths and a scroll card. Favicons and home-screen icons use the
 same app-specific artwork. Regenerate the directory and companion PNGs with
 `PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
 dependencies and Chrome; the anchor retains its existing icon maker.
-No companion saves answers,
-review queues or unfinished reading state. French Paths saves only word/phrase
-view counts and independent meaning-recall flags in `french-paths-memory-v1`.
-Verb Memory saves only independently recalled
-subject IDs per verb in `verb-patterns-recall-v1`, shared with its compatibility
+No companion saves answers, review queues or unfinished reading state. French
+Paths does not track reading, word views or meaning recall. Verb Memory saves
+only independently recalled subject IDs per verb in `verb-patterns-recall-v1`, shared with its compatibility
 route. Reload returns to the picker with those counts; unfinished games are not saved.
 Reset recall requires two taps; unavailable storage does not block play and is
 reported explicitly. Anchor completions and its existing guided exercises remain
@@ -290,33 +288,20 @@ jump is added to make his attempt clear. The park and picnic stories now follow
 one sequence without branching. Use **Stories** to switch stories.
 **Readout from start** narrates each sentence with an on-device French voice
 and immediately continues through the stories in order. Pause, advance a
-sentence, jump to the next story, or stop to return to normal reading and
-meaning checks. If narration is off or unavailable, use **Next** to read at
+sentence, jump to the next story, or stop to return to normal reading. If
+narration is off or unavailable, use **Next** to read at
 your own pace; the final story ends rather than looping.
-The objective is to recognize familiar words and phrases in a simple French
-story and independently recall their English meaning in that context.
-Tap any French word for its authored contextual meaning, open **Phrase meanings**
-for a chunk, or choose **Translate whole sentence** for the full translation.
-**Show English** fades phrases containing previously seen words into tappable
-French rather than repeating their English automatically; explicit translation
-always remains available. Idioms such as *Il a faim* mean “He is hungry” as a
-phrase, rather than a word-for-word dictionary substitution.
+The objective is to follow a simple French story and connect short French
+phrases with their English meanings. **Show English** reveals authored French
+and English phrase pairs on the same row, so each match is visible without
+tapping individual words or managing a word list. Idioms such as *Il a faim*
+mean “He is hungry” as a phrase, rather than a word-for-word dictionary substitution.
 This connects to [B.C. Grade 6 Core French](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french)
 competencies to comprehend simple stories and key information in simple texts.
-There is no classification legend, duplicate word bank or manual “known” marking.
-**Memory bank** counts each written word once per sentence visit, translated or
-not; opening a meaning or the bank does not add views. Counts persist locally
-across reloads. Word forms are normalized for case and apostrophe typography;
-phrase/meaning pairs keep different contextual meanings separate.
-Choose a word in the bank to see its French form and sentence, then enter its
-English meaning. A first correct answer without help records “Recalled this
-time”; wrong answers or model review clear that flag and give explanatory feedback
-with unlimited retry. Supported retries never count as independent recall.
-No typed answers are saved, and neither views nor recall flags claim mastery.
-Reset takes two taps, touches only Stories memory, and storage failure is
-reported without blocking play. Translation controls never navigate.
-Each sentence visit starts with English hidden; replay and reload restart reading
-without clearing memory counts. All other apps' saves and cache prefixes stay isolated.
+No word views, answers or recall flags are stored. Each sentence starts with
+English hidden, and the reveal is optional. Speech uses an on-device French
+voice; the app remains readable if speech is unavailable. All other apps' saves
+and cache prefixes stay isolated.
 Learning and enjoyment outcomes for these stories have not been validated with learners.
 
 The Pages workflow stages the root directory and all five app directories

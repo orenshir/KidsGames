@@ -73,9 +73,8 @@ learning gains from completion alone.
   `branching-stories/` remains independent. They save no
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
-  French Paths now reads three linear stories, offers sentence/phrase/word
-  translations and saves automatic exposure counts and independent French-to-English
-  meaning-recall flags only in `french-paths-memory-v1`. No answers are saved.
+  French Paths reads three linear stories with phrase-aligned French/English
+  reveals and on-device speech. It does not track reading, word views or recall.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
 - `french-scroll/`: endless topic-by-topic card-flip journey sharing Petit Ancrage chapter data,
   validators and on-device speech. `topics.js` adds validated bilingual models
