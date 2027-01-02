@@ -147,13 +147,9 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   `branching-stories/` stays independent. They persist no answers
   and must not change anchor storage. The retired `word-families/` route is not
   staged; its old caches must not be deleted by other apps.
-  French Paths uses linear stories with authored contextual sentence/phrase/word
-  meanings. It automatically saves word/phrase exposure counts and independent
-  French-to-English meaning-recall flags in `french-paths-memory-v1`, never answers.
-  Count once per word or phrase per sentence visit, not per render or translation
-  tap. Fade previously seen English help but always allow explicit translation.
-  Views are not knowledge; misses or model review clear independent recall flags,
-  supported retries do not earn them, and reset requires two taps.
+  French Paths uses linear stories with authored French/English phrase pairs.
+  Show English reveals each matching pair together. It does not track story
+  visits, word views, answers or meaning recall; keep on-device French speech.
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
   directory. Its worker caches only directory files, never app routes, and leaves
