@@ -1,5 +1,5 @@
 import { validateChapters } from '../petit-ancrage/content.js'
-import { createAudio } from '../petit-ancrage/audio.js'
+import { createAppShell } from '../shared/speech-settings.js'
 import { escape, explanationMarkup, explanationSpeech } from '../petit-ancrage/dom.js'
 import { createCards, createTopicCards } from './content.js'
 import { topics, validateTopics } from './topics.js'
@@ -13,14 +13,13 @@ const nextTopic = document.querySelector('#next-topic')
 const meaningDialog = document.querySelector('#meaning-dialog')
 const announce = (message) => { document.querySelector('#announcement').textContent = message }
 let speechNote = null
-const audio = createAudio({
+const audio = createAppShell({
   announce: (message) => {
     announce(message)
     if (speechNote?.textContent === message && !speechNote.hidden) {
       speechNote.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     }
   },
-  isSoundEnabled: () => false,
 })
 let chapters = []
 let groups = []
@@ -221,14 +220,9 @@ feed.addEventListener('click', (event) => {
 previous.addEventListener('click', () => move(active - 1))
 next.addEventListener('click', () => move(active + 1))
 nextTopic.addEventListener('click', skipTopic)
-const menu = document.querySelector('#menu')
-document.querySelector('#menu-button').addEventListener('click', () => {
-  audio.stopSpeech()
-  menu.showModal()
-})
 topic.addEventListener('change', () => {
   render()
-  menu.close()
+  audio.closeMenu()
 })
 feed.addEventListener('keydown', (event) => {
   if (event.key === ' ' && event.target.matches('.meaning-trigger')) {
@@ -242,8 +236,6 @@ feed.addEventListener('keydown', (event) => {
     move(active + (event.key === 'ArrowRight' ? 1 : -1))
   }
 })
-document.addEventListener('visibilitychange', () => { if (document.hidden) audio.stopSpeech() })
-window.addEventListener('pagehide', audio.stopSpeech)
 
 async function saveOffline() {
   if (!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable.')

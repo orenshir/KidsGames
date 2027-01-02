@@ -9,7 +9,7 @@ async function open(page) {
 }
 
 async function choose(page, id) {
-  await page.getByRole('button', { name: 'Menu and topics' }).click()
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await page.selectOption('#topic', id)
   await expect(page.locator('#menu')).toBeHidden()
 }
@@ -142,7 +142,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }
     })
     expect(wordLayout.context.top).toBeCloseTo(wordLayout.heading.bottom)
     expect(wordLayout.rule.top - wordLayout.study.bottom).toBe(8)
-    await page.getByRole('button', { name: 'Menu and topics' }).click()
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
     await expect(page.locator('#topic-goal')).toHaveText(chapters[0].learning_goal)
   })
 }
@@ -535,7 +535,7 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     const count = createCards([chapters[0]]).length
     for (let index = 0; index < count; index++) {
       await view(page, index)
-      for (const name of ['Menu and topics', 'Previous', 'Next', 'Next topic']) {
+      for (const name of ['Menu', 'Previous', 'Next', 'Next topic']) {
         const button = page.getByRole('button', { name, exact: true })
         await expect(button).toBeInViewport()
         expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(52)
@@ -565,7 +565,7 @@ test('reaches the toolbar from a card by keyboard even when more topics are appe
   await expect(skip).toBeFocused()
   await expect(skip).toBeInViewport()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('button', { name: 'Menu and topics' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#menu')).toBeVisible()
 })

@@ -1,6 +1,6 @@
 import { stories, validateStory } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
-import { createSpeechSettings } from '../petit-ancrage/speech-settings.js'
+import { createAppShell } from '../shared/speech-settings.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
@@ -8,11 +8,8 @@ const status = document.querySelector('#status')
 let session = crypto.randomUUID()
 let position = 0
 let story = stories[0]
-let utterance = null
-let stopWaitingForVoice = null
-const speechSettings = createSpeechSettings({ stopSpeech: () => {
+const { listen, stopSpeech, setAtHome } = createAppShell({ onMenuOpen: () => {
   if (screen === 'readout') pauseReadout()
-  else stopSpeech()
 }, announce: (message) => {
   document.querySelector('#announcement').textContent = message
 } })
@@ -34,78 +31,6 @@ const speakerIcon = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden
 function speaker(text) {
   return `<button class="speaker" data-speak="${escape(text)}" aria-label="Hear ${escape(text)}" title="Hear ${escape(text)}">${speakerIcon}</button>`
 }
-function stopSpeech() {
-  stopWaitingForVoice?.()
-  if (!utterance) return
-  utterance = null
-  window.speechSynthesis.cancel()
-}
-function listen(text, onDone = () => {}) {
-  stopSpeech()
-  const note = document.querySelector('#speech-note')
-  const report = (message) => { note.textContent = message; note.hidden = !message }
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    report('Text-to-speech is unavailable on this device. You can still read the French.')
-    onDone(false)
-    return
-  }
-  try {
-    const synthesis = window.speechSynthesis
-    const voices = synthesis.getVoices().filter((voice) =>
-      voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
-    const voice = voices.find((entry) => /^fr[-_]CA$/i.test(entry.lang)) || voices[0]
-    if (!voice) {
-      report('Loading on-device French voices…')
-      const checkVoice = (finished = false) => {
-        try {
-          if (synthesis.getVoices().some((entry) => entry.localService && /^fr(?:[-_]|$)/i.test(entry.lang))) {
-            stopWaitingForVoice()
-            listen(text, onDone)
-          } else if (finished) {
-            stopWaitingForVoice()
-            report('No on-device French voice is ready. Check your device speech settings and try again.')
-            onDone(false)
-          }
-        } catch {
-          stopSpeech()
-          report('Text-to-speech is unavailable right now. Check your device speech settings and try again.')
-          onDone(false)
-        }
-      }
-      const onVoicesChanged = () => checkVoice()
-      const timer = setTimeout(() => checkVoice(true), 2000)
-      stopWaitingForVoice = () => {
-        clearTimeout(timer)
-        synthesis.removeEventListener('voiceschanged', onVoicesChanged)
-        stopWaitingForVoice = null
-      }
-      synthesis.addEventListener('voiceschanged', onVoicesChanged)
-      return
-    }
-    const sentence = new SpeechSynthesisUtterance(text)
-    sentence.voice = voice
-    sentence.lang = voice.lang
-    sentence.rate = speechSettings.getRate()
-    sentence.onend = () => {
-      if (utterance !== sentence) return
-      utterance = null
-      onDone(true)
-    }
-    sentence.onerror = () => {
-      if (utterance !== sentence) return
-      utterance = null
-      report('Could not play speech. Check your device speech settings and try again.')
-      onDone(false)
-    }
-    report('')
-    utterance = sentence
-    synthesis.speak(sentence)
-  } catch {
-    stopSpeech()
-    report('Text-to-speech is unavailable right now. Check your device speech settings and try again.')
-    onDone(false)
-  }
-}
 function pauseReadout() {
   if (screen !== 'readout' || readoutPaused) return
   readoutPaused = true
@@ -114,7 +39,7 @@ function pauseReadout() {
 }
 function playReadout() {
   if (screen !== 'readout' || readoutPaused || readoutMuted) return
-  listen(story.sentences[position].fr, (completed) => {
+  listen(story.sentences[position].fr, document.querySelector('#speech-note'), 'fr', (completed) => {
     if (completed) advanceReadout()
     else {
       const note = document.querySelector('#speech-note')
@@ -154,7 +79,7 @@ function save(replace = false) {
 function render(focus = true) {
   stopSpeech()
   document.querySelector('#speech-note').hidden = true
-  document.querySelector('#leave').hidden = position < 0 && screen === 'read'
+  setAtHome(position < 0 && screen === 'read')
   if (position < 0) {
     view.innerHTML = `<h1 tabindex="-1">Choose a story</h1>${explanationMarkup('Read at your own pace. Show English whenever you like.')}
       ${stories.map((item, index) => `<section><h2 lang="fr">${escape(item.title)}</h2><p>${escape(item.summary)}</p><button data-story="${escape(item.id)}">${index === 0 ? 'Read story' : `Read <span lang="fr">${escape(item.title)}</span>`}</button></section>`).join('')}`

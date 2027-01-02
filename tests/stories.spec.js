@@ -114,7 +114,7 @@ test('readout advances immediately after narration, supports jumps and stops on 
   await expect(page.locator('.story-sentence')).toHaveText(stories[1].sentences[0].fr)
   await page.getByRole('button', { name: 'Next story' }).click()
   await expect(page.locator('.story-sentence')).toHaveText(stories[2].sentences[0].fr)
-  await page.getByRole('button', { name: 'Speech settings' }).click()
+  await page.getByRole('button', { name: 'Menu' }).click()
   await page.getByRole('button', { name: 'Back to practice' }).click()
   await expect(page.locator('#readout-status')).toHaveText('Readout paused')
   await page.evaluate(() => window.currentReadout.onend())
@@ -123,4 +123,24 @@ test('readout advances immediately after narration, supports jumps and stops on 
   await page.clock.fastForward(70000)
   await expect(page.locator('.story-sentence')).toHaveText(stories[2].sentences[0].fr)
   await expect(page.getByRole('button', { name: 'Next sentence' })).toBeVisible()
+})
+
+test('readout pauses and can retry when narration fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      getVoices: () => [{ lang: 'fr-CA', localService: true }],
+      speak: (utterance) => { window.currentReadout = utterance },
+      cancel: () => {},
+    } })
+  })
+  await page.goto('./branching-stories/')
+  await page.getByRole('button', { name: 'Readout from start' }).click()
+  await page.evaluate(() => window.currentReadout.onerror())
+  await expect(page.locator('#speech-note')).toContainText('could not be spoken')
+  await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible()
+  await expect(page.locator('.story-sentence')).toHaveText(story.sentences[0].fr)
+  await page.getByRole('button', { name: 'Resume', exact: true }).click()
+  await page.evaluate(() => window.currentReadout.onend())
+  await expect(page.locator('.story-sentence')).toHaveText(story.sentences[1].fr)
 })

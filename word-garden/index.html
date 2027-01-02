@@ -9,29 +9,26 @@
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="stylesheet" href="../petit-ancrage/explanations.css" />
-    <link rel="stylesheet" href="../petit-ancrage/speech-settings.css" />
+    <link rel="stylesheet" href="../shared/speech-settings.css" />
     <link rel="stylesheet" href="./styles.css" />
     <title>Word Garden · French vocabulary</title>
   </head>
   <body>
     <div class="app">
-      <header>
-        <button data-action="home" aria-label="Choose a word family">⌂</button>
-        <span>Word Garden</span>
-        <button data-action="menu" aria-label="Open menu">☰</button>
+      <header class="app-bar">
+        <a data-apps href="../?directory=1"><span aria-hidden="true">‹</span> Apps</a>
+        <button data-app-home data-action="home" hidden><span aria-hidden="true">‹</span> Families</button>
+        <span class="app-title">Word Garden</span>
+        <button class="app-menu-button" data-app-menu aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </header>
       <main id="view" tabindex="-1"></main>
       <footer id="actions" aria-label="Practice actions"></footer>
     </div>
-    <dialog id="menu" aria-labelledby="menu-title">
-      <h2 id="menu-title">Word Garden</h2>
+    <div data-menu-extras hidden>
       <p>Study a small group, connect French to meaning, then retrieve it without choices. Retry or review whenever you like.</p>
       <p>No timers, scores or saved answers. “Recalled this time” is not a claim of mastery.</p>
-      <button data-speech-settings>Speech settings</button>
-      <a href="../">All French apps</a>
       <p id="offline-status" role="status">Preparing offline practice…</p>
-      <button data-action="close-menu">Back to practice</button>
-    </dialog>
+    </div>
     <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
     <script type="module" src="./app.js"></script>
   </body>

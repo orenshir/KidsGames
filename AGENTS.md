@@ -44,7 +44,8 @@ learning gains from completion alone.
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js`: app directory,
   with an offline cache limited to its own files. Do not intercept app routes or
-  delete legacy anchor caches.
+  delete legacy anchor caches. Every app's shared shell also registers it after
+  the app's own worker is ready, so All French apps works offline.
 - `directory.webmanifest` and root PNGs give the directory its own install identity.
   Keep root `manifest.json` for legacy Ancrage installs; the directory's marked
   start URL bypasses the legacy standalone redirect.
@@ -53,7 +54,8 @@ learning gains from completion alone.
   accessible live region.
 - `styles.css`: phone frame and responsive layouts.
 - `app.js`: navigation, practice controllers, and local chapter/rule-review progress.
-  `views.js` renders the screens; `audio.js` owns speech and synthesized effects;
+  `views.js` renders the screens; `audio.js` owns synthesized effects;
+  `shared/speech.js` (speech engine) and `shared/speech-settings.js` (`createAppShell`) are shared by all apps;
   `content.js` validates chapters; `puzzle.js` owns seeded shuffles and sentence
   pieces; `dom.js` shares selectors and escaped button markup.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
@@ -166,7 +168,7 @@ the existing CI browser setup is unchanged.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
   Each app uses its own worker version and cache prefix. Pages staging includes
-  all five app directories alongside the root directory files. Petit Ancrage uses
+  all five app directories and `shared/` alongside the root directory files. Petit Ancrage uses
   `petit-ancrage-` caches; legacy `bc-french-anchor-` caches remain untouched.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.
@@ -200,15 +202,18 @@ the existing CI browser setup is unchanged.
   review labels success as assisted; model review never awards success.
   Retry clears the attempt. Games can repeat from results. Checks and answers
   are session-only, never persisted or counted as mastery/completion.
-  Home has no toolbar. Show sentence · 2s belongs in the recall footer and
-  Game effects in Progress. Rule explains sentence chunks before always-expanded
+  Navigation is identical across apps via `createAppShell`: the top-left control
+  goes up one level (‹ Apps on an app's first screen) and ☰ Menu holds All French
+  apps, Speech speed and app extras (`[data-menu-extras]`). French Scroll opens
+  the Menu from its bottom bar. Do not add per-app settings dialogs or speech code.
+  Show sentence · 2s belongs in the recall footer and Game effects in the Menu. Rule explains sentence chunks before always-expanded
   related examples. Use plain, spaced instruction/example lines with larger,
   contrasting example text, without bullet markers or panels; French Scroll rules stay visible without flipping.
   Apply `explanationMarkup` from `petit-ancrage/dom.js` and the shared
   `petit-ancrage/explanations.css` to learning explanations across all five apps,
   including concepts, instructions and feedback. Keep original speech text and
   the existing model-reveal gates; do not infer languages from prose.
-  Guided exercises and Busted! use the same-height Home/Rule/Anchor/Sound header.
+  Guided exercises and Busted! use the same-height Home/Rule/Anchor/Menu header.
   Sliding cards contain whole words or phrases, never isolated letters. Every card
   speaks on tap using an on-device French voice; only outlined neighbouring cards move.
   Busted! alone has session-only streaks/points and gentle -1 mistake penalties

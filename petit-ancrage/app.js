@@ -1,7 +1,8 @@
 import { $, escape, action, explanationMarkup, explanationSpeech } from './dom.js'
 import { validateChapters } from './content.js'
 import { today, hash, shuffle, sentenceBits as splitSentence, adjacentCells } from './puzzle.js'
-import { createAudio } from './audio.js'
+import { createSound } from './audio.js'
+import { createAppShell } from '../shared/speech-settings.js'
 import { createViews } from './views.js'
 import {
   emptyProgress, loadProgress, saveProgress, loadProofreaderQueue,
@@ -95,15 +96,19 @@ function hidePeek() {
   $('#peek').hidden = true
 }
 function header() {
-  $('.micro-header').hidden = screen === 'home'
-  const controls = exerciseScreens.includes(screen) || session?.journey
-  $('#home').textContent = controls ? 'Home' : '‹ Chapters'
+  const atHome = screen === 'home'
+  const controls = !atHome && (exerciseScreens.includes(screen) || session?.journey)
+  setAtHome(atHome)
+  $('#rule').hidden = atHome
   $('#proof-controls').hidden = !controls
   $('#proof-controls').innerHTML = controls
-    ? action('peek', 'Anchor · 2s', '', 'aria-label="Show anchor sentence for two seconds"') +
-      action('sound', `Sound: ${progress.sound ? 'On' : 'Off'}`, '',
-        `aria-pressed="${progress.sound}"`)
+    ? action('peek', 'Anchor · 2s', '', 'aria-label="Show anchor sentence for two seconds"')
     : ''
+  updateSoundButton()
+}
+function updateSoundButton() {
+  $('#sound').textContent = `Game effects: ${progress.sound ? 'On' : 'Off'}`
+  $('#sound').setAttribute('aria-pressed', String(progress.sound))
 }
 function paint(content, footer) {
   stopSpeech()
@@ -563,9 +568,6 @@ function openProgress() {
     <div class="subtitle">${explanationMarkup('Completion records practice, not lasting memory. Replay any chapter, then use Check my memory without tiles. Revisit after a break or tomorrow.')}</div>
     <div class="review-list">${chapters.filter((item) => progress.completed.includes(item.id)).map((item) =>
       action('chapter', escape(item.title), '', `data-id="${escape(item.id)}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
-    ${action('sound', `Game effects: ${progress.sound ? 'On' : 'Off'}`, '', `id="sound" aria-pressed="${progress.sound}"`)}
-    <button type="button" data-speech-settings aria-haspopup="dialog">Speech settings</button>
-    <div class="subtitle">${explanationMarkup('Effects are taps and chimes. Use the speaker beside a sentence to hear French.')}</div>
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
 function peek() {
@@ -578,7 +580,8 @@ function peek() {
   peekTimer = setTimeout(hidePeek, 2000)
 }
 
-const { stopSpeech, listen, sound } = createAudio({ announce, isSoundEnabled: () => progress.sound })
+const { stopSpeech, listen, setAtHome } = createAppShell({ announce })
+const sound = createSound({ announce, isSoundEnabled: () => progress.sound })
 const {
   renderHome,
   renderEntry,
@@ -630,8 +633,7 @@ document.addEventListener('click', (event) => {
   if (name === 'sound') {
     progress.sound = !progress.sound
     persist()
-    button.textContent = `${exerciseScreens.includes(screen) || session?.journey ? 'Sound' : 'Game effects'}: ${progress.sound ? 'On' : 'Off'}`
-    button.setAttribute('aria-pressed', String(progress.sound))
+    updateSoundButton()
     rememberNavigation($('#drawer').open ? $('#drawer-content').innerHTML : null)
     return sound('tap')
   }
@@ -782,6 +784,4 @@ async function boot() {
 }
 window.addEventListener('online', () => { if (screen === 'home') renderHome() })
 window.addEventListener('offline', () => { if (screen === 'home') renderHome() })
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech() })
-window.addEventListener('pagehide', stopSpeech)
 void boot()

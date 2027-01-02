@@ -16,16 +16,22 @@
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./explanations.css" />
-    <link rel="stylesheet" href="./speech-settings.css" />
+    <link rel="stylesheet" href="../shared/speech-settings.css" />
     <title>Petit Ancrage · B.C. French</title>
   </head>
   <body>
     <label class="debug-toggle"><input id="debug-frame" type="checkbox" /> Frame QA</label>
+    <div data-menu-extras hidden>
+      <button type="button" data-action="sound" id="sound">Game effects: On</button>
+      <p>Effects are taps and chimes. Use the speaker beside a sentence to hear French.</p>
+    </div>
     <div id="app" class="phone">
-      <header class="micro-header" aria-label="Session controls">
-        <button id="home" aria-label="Home / Chapters">‹ Chapters</button>
-        <button id="rule" aria-haspopup="dialog">Rule</button>
+      <header class="micro-header app-bar" aria-label="Session controls">
+        <a data-apps href="../?directory=1"><span aria-hidden="true">‹</span> Apps</a>
+        <button id="home" data-app-home aria-label="Home / Chapters" hidden>‹ Chapters</button>
+        <button id="rule" aria-haspopup="dialog" hidden>Rule</button>
         <span id="proof-controls" hidden></span>
+        <button class="app-menu-button" data-app-menu aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </header>
       <div class="view-panel">
         <main id="view" tabindex="-1" aria-describedby="view-scroll-hint">
