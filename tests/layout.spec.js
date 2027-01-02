@@ -152,7 +152,7 @@ test('uses contextual controls and explains liaison in the sentence before relat
   await expect(page.locator('.rule-example')).toHaveCount(1)
   await expect(page.locator('.rule-example')).toContainText('lez-amis')
   await expect(page.locator('.rule-example')).toContainText('dez-idées')
-  await expect(page.locator('.rule-example')).toContainText('keep the spelling unchanged')
+  await expect(page.locator('.rule-example')).toContainText('The z is pronunciation only')
   await expect(page.locator('.more-rules h3')).toHaveText('More examples')
   await expect(page.getByText(/Before a consonant sound/)).toBeVisible()
   await fitsPhone(page)

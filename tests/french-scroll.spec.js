@@ -209,7 +209,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await expect(page.locator('#next')).toBeInViewport()
   })
 
-  test(`question explanations stay visible as instruction, model and meaning at ${viewport.width}px offline`, async ({ page, context }) => {
+  test(`explanations stay visible as instruction, model and meaning at ${viewport.width}px offline`, async ({ page, context }) => {
     await page.setViewportSize(viewport)
     await open(page)
     await expect(page.locator('#offline')).toContainText('Saved for offline')
@@ -224,10 +224,9 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeHidden()
     await expect(lines).toBeVisible()
     await expect(lines.locator('li')).toHaveText([
-      'After est-ce que, put the person before the action:',
-      'Comment est-ce que tu vas au parc ? (How do you go to the park?)',
+      'After est-ce que, name the person before the action:',
+      'Est-ce que tu vas au parc ?',
     ])
-    await expect(lines.locator('.explanation-meaning')).toHaveText('(How do you go to the park?)')
     await expect(lines.locator('.explanation-cue')).toHaveText(['After', 'person', 'before', 'action'])
     const cues = await lines.locator('.explanation-cue').evaluateAll((elements) => elements.map((element) => ({
       className: element.className,
@@ -249,7 +248,6 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       expect(cue.decoration).toContain('underline')
     }
     expect(cues[1].colour).not.toBe(cues[3].colour)
-    await expect(lines.locator('.explanation-meaning')).toHaveCSS('font-style', 'italic')
     const sizes = await lines.locator('li').evaluateAll((elements) => elements.map((element) =>
       parseFloat(getComputedStyle(element).fontSize)))
     expect(sizes[0]).toBeGreaterThanOrEqual(18)
@@ -258,6 +256,13 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await showMeaning(article)
     await closeMeaning(page)
     await expect(lines).toBeVisible()
+    await choose(page, 'time_frames')
+    const time = chapters.find((entry) => entry.id === 'time_frames')
+    const timeIndex = createCards([time]).findIndex((card) => card.rule === time.rule_clauses.past)
+    expect(timeIndex).toBeGreaterThanOrEqual(0)
+    await view(page, timeIndex)
+    await expect(lines.locator('.explanation-meaning').first()).toHaveText('(I played)')
+    await expect(lines.locator('.explanation-meaning').first()).toHaveCSS('font-style', 'italic')
     const reader = article.getByRole('button', { name: 'Read explanation' })
     await reader.focus()
     await expect(reader).toBeInViewport()
