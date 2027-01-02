@@ -59,7 +59,6 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       const frenchReader = article.getByRole('button', { name: 'Listen to French' })
       const explanationReader = article.getByRole('button', { name: 'Read explanation' })
       await expect(frenchReader).toBeVisible()
-      await expect(flip.locator('span').first()).toHaveText('Flip for meaning')
       await expect(flip).toHaveAccessibleName('Flip for meaning')
       await expect(explanationReader).toBeVisible()
       expect(await article.evaluate((element) => {
@@ -71,7 +70,10 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       })).toBe(true)
       for (const button of [frenchReader, flip, explanationReader]) {
         expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(48)
+        expect((await button.boundingBox()).width).toBeGreaterThanOrEqual(48)
+        await expect(button).toHaveText('')
       }
+      expect((await frenchReader.boundingBox()).y).toBe((await flip.boundingBox()).y)
       await flip.focus()
       const geometry = () => article.evaluate((element) => ({
         height: element.getBoundingClientRect().height,
@@ -83,8 +85,8 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       const before = await geometry()
       await flip.press('Enter')
       await expect(article.locator('.back')).toBeVisible()
-      await expect(flip.locator('span').first()).toHaveText('Flip to French')
       await expect(flip).toHaveAccessibleName('Flip to French')
+      await expect(flip).toHaveAttribute('title', 'Flip to French')
       expect(await geometry()).toEqual(before)
       await flip.press('Enter')
       await expect(article.locator('.back')).toBeHidden()
@@ -433,7 +435,7 @@ test('reaches the toolbar from a card by keyboard even when more topics are appe
   await expect(page.locator('#menu')).toBeVisible()
 })
 
-test('keeps flip geometry stable around the reader wrap breakpoint', async ({ page }) => {
+test('keeps compact controls and flip geometry stable across phone widths', async ({ page }) => {
   await open(page)
   const article = page.locator('#feed article').first()
   const flip = article.locator('[data-action="flip"]')
@@ -443,12 +445,11 @@ test('keeps flip geometry stable around the reader wrap breakpoint', async ({ pa
     next: element.nextElementSibling.offsetTop,
     scroll: element.parentElement.scrollTop,
   }))
-  const rows = new Set()
-  for (let width = 400; width <= 480; width += 4) {
+  for (let width = 320; width <= 480; width += 4) {
     await page.setViewportSize({ width, height: 854 })
     await article.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }))
-    rows.add(await article.evaluate((element) =>
-      element.querySelector('[data-action="listen"]').offsetTop === element.querySelector('[data-action="flip"]').offsetTop))
+    expect(await article.evaluate((element) =>
+      element.querySelector('[data-action="listen"]').offsetTop === element.querySelector('[data-action="flip"]').offsetTop)).toBe(true)
     const before = await geometry()
     await flip.click()
     await expect(flip).toHaveAccessibleName('Flip to French')
@@ -457,7 +458,6 @@ test('keeps flip geometry stable around the reader wrap breakpoint', async ({ pa
     await expect(flip).toHaveAccessibleName('Flip for meaning')
     expect(await geometry(), `hidden at ${width}px`).toEqual(before)
   }
-  expect([...rows].sort()).toEqual([false, true])
 })
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {

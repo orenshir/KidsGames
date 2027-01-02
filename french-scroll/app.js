@@ -38,8 +38,6 @@ const icons = {
 }
 const iconButton = (name, label, attributes) => `<button class="icon" aria-label="${label}" title="${label}" ${attributes}>
   <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg></button>`
-const textButton = (name, label, attributes, reservedLabel = '') => `<button class="text-action" type="button" ${attributes}>
-  <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg><span>${label}</span>${reservedLabel ? `<span class="label-reserve" aria-hidden="true">${reservedLabel}</span>` : ''}</button>`
 
 function setActive(index) {
   if (index !== active) audio.stopSpeech()
@@ -65,14 +63,14 @@ function studyCard(card, index) {
   return `<h2 lang="fr">${escape(card.french)}</h2>
     ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
     <div class="study-actions">
-      ${textButton('listen', 'Listen to French', 'data-action="listen"')}
-      ${textButton('flip', 'Flip for meaning', `data-action="flip" aria-expanded="false" aria-controls="back-${index}"`, 'Flip for meaning')}
+      ${iconButton('listen', 'Listen to French', 'type="button" data-action="listen"')}
+      ${iconButton('flip', 'Flip for meaning', `type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}"`)}
     </div>
     <div id="back-${index}" class="back" hidden>
       <p>${escape(card.meaning)}</p>
     </div>
     ${card.rule ? `<div class="rule">${explanationMarkup(card.rule)}</div>
-      ${textButton('listen', 'Read explanation', 'data-action="read-explanation"')}` : ''}`
+      ${iconButton('listen', 'Read explanation', 'type="button" data-action="read-explanation"')}` : ''}`
 }
 
 function practiceCard(card, index) {
@@ -203,7 +201,9 @@ feed.addEventListener('click', (event) => {
     const back = article.querySelector('.back')
     back.hidden = !back.hidden
     button.setAttribute('aria-expanded', String(!back.hidden))
-    button.querySelector('span').textContent = back.hidden ? 'Flip for meaning' : 'Flip to French'
+    const label = back.hidden ? 'Flip for meaning' : 'Flip to French'
+    button.setAttribute('aria-label', label)
+    button.title = label
   }
   if (action === 'choose') check(article, button.dataset.word)
   if (action === 'reveal') {
