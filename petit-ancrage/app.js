@@ -1,4 +1,4 @@
-import { $, escape, action } from './dom.js'
+import { $, escape, action, explanationMarkup } from './dom.js'
 import { validateChapters } from './content.js'
 import { today, hash, shuffle, sentenceBits as splitSentence, adjacentCells } from './puzzle.js'
 import { createAudio } from './audio.js'
@@ -266,7 +266,7 @@ function finishJourney() {
 }
 function openExerciseRule(tag) {
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
-    <p class="rule-clause highlight">${escape(chapter.rule_clauses[tag])}</p>`)
+    <div class="rule-clause highlight">${explanationMarkup(chapter.rule_clauses[tag])}</div>`)
 }
 const proofCard = () => session.proofreader.cards[round.index]
 function saveProofreaderQueue() {
@@ -511,19 +511,21 @@ function watchOverflow(region, hint) {
 }
 function openRule() {
   if (!chapter) {
-    openDrawer(`<h2 id="drawer-title">A small memory loop</h2><p>Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.</p>
-      <p>Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.</p>
-      <p>During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.</p>
-      <p>Check my memory asks you to write the exact French sentence from its English meaning, without tiles. Check it, retry or review the model. Play games for more practice, then try a fresh check. A correct answer means recalled this time, not remembered forever; revisit after a break or tomorrow.</p>
-      <p>Start chapter adds an English/Hebrew word builder, an eight-piece word slide, optional pattern practice one sentence at a time, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. Skip pattern practice whenever you like. The word builder saves chapter completion.</p>
-      <p>Busted! is separate optional proofreading: tap traps and choose repairs, or use No Bugs · Valid for a clean note. ␠ marks a space. Missed rules stay on this device for spaced review; points and streaks last only for that set of notes.</p>`)
+    openDrawer(`<h2 id="drawer-title">A small memory loop</h2>${[
+      'Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.',
+      'Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.',
+      'During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.',
+      'Check my memory asks you to write the exact French sentence from its English meaning, without tiles. Check it, retry or review the model. Play games for more practice, then try a fresh check. A correct answer means recalled this time, not remembered forever; revisit after a break or tomorrow.',
+      'Start chapter adds an English/Hebrew word builder, an eight-piece word slide, optional pattern practice one sentence at a time, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. Skip pattern practice whenever you like. The word builder saves chapter completion.',
+      'Busted! is separate optional proofreading: tap traps and choose repairs, or use No Bugs · Valid for a clean note. ␠ marks a space. Missed rules stay on this device for spaced review; points and streaks last only for that set of notes.',
+    ].map(explanationMarkup).join('')}`)
     return
   }
   if (screen === 'proofreader') {
     const card = proofCard()
     openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
-      <p class="rule-clause ${round.showClause ? 'highlight' : ''}">${escape(chapter.rule_clauses[card.rule_tag])}</p>
-      ${round.showClause ? `<p>${escape(round.oneLine)}</p>` : ''}`)
+      <div class="rule-clause ${round.showClause ? 'highlight' : ''}">${explanationMarkup(chapter.rule_clauses[card.rule_tag])}</div>
+      ${round.showClause ? explanationMarkup(round.oneLine) : ''}`)
     return
   }
   if (screen === 'builder' || screen === 'pattern') {
@@ -532,34 +534,37 @@ function openRule() {
   if (screen === 'retrieval' && !round.revealed) round.usedReview = true
   const tags = [...new Set(chapter.anchor_chunks.map((chunk) => chunk.rule_tag))]
   const related = Object.entries(chapter.rule_clauses).filter(([tag]) => !tags.includes(tag))
+  const canListen = screen !== 'play' && (screen !== 'retrieval' || round.revealed)
+  const explanation = (text, highlight = false) => `<div class="rule-clause ${highlight ? 'highlight' : ''}">
+    ${explanationMarkup(text)}${canListen ? action('read-explanation', 'Read explanation', '', `data-text="${escape(text)}"`) : ''}</div>`
   openDrawer(`<h2 id="drawer-title">${escape(chapter.title)} · Rule</h2>
     <div role="status" aria-live="polite"><p id="drawer-speech-note" class="subtitle" hidden></p></div>
-    <p>${escape(chapter.micro_rule)}</p>
+    ${explanationMarkup(chapter.micro_rule)}
     <h3>In your sentence</h3>
     ${tags.map((tag) => `<div class="rule-example">
       ${chapter.anchor_chunks.filter((chunk) => chunk.rule_tag === tag).map((chunk) =>
-        `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${screen !== 'play' && (screen !== 'retrieval' || round.revealed)
+        `<div class="masthead"><h3 lang="fr">${escape(chunk.text)}</h3>${canListen
           ? listenButton(chunk.text, `Hear example: ${chunk.text}`) : ''}</div>`).join('')}
-      <p class="rule-clause ${lastRuleTag === tag ? 'highlight' : ''}">${escape(chapter.rule_clauses[tag])}</p></div>`).join('')}
-    ${screen !== 'play' && (screen !== 'retrieval' || round.revealed) && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
+      ${explanation(chapter.rule_clauses[tag], lastRuleTag === tag)}</div>`).join('')}
+    ${canListen && chapter.vocabulary?.length ? `<section class="vocabulary"><h3>Vocabulary</h3>
       ${chapter.anchor_chunks.map((chunk, index) => {
         const entries = chapter.vocabulary.filter((entry) => entry.chunk_index === index)
         return entries.length ? `<h4 lang="fr">${escape(chunk.text)}</h4><dl>${entries.map((entry) =>
           `<dt class="masthead"><span lang="fr">${escape(entry.surface)}</span>${listenButton(entry.surface, `Hear vocabulary: ${entry.surface}`)}</dt><dd>${escape(entry.meaning)}</dd>`).join('')}</dl>` : ''
       }).join('')}</section>` : ''}
-    ${related.length ? `<details class="more-rules"><summary>More examples</summary>${related.map(([, text]) =>
-      `<p class="rule-clause">${escape(text)}</p>`).join('')}</details>` : ''}
+    ${related.length ? `<section class="more-rules"><h3>More examples</h3>${related.map(([, text]) =>
+      explanation(text)).join('')}</section>` : ''}
     <h3>Francophone connection</h3><p lang="fr">${escape(chapter.culture_note)}</p><small>${escape(chapter.bc_strand)}</small>`)
 }
 function openProgress() {
   resetArmed = false
   openDrawer(`<h2 id="drawer-title">Your chapters</h2>
     <p>${completionCount()}/${chapters.length} chapters completed</p>
-    <p class="subtitle">Completion records practice, not lasting memory. Replay any chapter, then use Check my memory without tiles. Revisit after a break or tomorrow.</p>
+    <div class="subtitle">${explanationMarkup('Completion records practice, not lasting memory. Replay any chapter, then use Check my memory without tiles. Revisit after a break or tomorrow.')}</div>
     <div class="review-list">${chapters.filter((item) => progress.completed.includes(item.id)).map((item) =>
       action('chapter', escape(item.title), '', `data-id="${escape(item.id)}"`)).join('') || '<p>No completed chapters yet. Choose any chapter to start.</p>'}</div>
     ${action('sound', `Game effects: ${progress.sound ? 'On' : 'Off'}`, '', `id="sound" aria-pressed="${progress.sound}"`)}
-    <p class="subtitle">Effects are taps and chimes. Use the speaker beside a sentence to hear French.</p>
+    <div class="subtitle">${explanationMarkup('Effects are taps and chimes. Use the speaker beside a sentence to hear French.')}</div>
     ${action('reset', 'Reset Progress', 'danger')}<p id="reset-note" class="subtitle"></p>`)
 }
 function peek() {
@@ -631,6 +636,7 @@ document.addEventListener('click', (event) => {
   }
   if (name === 'listen') return listen(button.dataset.text,
     $(button.closest('#drawer-content') ? '#drawer-speech-note' : '#speech-note'))
+  if (name === 'read-explanation') return listen(button.dataset.text, $('#drawer-speech-note'), 'en')
   if (name === 'peek') return peek()
   if (name === 'role') {
     lastRuleTag = chapter.anchor_chunks[index].rule_tag

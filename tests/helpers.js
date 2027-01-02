@@ -12,15 +12,25 @@ export async function fitsPhone(page) {
     if (document.documentElement.scrollWidth > innerWidth) issues.push('horizontal page scroll')
     if (document.documentElement.scrollHeight > innerHeight) issues.push('vertical page scroll')
     for (const element of document.querySelectorAll('#view, .screen, .play-space, .chapter-grid')) {
-      if (element.scrollHeight > element.clientHeight + 1) issues.push(`overflow: ${element.className || element.id}`)
+      if (element.scrollWidth > element.clientWidth + 1) {
+        issues.push(`horizontal overflow: ${element.className || element.id}`)
+      }
+    }
+    const view = document.querySelector('#view')
+    if (view.scrollHeight > view.clientHeight + 1 && !['auto', 'scroll'].includes(getComputedStyle(view).overflowY)) {
+      issues.push('view cannot scroll to larger text')
     }
     for (const element of document.querySelectorAll('#app button, #view p, #view h1, #view h2')) {
       const rect = element.getBoundingClientRect()
       if (!rect.width || !rect.height || element.closest('dialog:not([open])')) continue
       const scrollsInDrawer = element.closest('#drawer-content')
+      const scrollsInView = element.closest('#view')
       if (rect.left < phone.left - 1 || rect.right > phone.right + 1 ||
-          (!scrollsInDrawer && (rect.top < phone.top - 1 || rect.bottom > phone.bottom + 1))) {
+          (!scrollsInDrawer && !scrollsInView && (rect.top < phone.top - 1 || rect.bottom > phone.bottom + 1))) {
         issues.push(`outside phone: ${element.textContent}`)
+      }
+      if (scrollsInView && element.scrollHeight > element.clientHeight + 1) {
+        issues.push(`clipped text: ${element.textContent}`)
       }
     }
     const header = document.querySelector('header').getBoundingClientRect()

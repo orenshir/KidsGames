@@ -1,9 +1,9 @@
 import { stories, validateStory } from './content.js'
+import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
 const status = document.querySelector('#status')
-const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
 let session = crypto.randomUUID()
 let position = 0
 let story = stories[0]
@@ -106,7 +106,7 @@ function render(focus = true) {
   document.querySelector('#speech-note').hidden = true
   document.querySelector('#leave').hidden = position < 0
   if (position < 0) {
-    view.innerHTML = `<h1 tabindex="-1">Choose a story</h1><p>Read at your own pace. Show English whenever you like.</p>
+    view.innerHTML = `<h1 tabindex="-1">Choose a story</h1>${explanationMarkup('Read at your own pace. Show English whenever you like.')}
       ${stories.map((item, index) => `<section><h2 lang="fr">${escape(item.title)}</h2><p>${escape(item.summary)}</p><button data-story="${escape(item.id)}">${index === 0 ? 'Read story' : `Read <span lang="fr">${escape(item.title)}</span>`}</button></section>`).join('')}`
     actions.innerHTML = ''
   } else if (position === story.sentences.length) {
@@ -118,13 +118,13 @@ function render(focus = true) {
     const open = translations.has(key)
     const words = [...new Set((sentence.fr.match(wordPattern) || []).map((word) => word.toLocaleLowerCase('fr')))]
     view.innerHTML = `<div class="spoken-row"><h1 tabindex="-1" lang="fr">${escape(story.title)}</h1>${speaker(story.title)}</div>
-      ${position === 0 ? `<p>${escape(story.model)}</p>` : ''}
+      ${position === 0 ? explanationMarkup(story.model) : ''}
       <section><div class="spoken-row"><p lang="fr">${highlightWords(sentence.fr)}</p>${speaker(sentence.fr)}</div>
         <p class="word-legend"><span class="word-thing">Thing or animal</span> · <span class="word-action">Action</span> · Other words have no label.</p>
         <button class="translation" data-toggle="${escape(key)}" aria-expanded="${open}" aria-controls="translation">${open ? 'Hide' : 'Show'} English</button>
         <div id="translation" ${open ? '' : 'hidden'}><p>${escape(sentence.en)}</p>${sentence.choices ? sentence.choices.map((choice) => `<p><span lang="fr">${escape(choice.fr)}</span> — ${escape(choice.en)}</p>`).join('') : ''}</div></section>
       ${sentence.choices ? `<section><h2>Choose what happens next</h2><div class="answers">${sentence.choices.map((choice, index) => `<button data-choice="${index}" lang="fr">${escape(choice.fr)}</button>`).join('')}</div></section>` : ''}
-      <section><h2>Words I know: ${knownWords.size}</h2><p>Tap words you know. Your choices last only until you reload.</p>
+      <section><h2>Words I know: ${knownWords.size}</h2>${explanationMarkup('Tap words you know. Your choices last only until you reload.')}
         <div class="words">${words.map((word) => `<button data-word="${escape(word)}" aria-pressed="${knownWords.has(word)}"><span lang="fr" class="${wordKinds[word] ? `word-${wordKinds[word]}` : ''}">${escape(word)}</span>${wordKinds[word] ? ` <small>${wordKinds[word] === 'thing' ? 'thing or animal' : 'action'}</small>` : ''}</button>`).join('')}</div></section>`
     actions.innerHTML = `${position > 0 ? '<button data-action="back">Previous sentence</button>' : ''}
       ${sentence.choices ? '' : `<button data-action="next">${sentence.next === null || position === story.sentences.length - 1 ? 'Finish story' : 'Next sentence'}</button>`}`

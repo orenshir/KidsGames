@@ -1,7 +1,53 @@
 import { expect, test } from '@playwright/test'
 import { anchorURL, chapters, fitsPhone, finishSession, solveGrid } from './helpers.js'
+import { explanationMarkup } from '../petit-ancrage/dom.js'
+import { topics } from '../french-scroll/topics.js'
 
 test.use({ baseURL: anchorURL })
+
+test('explanations preserve wording, distinguish continued models, and escape authored markup', async ({ page }) => {
+  const text = 'Keep <img src=x onerror=alert(1)> unchanged. Use the model: je joue (I play); nous jouons (we play).'
+  await page.setContent(explanationMarkup(text))
+  await expect(page.locator('img')).toHaveCount(0)
+  await expect(page.getByRole('list')).toHaveText(text)
+  await expect(page.locator('li')).toHaveText([
+    'Keep <img src=x onerror=alert(1)> unchanged.',
+    'Use the model:',
+    'je joue (I play);',
+    'nous jouons (we play).',
+  ])
+  await expect(page.locator('.explanation-example')).toHaveCount(2)
+  await expect(page.locator('.explanation-meaning')).toContainText(['(1)', '(I play)', '(we play)'])
+  await page.setContent(explanationMarkup('In these notes, put a space before ? ! : ; and inside « ».'))
+  await expect(page.locator('li')).toHaveCount(1)
+  await expect(page.locator('.explanation-example')).toHaveCount(0)
+})
+
+test('explanations reset model continuation at accented sentence initials', async ({ page }) => {
+  const text = topics.find((topic) => topic.id === 'topic-hobbies').models[0].rule
+  await page.setContent(explanationMarkup(text))
+  await expect(page.getByRole('list')).toHaveText(text)
+  await expect(page.locator('.explanation-step')).toHaveText([
+    'Jouer means to play;',
+    'with je (I), change -er to -e:',
+    'Écouter means to listen;',
+    'with nous (we), change -er to -ons:',
+  ])
+  await expect(page.locator('.explanation-example')).toHaveText([
+    'je joue.',
+    'nous écoutons.',
+  ])
+  for (const punctuation of ['.', '!', '?']) {
+    for (const initial of ['É', 'À', 'Œ', 'E\u0301', 'A']) {
+      await page.setContent(explanationMarkup(`Use the model: je joue${punctuation} ${initial} begins the next instruction.`))
+      await expect(page.locator('.explanation-step')).toHaveText([
+        'Use the model:',
+        `${initial} begins the next instruction.`,
+      ])
+      await expect(page.locator('.explanation-example')).toHaveText(`je joue${punctuation}`)
+    }
+  }
+})
 
 test('curriculum contains only short key sentences and English explanations', () => {
   expect(chapters).toHaveLength(8)
@@ -80,7 +126,7 @@ test.describe('replaceable sentence content', () => {
       await page.locator('[data-action="role"][data-index="0"]').click()
       await expect(page.locator('#role-info')).toHaveText(chapter.anchor_chunks[0].role)
       await page.locator('#rule').click()
-      await expect(page.locator('.rule-clause.highlight')).toHaveText(chapter.rule_clauses.completed_action)
+      await expect(page.locator('.rule-clause.highlight > ul')).toHaveText(chapter.rule_clauses.completed_action)
       await page.locator('#close-drawer').click()
       await fitsPhone(page)
       await page.locator('[data-action="start"]').click()

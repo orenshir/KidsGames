@@ -44,7 +44,7 @@ original `./` ID so existing installations retain their identity.
 ### French Scroll: a little French is enough
 
 `french-scroll/` is a quiet, finite feed for low-energy reading. Scroll vertically
-or use Previous/Next; flip short cards for meaning or a rule, and tap Listen for
+or use Previous/Next; flip short cards for meaning, read rules directly, and tap Listen for
 optional on-device French speech (Canadian French preferred). Choose from 28 topics
 (eight original chapters and 20 supplements), or read all topics. It opens with
 one short chapter rather than a huge feed. There is no autoplay, endless feed, timer, score, streak,
@@ -245,7 +245,7 @@ Each of the eight chapters has one catchy French key sentence and one simple
 concept in English and gives the sentence's English meaning. Say the French
 sentence aloud and study its four coloured chunks. Tap a chunk to see its role;
 **Rule** explains the chunks in the current sentence first. Related grammar is
-collapsed under **More examples**, followed by the cultural connection.
+visible under **More examples**, followed by the cultural connection.
 Optional **Vocabulary** appears before More examples, with natural English
 meanings for words and expressions in the current sentence.
 
@@ -253,13 +253,62 @@ Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
 after recall, on the locked-in builder sentence, and on validated Busted! notes.
 In **Rule**, speakers beside sentence chunks and vocabulary let you practise
-just that French text. Speakers stay out of hidden recall and unfinished
-exercises, and work independently of the Sound effects toggle. Only on-device French
-voices are used (Canadian French when available), with no external audio or
+just that French text. **Read explanation** reads a visible rule aloud with a
+local English voice (Canadian English preferred), including **More examples**.
+French Scroll shows the rule and its reader without a flip. Rules use spaced
+bullets: the instruction comes first, a larger blue example follows when one
+is introduced with a colon, and parenthesized meanings appear on their own
+line. Green instruction panels, blue examples, bullet structure and size
+differences provide visual cues without making colour essential.
+The English reader complements, rather than replaces, French pronunciation.
+Both readers need an installed on-device voice in the respective language;
+no audio is fetched or reading state saved. Learning and enjoyment outcomes
+for this optional reading support have not been validated with learners.
+Speakers stay out of hidden recall and unfinished
+exercises, and work independently of the Sound effects toggle. French pronunciation
+uses only on-device French voices (Canadian French when available), with no external audio or
 speech service. If voices are still loading, the app waits briefly and plays
 the sentence as soon as a French voice is ready, without a second tap. If none is available, it explains how
 to check your browser or enable a French voice in your phone's speech settings. Offline speech requires that
 voice to be installed. Speech stops when you move on or open or close a drawer.
+
+All apps use larger, browser-scalable text, including secondary labels,
+translations and speech notices. French Scroll starts with 18px-equivalent
+supporting text and 31.5px-equivalent French sentences at the browser's normal
+16px default, without shrinking sentences on small phones. Long cards scroll
+within the feed; word-entry controls stack to leave room for larger text.
+Verb Memory keeps at least 16px-equivalent supporting text on short phones
+so its six-verb picker remains visible.
+Study explanations and feedback may scroll instead of shrinking their panels.
+
+### Consistent explanation presentation
+
+All four apps use `petit-ancrage/dom.js`'s `explanationMarkup` and the shared
+`petit-ancrage/explanations.css` for learning rules, concepts, instructions and
+feedback, including word-family clues and the story's introductory model.
+Navigation labels, progress metadata, French sentences and their standalone
+translations retain their own layouts.
+
+- Keep authored wording as the source of truth. Split sentence boundaries and
+  semicolon-separated ideas into spaced bullets, without rewriting French.
+- Separate a colon-introduced detail (usually a model) from its instruction.
+  Use a larger, bold blue panel for that detail and a green instruction panel.
+  Do not infer the language from the text.
+- Put parenthesized meanings on their own line. Preserve accents, punctuation,
+  translations and the original text passed to the speech reader.
+- Make instruction cues (`before`, `after`, `use`, `keep`, `not`, `never`, `now`)
+  larger and underlined on a warm panel. Highlight `person` in purple and
+  `action` in warm orange, matching French Paths' action-word colour. These are explicit English cue words, not inferred French
+  grammar tags; wording and emphasis remain meaningful without colour.
+- Keep study explanations visible: French Scroll needs no flip to read a rule,
+  and Rule's related examples are expanded. Do not reveal an exercise's model
+  before its existing check/review step or add hints to hidden retrieval.
+- Let long content scroll; retain readable text, keyboard access, visible footer
+  actions and offline delivery. Meaning is conveyed by wording, bullets and size
+  as well as colour.
+
+The presentation method is a design convention, not evidence of improved
+learning or enjoyment; representative learner validation remains outstanding.
 
 **Hide & recall** hides the sentence and explanations. Tap the shuffled chunks
 to rebuild that exact sentence; tap a placed chunk to undo it. **Check & reveal**

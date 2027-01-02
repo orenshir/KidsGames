@@ -20,22 +20,23 @@ export function createAudio({ announce, isSoundEnabled }) {
     announce(message)
   }
 
-  function frenchVoice() {
+  function localVoice(language) {
     const voices = window.speechSynthesis.getVoices().filter((voice) =>
-      voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
-    return voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
+      voice.localService && new RegExp(`^${language}(?:[-_]|$)`, 'i').test(voice.lang))
+    return voices.find((voice) => new RegExp(`^${language}[-_]CA$`, 'i').test(voice.lang)) || voices[0]
   }
 
-  function listen(text, note = $('#speech-note')) {
+  function listen(text, note = $('#speech-note'), language = 'fr') {
     stopSpeech()
+    const languageName = language === 'en' ? 'English' : 'French'
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-      speechNotice('Text-to-speech is unavailable on this device. You can still read the French aloud.', note)
+      speechNotice(`Text-to-speech is unavailable on this device. You can still read the ${language === 'en' ? 'explanation' : 'French'} aloud.`, note)
       return
     }
     try {
-      const voice = frenchVoice()
+      const voice = localVoice(language)
       if (!voice) {
-        speechNotice('Loading on-device French voices…', note)
+        speechNotice(`Loading on-device ${languageName} voices…`, note)
         const synthesis = window.speechSynthesis
         const checkVoice = (finished = false) => {
           try {
@@ -43,14 +44,14 @@ export function createAudio({ announce, isSoundEnabled }) {
               stopSpeech()
               return
             }
-            if (frenchVoice()) {
+            if (localVoice(language)) {
               stopWaitingForVoice()
-              listen(text, note)
+              listen(text, note, language)
             } else if (finished) {
               stopWaitingForVoice()
               speechNotice(synthesis.getVoices().length
-                ? 'No on-device French voice is ready. Enable or download a French voice in your phone’s speech settings, then try again.'
-                : 'Your browser has not provided any speech voices. Try again, or check that a French voice is enabled in your phone’s speech settings.', note)
+                ? `No on-device ${languageName} voice is ready. Enable or download a ${languageName} voice in your phone’s speech settings, then try again.`
+                : `Your browser has not provided any speech voices. Try again, or check that a ${languageName} voice is enabled in your phone’s speech settings.`, note)
             }
           } catch {
             stopSpeech()

@@ -144,7 +144,15 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   seeds, shuffles, and sentence pieces; `dom.js` shares escaped button markup.
   Home hides the header and offers How to play and Progress. The two-second
   Show sentence reminder lives in the recall footer; Game effects lives in Progress.
-  Rule explains the current sentence first, with related clauses collapsed under More examples.
+  Rule explains the current sentence first, with related clauses visible under
+  More examples. Use spaced instruction/example bullets, larger examples and
+  contrasting panels without relying on colour. French Scroll rules stay
+  visible without flipping; meanings may still be flipped.
+  All four apps use `explanationMarkup` from `petit-ancrage/dom.js` and
+  `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
+  feedback. Sentence/semicolon boundaries form bullets, colon-introduced details
+  use larger panels, and parenthesized meanings get separate lines. Preserve
+  original wording and speech text; do not infer languages or bypass reveal gates.
   Start chapter runs the guided builder → word slide → optional pattern practice →
   proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
   in the same 48px header. Standalone recall and sentence sliding remain available.
@@ -185,6 +193,10 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   usable on supported phones: allow content to scroll, prevent horizontal
   overflow, and keep primary actions accessible. Cover typography changes
   with cross-app browser-size, keyboard, small-screen and offline checks.
+  Use a 112.5% root (100% for Verb Memory on short phones) and at least 1rem
+  supporting text across apps. French Scroll
+  uses 1.75rem sentences even on small phones; allow cards to scroll instead
+  of reducing learning text.
 - Treat 320 × 640 through 480 × 854 portrait as the primary screen budget.
   Use `100dvh`, a header no taller than 48px, tap targets at least 48px, and
   primary footer actions at least 52px. Never bury a CTA or allow horizontal
@@ -233,6 +245,9 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   preferring Canadian French. Offer speakers in study/results, Rule chunks and
   vocabulary, locked-in builders, correct pattern sentences and validated proofreader notes, not hidden recall
   or unfinished exercises. Stop playback on view changes and drawer open/close.
+  Visible Rule explanations and French Scroll rule cards offer an
+  optional on-device English reader, preferring Canadian English. Keep it out
+  of hidden recall; retain separate French model pronunciation controls.
   Speech stays independent of the synthesized Sound effects preference.
   Sliding word/phrase cards also speak on tap using the same on-device French
   voices; only outlined cards beside the empty cell move. Never use isolated letters.

@@ -33,11 +33,55 @@ test('time models explain yesterday, today and tomorrow in familiar words', asyn
   expect(index).toBeGreaterThanOrEqual(0)
   const article = await view(page, index)
   await article.getByRole('button', { name: /Flip for/ }).click()
-  await expect(article.locator('.back')).toContainText('j’ai lu means I read')
-  await expect(article.locator('.back')).toContainText('je lis means I read')
-  await expect(article.locator('.back')).toContainText('je vais lire means I am going to read')
-  await expect(article.locator('.back')).not.toContainText(/participle|infinitive|conjugat/i)
+  await expect(article.locator('.rule')).toContainText('j’ai lu means I read')
+  await expect(article.locator('.rule')).toContainText('je lis means I read')
+  await expect(article.locator('.rule')).toContainText('je vais lire means I am going to read')
+  await expect(article.locator('.rule')).not.toContainText(/participle|infinitive|conjugat/i)
 })
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`question explanations stay visible as instruction, model and meaning at ${viewport.width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize(viewport)
+    await open(page)
+    await expect(page.locator('#offline')).toContainText('Saved for offline')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await context.setOffline(true)
+    await page.reload()
+    await page.selectOption('#topic', 'questions')
+    const chapter = chapters.find((entry) => entry.id === 'questions')
+    const index = createCards([chapter]).findIndex((card) => card.rule === chapter.rule_clauses.order)
+    const article = await view(page, index)
+    const lines = article.locator('.explanation-lines')
+    await expect(article.locator('.back')).toBeHidden()
+    await expect(lines).toBeVisible()
+    await expect(lines.locator('li')).toHaveText([
+      'After est-ce que, put the person before the action:',
+      'Comment est-ce que tu vas au parc ? (How do you go to the park?)',
+    ])
+    await expect(lines.locator('.explanation-meaning')).toHaveText('(How do you go to the park?)')
+    await expect(lines.locator('.explanation-cue')).toHaveText(['After', 'person', 'before', 'action'])
+    const cues = await lines.locator('.explanation-cue').evaluateAll((elements) => elements.map((element) => ({
+      size: parseFloat(getComputedStyle(element).fontSize),
+      colour: getComputedStyle(element).color,
+      base: parseFloat(getComputedStyle(element.closest('li')).fontSize),
+    })))
+    for (const cue of cues) expect(cue.size).toBeGreaterThan(cue.base)
+    expect(cues[1].colour).not.toBe(cues[3].colour)
+    const sizes = await lines.locator('li').evaluateAll((elements) => elements.map((element) =>
+      parseFloat(getComputedStyle(element).fontSize)))
+    expect(sizes[0]).toBeGreaterThanOrEqual(18)
+    expect(sizes[1]).toBeGreaterThan(sizes[0])
+    await article.getByRole('button', { name: 'Flip for meaning' }).click()
+    await expect(lines).toBeVisible()
+    await article.getByRole('button', { name: 'Flip to French' }).click()
+    await expect(lines).toBeVisible()
+    const reader = article.getByRole('button', { name: 'Read explanation' })
+    await reader.focus()
+    await expect(reader).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+    await expect(page.locator('#next')).toBeInViewport()
+  })
+}
 
 test('shares exact models, vocabulary context and local rules across every chapter', async ({ page }) => {
   await open(page)
@@ -51,7 +95,7 @@ test('shares exact models, vocabulary context and local rules across every chapt
       await expect(article.locator('h2')).toHaveText(card.french)
       await article.getByRole('button', { name: /Flip for/ }).click()
       await expect(article.locator('.back')).toContainText(card.meaning)
-      await expect(article.locator('.back')).toContainText(card.rule)
+      await expect(article.locator('.rule')).toContainText(card.rule)
       if (card.context) await expect(article.locator('.context')).toHaveText(card.context)
       await article.getByRole('button', { name: 'Flip to French' }).click()
       await expect(article.locator('.back')).toBeHidden()
@@ -131,7 +175,7 @@ for (const [topicIndex, topic] of topics.entries()) {
     const first = await view(page, 0)
     await first.getByRole('button', { name: 'Flip for meaning' }).click()
     await expect(first.locator('.back')).toContainText(topic.models[0].meaning)
-    await expect(first.locator('.back')).toContainText(topic.models[0].rule)
+    await expect(first.locator('.rule')).toContainText(topic.models[0].rule)
     const wordIndex = topic.models.length
     const word = await view(page, wordIndex)
     await word.getByRole('button', { name: 'Flip for meaning' }).click()
@@ -184,6 +228,8 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     await page.selectOption('#topic', chapters[0].id)
     const card = page.locator('#feed article').first()
     await card.focus()
+    await page.keyboard.press('Tab')
+    await expect(card.getByRole('button', { name: 'Read explanation' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(card.getByRole('button', { name: 'Flip for meaning' })).toBeFocused()
     await page.keyboard.press('Enter')

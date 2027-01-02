@@ -11,6 +11,9 @@ test.describe('native sentence speech', () => {
           { name: 'Remote French', lang: 'fr-CA', localService: false },
           { name: 'French', lang: 'fr-FR', localService: true },
           { name: 'Canadian French', lang: 'fr-CA', localService: true },
+          { name: 'Remote English', lang: 'en-CA', localService: false },
+          { name: 'English', lang: 'en-US', localService: true },
+          { name: 'Canadian English', lang: 'en-CA', localService: true },
         ],
         spoken: [],
         cancellations: 0,
@@ -229,6 +232,64 @@ test.describe('native sentence speech', () => {
   })
 
   for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+    test(`reads exact explanations offline by keyboard without exposing recall at ${viewport.width}px`, async ({ page, context }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('./')
+      await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
+      await page.evaluate(() => navigator.serviceWorker.ready)
+      await context.setOffline(true)
+      await page.reload()
+      await page.locator('[data-id="time_frames"]').click()
+      await page.locator('#rule').click()
+      const reader = page.locator('.rule-clause').filter({ hasText: chapters[0].rule_clauses.past })
+        .getByRole('button', { name: 'Read explanation', exact: true })
+      expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+      await reader.focus()
+      await page.keyboard.press('Enter')
+      expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
+        text: chapters[0].rule_clauses.past, lang: 'en-CA', voice: 'Canadian English',
+      }])
+      const bounds = await reader.boundingBox()
+      expect(bounds.height).toBeGreaterThanOrEqual(48)
+      expect(bounds.y).toBeGreaterThanOrEqual(0)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
+      await fitsPhone(page)
+      await page.locator('#close-drawer').click()
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+      await page.locator('[data-action="start"]').click()
+      await page.locator('#rule').click()
+      await expect(page.getByRole('button', { name: 'Read explanation' })).toHaveCount(0)
+      await page.locator('#close-drawer').click()
+      await finishSession(page, chapters[0])
+      await page.locator('#rule').click()
+      await expect(page.getByRole('button', { name: 'Read explanation' }).first()).toBeVisible()
+    })
+
+    test(`French Scroll reads visible explanations and stops on flip and navigation at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('../french-scroll/')
+      const article = page.locator('#feed article').nth(1)
+      await article.scrollIntoViewIfNeeded()
+      const reader = article.getByRole('button', { name: 'Read explanation', exact: true })
+      await expect(reader).toBeVisible()
+      await reader.focus()
+      await page.keyboard.press('Enter')
+      expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
+        text: chapters[0].rule_clauses.past, lang: 'en-CA', voice: 'Canadian English',
+      }])
+      const bounds = await reader.boundingBox()
+      expect(bounds.height).toBeGreaterThanOrEqual(48)
+      expect(bounds.y).toBeGreaterThanOrEqual(0)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+      await article.getByRole('button', { name: 'Flip for meaning' }).click()
+      await expect(reader).toBeVisible()
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
+      await reader.click()
+      await page.selectOption('#topic', 'questions')
+      expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
+    })
+
     test(`speaks Rule examples and vocabulary without exposing recall at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('./')
@@ -301,6 +362,43 @@ test.describe('native sentence speech', () => {
       expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(3)
     })
   }
+
+  test('explanation reader reports missing English voices, retries locally, and cancels delayed reading on close', async ({ page }) => {
+    await page.clock.install()
+    await page.goto('./')
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('#rule').click()
+    await page.evaluate(() => {
+      window.speechTest.voices = [
+        { name: 'Remote English', lang: 'en-CA', localService: false },
+        { name: 'Canadian French', lang: 'fr-CA', localService: true },
+      ]
+    })
+    const reader = page.getByRole('button', { name: 'Read explanation', exact: true }).first()
+    const notice = page.locator('#drawer-speech-note')
+    await reader.click()
+    await page.clock.fastForward(2000)
+    await expect(notice).toContainText('No on-device English voice is ready')
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([])
+    await reader.click()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'English', lang: 'en-US', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([{
+      text: chapters[0].rule_clauses.past, lang: 'en-US', voice: 'English',
+    }])
+    await page.evaluate(() => window.speechTest.last.onerror())
+    await expect(notice).toContainText('The sentence could not be spoken')
+    await page.evaluate(() => { window.speechTest.voices = [] })
+    await reader.click()
+    await page.locator('#close-drawer').click()
+    await page.evaluate(() => {
+      window.speechTest.voices.push({ name: 'English', lang: 'en-US', localService: true })
+      window.speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+    })
+    expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(1)
+  })
 
   test('keeps delayed speech and errors in the Rule drawer and cancels them on close', async ({ page }) => {
     await page.clock.install()

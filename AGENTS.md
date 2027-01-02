@@ -111,6 +111,8 @@ the existing CI browser setup is unchanged.
   enlarged, prevent horizontal overflow, and keep primary actions accessible
   on supported phones. Test the affected routes, including offline and keyboard
   use; `tests/typography.spec.js` covers the shared requirement.
+  Keep supporting text at least 1rem on a 112.5% root (100% for Verb Memory
+  on short phones). French Scroll sentences stay at 1.75rem on small phones.
 - Keep effort proportional to the request. For small fixes, inspect only the
   relevant files, implement directly, and run the smallest applicable checks.
   Do not launch subagents, broad audits, or unrelated refactors by default.
@@ -159,6 +161,8 @@ the existing CI browser setup is unchanged.
   word choices, immediate feedback, a short explanation, and an always-visible Skip.
   Accept any authored valid candidate; never require both/neither classification.
   Correct sentences can be spoken with the on-device French voice.
+  Visible Rule explanations and French Scroll rule cards also offer
+  an optional on-device English reader; never expose it during hidden recall.
   Preserve the standalone loop as an alternative. Builder lock-in saves completion;
   bonus rounds never block progress. Guided data lives in each chapter, with local
   rule_tag/clause_index references and no chapter-ID mappings.
@@ -170,7 +174,13 @@ the existing CI browser setup is unchanged.
   Retry clears the attempt. Games can repeat from results. Checks and answers
   are session-only, never persisted or counted as mastery/completion.
   Home has no toolbar. Show sentence · 2s belongs in the recall footer and
-  Game effects in Progress. Rule explains sentence chunks before collapsed related examples.
+  Game effects in Progress. Rule explains sentence chunks before always-expanded
+  related examples. Use spaced instruction/example bullets with larger,
+  contrasting example text; French Scroll rules stay visible without flipping.
+  Apply `explanationMarkup` from `petit-ancrage/dom.js` and the shared
+  `petit-ancrage/explanations.css` to learning explanations across all four apps,
+  including concepts, instructions and feedback. Keep original speech text and
+  the existing model-reveal gates; do not infer languages from prose.
   Guided exercises and Busted! use the same-height Home/Rule/Anchor/Sound header.
   Sliding cards contain whole words or phrases, never isolated letters. Every card
   speaks on tap using an on-device French voice; only outlined neighbouring cards move.

@@ -1,6 +1,8 @@
-const CACHE_NAME = 'french-paths-v10'
+const CACHE_NAME = 'french-paths-v13'
 const CACHE_PREFIX = 'french-paths-'
-const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png']
+const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png',
+  '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css']
+const coreURLs = new Set(CORE.map((path) => new URL(path, self.registration.scope).href))
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()))
 })
@@ -10,6 +12,7 @@ self.addEventListener('activate', (event) => {
 })
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin ||
+      (!url.href.startsWith(self.registration.scope) && !coreURLs.has(url.href))) return
   event.respondWith(caches.open(CACHE_NAME).then(async (cache) => (await cache.match(event.request)) || fetch(event.request)))
 })
