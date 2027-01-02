@@ -7,18 +7,27 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
   test(`supports enlarged browser text at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await page.goto('./')
+    await expect(page.getByText('Saved for offline', { exact: true })).toBeVisible()
     const chapter = page.locator('[data-id="comparisons"]')
     const normalSize = await chapter.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))
     await page.addStyleTag({ content: 'html { font-size: 150%; }' })
     await expect.poll(() => chapter.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))
       .toBe(normalSize * 1.5)
+    const footerFits = async () => {
+      const bounds = await page.locator('#thumb-zone').boundingBox()
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height)
+      const buttonBounds = await page.locator('#thumb-zone button').first().boundingBox()
+      expect(buttonBounds.y + buttonBounds.height).toBeLessThanOrEqual(viewport.height)
+    }
+    await footerFits()
     await chapter.click()
+    await footerFits()
     await expect(page.locator('.role-slot').first()).toHaveCSS('font-size', '30px')
     await page.locator('#rule').click()
     await expect(page.locator('#close-drawer')).toBeInViewport()
     await page.locator('#close-drawer').click()
     await page.locator('[data-action="start"]').click()
-    await expect(page.locator('#thumb-zone [data-action="check"]')).toBeInViewport()
+    await footerFits()
     for (let index = 0; index < 4; index++) {
       await page.locator(`[data-action="place"][data-index="${index}"]`).click()
     }
