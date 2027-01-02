@@ -1,4 +1,4 @@
-const CACHE_NAME = 'french-scroll-v28'
+const CACHE_NAME = 'french-scroll-v29'
 const CACHE_PREFIX = 'french-scroll-'
 const CORE = ['./', './index.html', './app.js', './content.js', './topics.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png',
   '../petit-ancrage/puzzles.json', '../petit-ancrage/content.js', '../shared/speech.js', '../petit-ancrage/dom.js',

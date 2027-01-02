@@ -1,4 +1,4 @@
-const CACHE_NAME = 'verb-patterns-v22'
+const CACHE_NAME = 'verb-patterns-v23'
 const CACHE_PREFIX = 'verb-patterns-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png',
   '../petit-ancrage/dom.js', '../petit-ancrage/puzzle.js', '../petit-ancrage/explanations.css', '../shared/speech-settings.js', '../shared/speech-settings.css', '../shared/speech.js']

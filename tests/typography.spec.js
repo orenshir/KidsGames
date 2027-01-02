@@ -31,6 +31,7 @@ for (const path of ['./petit-ancrage/', './french-scroll/', './verb-patterns/', 
       await page.getByRole('button', { name: 'Rule', exact: true }).click()
     }
     if (path === './verb-patterns/') await page.locator('[data-verb="0"]').click()
+    if (path === './branching-stories/') await page.getByRole('button', { name: 'Stories', exact: true }).click()
     if (path === './word-garden/') await page.getByRole('button', { name: 'Colours 11 words' }).click()
     const lines = page.locator('.explanation-lines').filter({ visible: true }).first()
     await expect(lines).toBeVisible()

@@ -680,8 +680,8 @@ for (const width of [320, 480]) {
       await page.keyboard.press('Enter')
       await expect(toggle).toHaveAttribute('aria-expanded', 'true')
       await expect(toggle).toBeFocused()
-      await page.getByRole('button', { name: 'Translate whole sentence' }).click()
-      await expect(page.locator('#translation')).toHaveText(sentence.en)
+      expect(await page.locator('.translation-pair [lang="fr"]').allTextContents()).toEqual(sentence.chunks.map((part) => part.fr))
+      expect(await page.locator('.translation-pair [lang="en"]').allTextContents()).toEqual(sentence.chunks.map((part) => part.en))
       await expect(page.locator('#translation')).toBeVisible()
       await fits(page)
       await page.getByRole('button', { name: index === story.sentences.length - 1 ? 'Finish story' : 'Next sentence' }).click()
@@ -772,7 +772,7 @@ test('companion identities, caches and storage are isolated from the anchor', as
     await expect(page.locator('h1')).toBeVisible()
   }
   expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), anchorKey)).toEqual({ completed: ['time_frames'], sound: true })
-  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual([anchorKey, 'french-paths-memory-v1'].sort())
+  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual([anchorKey])
 })
 
 for (const app of apps) {

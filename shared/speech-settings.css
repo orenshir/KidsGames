@@ -53,7 +53,7 @@
 .app-menu::backdrop { background: #132c3399; }
 .app-menu > *, .app-menu-extras > * { margin: 0; flex-shrink: 0; min-width: 0; }
 .app-menu-extras { display: flex; flex-direction: column; gap: 12px; }
-.app-menu-extras:empty, .app-menu-notice:empty { display: none; }
+.app-menu-extras:empty, .app-menu-notice:empty, .directory-offline-notice:empty { display: none; }
 .app-menu select, .app-menu button, .app-menu .app-menu-link {
   font: inherit;
   width: 100%;

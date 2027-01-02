@@ -24,13 +24,14 @@ export function createSpeaker({ announce = () => {}, getRate }) {
     return voices.find((voice) => new RegExp(`^${language}[-_]CA$`, 'i').test(voice.lang)) || voices[0]
   }
 
-  function listen(text, note = defaultNote(), language = 'fr') {
+  function listen(text, note = defaultNote(), language = 'fr', onDone = () => {}) {
     stopSpeech()
     const parts = typeof text === 'string' ? [{ text, language }] : text
     const languages = [...new Set(parts.map((part) => part.language))]
     let languageName = language === 'en' ? 'English' : 'French'
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
       speechNotice(`Text-to-speech is unavailable on this device. You can still read the ${language === 'en' ? 'explanation' : 'French'} aloud.`, note)
+      onDone(false)
       return
     }
     try {
@@ -48,17 +49,19 @@ export function createSpeaker({ announce = () => {}, getRate }) {
             const missing = languages.find((value) => !localVoice(value))
             if (!missing) {
               stopWaitingForVoice()
-              listen(text, note, language)
+              listen(text, note, language, onDone)
             } else if (finished) {
               stopWaitingForVoice()
               languageName = missing === 'en' ? 'English' : 'French'
               speechNotice(synthesis.getVoices().length
                 ? `No on-device ${languageName} voice is ready. Enable or download a ${languageName} voice in your phone’s speech settings, then try again.`
                 : `Your browser has not provided any speech voices. Try again, or check that a ${languageName} voice is enabled in your phone’s speech settings.`, note)
+              onDone(false)
             }
           } catch {
             stopSpeech()
             speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.', note)
+            onDone(false)
           }
         }
         const onVoicesChanged = () => checkVoice()
@@ -84,17 +87,20 @@ export function createSpeaker({ announce = () => {}, getRate }) {
             if (utterance !== sentence) return
             utterance = null
             if (index + 1 < parts.length) speakPart(index + 1)
+            else onDone(true)
           }
           sentence.onerror = () => {
             if (utterance !== sentence) return
             utterance = null
             speechNotice('The sentence could not be spoken. Check your phone’s speech settings and try again.', note)
+            onDone(false)
           }
           utterance = sentence
           window.speechSynthesis.speak(sentence)
         } catch {
           stopSpeech()
           speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.', note)
+          onDone(false)
         }
       }
       if (note) {
@@ -105,6 +111,7 @@ export function createSpeaker({ announce = () => {}, getRate }) {
     } catch {
       stopSpeech()
       speechNotice('Text-to-speech is unavailable right now. Check your phone’s speech settings and try again.', note)
+      onDone(false)
     }
   }
 

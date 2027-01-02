@@ -30,7 +30,18 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html directory.css directory.js sw.js manifest.json directory.webmanifest icon-192.png icon-512.png _site/
-          cp -R petit-ancrage french-scroll verb-patterns branching-stories shared _site/
+          cp -R petit-ancrage french-scroll verb-patterns branching-stories word-garden shared _site/
+      - name: Check staged Word Garden assets
+        run: |
+          for file in index.html app.js content.js styles.css manifest.json sw.js icon-192.png icon-512.png; do
+            test -f "_site/word-garden/$file" || { echo "Missing staged Word Garden asset: $file"; exit 1; }
+          done
+          for file in audio.js dom.js explanations.css; do
+            test -f "_site/petit-ancrage/$file" || { echo "Missing shared asset: $file"; exit 1; }
+          done
+          for file in speech.js speech-settings.js speech-settings.css; do
+            test -f "_site/shared/$file" || { echo "Missing shared asset: $file"; exit 1; }
+          done
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

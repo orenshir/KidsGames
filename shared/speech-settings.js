@@ -4,7 +4,7 @@ const STORAGE_KEY = 'kids-games-speech-rate-v1'
 const rates = [0.5, 0.75, 1, 1.25]
 
 // Navigation, the settings menu and speech shared by every app.
-export function createAppShell({ announce = () => {} } = {}) {
+export function createAppShell({ announce = () => {}, onMenuOpen = () => {} } = {}) {
   let rate = 0.75
   let notice = ''
   const { stopSpeech, listen } = createSpeaker({ announce, getRate: () => rate })
@@ -29,6 +29,7 @@ export function createAppShell({ announce = () => {} } = {}) {
   // The marker keeps installed (standalone) launches on the directory.
   dialog.innerHTML = `<h2 id="app-menu-title">Menu</h2>
     <a class="app-menu-link" href="../?directory=1">All French apps</a>
+    <p class="directory-offline-notice" role="status"></p>
     <label for="speech-rate">Speech speed</label>
     <select id="speech-rate">
       <option value="0.5">0.5× · Very slow</option>
@@ -43,6 +44,7 @@ export function createAppShell({ announce = () => {} } = {}) {
   document.body.append(dialog)
   const select = dialog.querySelector('select')
   const status = dialog.querySelector('.app-menu-notice')
+  const directoryStatus = dialog.querySelector('.directory-offline-notice')
   const extras = document.querySelector('[data-menu-extras]')
   if (extras) {
     dialog.querySelector('.app-menu-extras').append(...extras.children)
@@ -51,6 +53,7 @@ export function createAppShell({ announce = () => {} } = {}) {
   const closeMenu = () => { if (dialog.open) dialog.close() }
   document.addEventListener('click', (event) => {
     if (!event.target.closest('[data-app-menu]')) return
+    onMenuOpen()
     stopSpeech()
     select.value = String(rate)
     status.textContent = notice
@@ -91,8 +94,33 @@ export function createAppShell({ announce = () => {} } = {}) {
 
   // A directly installed app has never visited the directory, so save it for offline "All French apps".
   // Waiting for the app's own worker keeps `ready` and page control with the app.
-  navigator.serviceWorker?.ready.then(() => navigator.serviceWorker.register('../sw.js', { scope: '../' }))
-    .catch((error) => console.warn('App directory offline saving failed', error))
+  const reportDirectoryFailure = (error) => {
+    console.warn('App directory offline saving failed', error)
+    directoryStatus.textContent = 'Directory offline saving unavailable. Open All French apps online.'
+    announce(directoryStatus.textContent)
+  }
+  if (!navigator.serviceWorker) reportDirectoryFailure(new Error('Service workers unavailable.'))
+  else navigator.serviceWorker.ready.then(async () => {
+    const registration = await navigator.serviceWorker.register('../sw.js', { scope: '../' })
+    const worker = registration.installing || registration.waiting
+    if (!worker) {
+      if (!registration.active) throw new Error('Directory worker unavailable.')
+      return
+    }
+    await new Promise((resolve, reject) => {
+      const check = () => {
+        if (worker.state === 'installed' || worker.state === 'activated') {
+          worker.removeEventListener('statechange', check)
+          resolve()
+        } else if (worker.state === 'redundant') {
+          worker.removeEventListener('statechange', check)
+          reject(new Error('Directory worker installation failed.'))
+        }
+      }
+      worker.addEventListener('statechange', check)
+      check()
+    })
+  }).catch(reportDirectoryFailure)
 
   // The top-left control goes up one level: to the app directory from an app's first screen.
   function setAtHome(atHome) {

@@ -100,6 +100,31 @@ test('directory reports precache failures after worker registration succeeds', a
 })
 
 for (const app of apps) {
+  test(`directory offline warning appears without service workers in ${app}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      delete Navigator.prototype.serviceWorker
+    })
+    await page.goto(`./${app}/`)
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Menu' }))
+      .toContainText('Directory offline saving unavailable. Open All French apps online.')
+  })
+
+  test(`directory precache failure remains visible in ${app} menu`, async ({ page, context }) => {
+    await context.route('**/directory.css', (route) => route.abort())
+    await page.goto(`./${app}/`)
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    const warning = menu.getByText('Directory offline saving unavailable. Open All French apps online.')
+    await expect(warning).toBeVisible()
+    await menu.getByLabel('Speech speed').selectOption('1')
+    await expect(warning).toBeVisible()
+    await menu.getByRole('button', { name: 'Back to practice' }).click()
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await expect(warning).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'All French apps' })).toBeVisible()
+  })
+
   test(`All French apps works offline after visiting only ${app}`, async ({ page, context }) => {
     await page.goto(`./${app}/`)
     await expect.poll(() => page.evaluate(async () => {

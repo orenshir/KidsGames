@@ -1,4 +1,4 @@
-const CACHE_NAME = 'french-paths-v21'
+const CACHE_NAME = 'french-paths-v22'
 const CACHE_PREFIX = 'french-paths-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png',
   '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css', '../shared/speech-settings.js', '../shared/speech-settings.css', '../shared/speech.js']

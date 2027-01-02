@@ -75,9 +75,8 @@ learning gains from completion alone.
   `branching-stories/` remains independent. They save no
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
-  French Paths now reads three linear stories, offers sentence/phrase/word
-  translations and saves automatic exposure counts and independent French-to-English
-  meaning-recall flags only in `french-paths-memory-v1`. No answers are saved.
+  French Paths reads three linear stories with phrase-aligned French/English
+  reveals and on-device speech. It does not track reading, word views or recall.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
 - `french-scroll/`: endless topic-by-topic card-flip journey sharing Petit Ancrage chapter data,
   validators and on-device speech. `topics.js` adds validated bilingual models
@@ -89,7 +88,8 @@ learning gains from completion alone.
   three-pair matching, typed recall and sentence transfer. `content.js` validates
   curriculum-linked models. It shares explanation and speech helpers, stores no
   learner state and prunes only `word-garden-` caches. The retired
-  `word-families/` route stays retired. Pages staging awaits authorization.
+  `word-families/` route stays retired. Pages stages Word Garden alongside
+  its shared Petit Ancrage resources.
 
 ## Commands
 
@@ -168,7 +168,7 @@ the existing CI browser setup is unchanged.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
   Each app uses its own worker version and cache prefix. Pages staging includes
-  all four app directories and `shared/` alongside the root directory files. Petit Ancrage uses
+  all five app directories and `shared/` alongside the root directory files. Petit Ancrage uses
   `petit-ancrage-` caches; legacy `bc-french-anchor-` caches remain untouched.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'word-garden-v4'
+const CACHE_NAME = 'word-garden-v5'
 const CACHE_PREFIX = 'word-garden-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json',
   './icon-192.png', './icon-512.png', '../shared/speech.js', '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css',

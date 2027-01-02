@@ -20,7 +20,7 @@ Every app has its own directory, manifest, and offline worker.
 | French Scroll | <https://orenshir.github.io/KidsGames/french-scroll/> |
 | Verb Memory | <https://orenshir.github.io/KidsGames/verb-patterns/> |
 | French Paths | <https://orenshir.github.io/KidsGames/branching-stories/> |
-| Word Garden (local; Pages staging pending) | `word-garden/` |
+| Word Garden | <https://orenshir.github.io/KidsGames/word-garden/> |
 
 Petit Ancrage's runtime files live in `petit-ancrage/`. Curriculum and
 anchor runtime filenames below are relative to that directory. Existing local
@@ -44,7 +44,7 @@ original `./` ID so existing installations retain their identity.
 
 ### Word Garden: words with a purpose
 
-Open `http://127.0.0.1:4173/KidsGames/word-garden/` with the local server.
+Open Word Garden from the app directory or at its published URL above.
 `word-garden/` adds vocabulary in 12 **thematic families**, not etymological or
 phonics families: colours, all twelve months, body parts, days/seasons,
 food/drinks, clothing, family/people, animals, school things, places/directions,
@@ -94,19 +94,17 @@ families and shared assets on a successful online visit, without touching other
 apps' or retired caches. Content scrolls while footer actions stay visible at
 small screen sizes and enlarged fonts. Learning and enjoyment with
 representative learners are **unvalidated**.
-Pages currently stages the original four apps; adding `word-garden` requires
-authorization before the new app can be published.
-
 ### Shared navigation and settings
 
 Every app works the same way. The top-left control goes up one level: **‹ Apps**
 (the directory) on an app's first screen, otherwise back to its Chapters, Verbs,
 Stories or Families. **☰ Menu** always holds **All French apps**, **Speech speed**
-and any app-specific items (Game effects, Memory bank, topics). French Scroll
+and any app-specific items (Game effects, topics). French Scroll
 keeps its edge-to-edge cards and opens the same Menu from its bottom bar.
 French Paths opens inside a story, so its top-left control first reads **‹ Stories**.
 Each app also saves the directory for offline use, so **All French apps** works
-without a connection even after installing or visiting only that app.
+without a connection even after installing or visiting only that app. If directory
+offline saving fails, the Menu shows a warning while the online link remains available.
 
 ### French Scroll: a little French is enough
 
@@ -219,7 +217,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 | --- | --- | --- |
 | [French Scroll](./french-scroll/index.html) | `french-scroll/` | Endless, one-card-at-a-time French flip journey with optional listening and pattern checks |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Compact verb picker, sentence games and independent six-subject recall for jouer, être, aller, avoir, aimer and faire |
-| [French Paths](./branching-stories/index.html) | `branching-stories/` | Three linear stories with contextual word/phrase translations, automatic views and meaning recall |
+| [French Paths](./branching-stories/index.html) | `branching-stories/` | Three linear stories with phrase-aligned French/English reveals and on-device speech |
 
 Visit each companion online and wait for **Saved for offline** before installing
 or disconnecting. Each has a separate manifest identity, worker scope and cache
@@ -228,11 +226,9 @@ paths and a scroll card. Favicons and home-screen icons use the
 same app-specific artwork. Regenerate the directory and companion PNGs with
 `PLAYWRIGHT_CHANNEL=chrome node tools/make-app-icons.mjs` using installed test
 dependencies and Chrome; the anchor retains its existing icon maker.
-No companion saves answers,
-review queues or unfinished reading state. French Paths saves only word/phrase
-view counts and independent meaning-recall flags in `french-paths-memory-v1`.
-Verb Memory saves only independently recalled
-subject IDs per verb in `verb-patterns-recall-v1`, shared with its compatibility
+No companion saves answers, review queues or unfinished reading state. French
+Paths does not track reading, word views or meaning recall. Verb Memory saves
+only independently recalled subject IDs per verb in `verb-patterns-recall-v1`, shared with its compatibility
 route. Reload returns to the picker with those counts; unfinished games are not saved.
 Reset recall requires two taps; unavailable storage does not block play and is
 reported explicitly. Anchor completions and its existing guided exercises remain
@@ -298,33 +294,25 @@ Both sources are public domain. The app's French and English sentences are
 newly written for beginners, not quotations from those editions; the fox's
 jump is added to make his attempt clear. The park and picnic stories now follow
 one sequence without branching. Use **Stories** to switch stories.
-The objective is to recognize familiar words and phrases in a simple French
-story and independently recall their English meaning in that context.
-Tap any French word for its authored contextual meaning, open **Phrase meanings**
-for a chunk, or choose **Translate whole sentence** for the full translation.
-**Show English** fades phrases containing previously seen words into tappable
-French rather than repeating their English automatically; explicit translation
-always remains available. Idioms such as *Il a faim* mean “He is hungry” as a
-phrase, rather than a word-for-word dictionary substitution.
+**Readout from start** narrates each sentence with an on-device French voice
+and immediately continues through the stories in order. Pause, advance a
+sentence, jump to the next story, or stop to return to normal reading. If
+narration is off or unavailable, use **Next** to read at
+your own pace; the final story ends rather than looping.
+The objective is to follow a simple French story and connect short French
+phrases with their English meanings. **Show English** reveals authored French
+and English phrase pairs on the same row, so each match is visible without
+tapping individual words or managing a word list. Idioms such as *Il a faim*
+mean “He is hungry” as a phrase, rather than a word-for-word dictionary substitution.
 This connects to [B.C. Grade 6 Core French](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french)
 competencies to comprehend simple stories and key information in simple texts.
-There is no classification legend, duplicate word bank or manual “known” marking.
-**Memory bank** counts each written word once per sentence visit, translated or
-not; opening a meaning or the bank does not add views. Counts persist locally
-across reloads. Word forms are normalized for case and apostrophe typography;
-phrase/meaning pairs keep different contextual meanings separate.
-Choose a word in the bank to see its French form and sentence, then enter its
-English meaning. A first correct answer without help records “Recalled this
-time”; wrong answers or model review clear that flag and give explanatory feedback
-with unlimited retry. Supported retries never count as independent recall.
-No typed answers are saved, and neither views nor recall flags claim mastery.
-Reset takes two taps, touches only Stories memory, and storage failure is
-reported without blocking play. Translation controls never navigate.
-Each sentence visit starts with English hidden; replay and reload restart reading
-without clearing memory counts. All other apps' saves and cache prefixes stay isolated.
+No word views, answers or recall flags are stored. Each sentence starts with
+English hidden, and the reveal is optional. Speech uses an on-device French
+voice; the app remains readable if speech is unavailable. All other apps' saves
+and cache prefixes stay isolated.
 Learning and enjoyment outcomes for these stories have not been validated with learners.
 
-The Pages workflow stages the root directory and all four app directories
+The Pages workflow stages the root directory and all five app directories
 without compiling or bundling.
 
 ## Run locally
@@ -751,7 +739,7 @@ active chapter before reloading for an update.
    (this repository: <https://orenshir.github.io/KidsGames/>).
 
 The workflow tests the app and companions, stages the root directory, shared assets and
-four app directories, including the anchor icon maker, in `_site`, then uploads it to Pages.
+all five app directories, including the anchor icon maker, in `_site`, then uploads it to Pages.
 There is no compilation or bundling.
 The app uses `./` URLs and needs no routing rewrites or repository-name edits.
 The development server's `/KidsGames/` path deliberately exercises subpath
