@@ -11,7 +11,16 @@ const previous = document.querySelector('#previous')
 const next = document.querySelector('#next')
 const nextTopic = document.querySelector('#next-topic')
 const announce = (message) => { document.querySelector('#announcement').textContent = message }
-const audio = createAudio({ announce, isSoundEnabled: () => false })
+let speechNote = null
+const audio = createAudio({
+  announce: (message) => {
+    announce(message)
+    if (speechNote?.textContent === message && !speechNote.hidden) {
+      speechNote.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    }
+  },
+  isSoundEnabled: () => false,
+})
 let chapters = []
 let groups = []
 let cards = []
@@ -29,8 +38,8 @@ const icons = {
 }
 const iconButton = (name, label, attributes) => `<button class="icon" aria-label="${label}" title="${label}" ${attributes}>
   <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg></button>`
-const textButton = (name, label, attributes) => `<button class="text-action" type="button" ${attributes}>
-  <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg><span>${label}</span></button>`
+const textButton = (name, label, attributes, reservedLabel = '') => `<button class="text-action" type="button" ${attributes}>
+  <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg><span>${label}</span>${reservedLabel ? `<span class="label-reserve" aria-hidden="true">${reservedLabel}</span>` : ''}</button>`
 
 function setActive(index) {
   if (index !== active) audio.stopSpeech()
@@ -57,7 +66,7 @@ function studyCard(card, index) {
     ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
     <div class="study-actions">
       ${textButton('listen', 'Listen to French', 'data-action="listen"')}
-      ${textButton('flip', 'Flip for meaning', `data-action="flip" aria-expanded="false" aria-controls="back-${index}"`)}
+      ${textButton('flip', 'Flip for meaning', `data-action="flip" aria-expanded="false" aria-controls="back-${index}"`, 'Flip for meaning')}
     </div>
     <div id="back-${index}" class="back" hidden>
       <p>${escape(card.meaning)}</p>
@@ -214,6 +223,12 @@ feed.addEventListener('click', (event) => {
     button.hidden = true
     article.querySelector('[data-action="reveal"]').hidden = false
     article.querySelector('input').focus()
+  }
+  if (action === 'listen' || action === 'read-explanation') {
+    const note = article.querySelector('.speech-note')
+    const controls = button.closest('.study-actions, .card-actions') || button
+    controls.insertAdjacentElement('beforebegin', note)
+    speechNote = note
   }
   if (action === 'listen') {
     const text = card.sentence

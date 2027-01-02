@@ -59,7 +59,8 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       const frenchReader = article.getByRole('button', { name: 'Listen to French' })
       const explanationReader = article.getByRole('button', { name: 'Read explanation' })
       await expect(frenchReader).toBeVisible()
-      await expect(flip).toHaveText('Flip for meaning')
+      await expect(flip.locator('span').first()).toHaveText('Flip for meaning')
+      await expect(flip).toHaveAccessibleName('Flip for meaning')
       await expect(explanationReader).toBeVisible()
       expect(await article.evaluate((element) => {
         const actions = element.querySelector('.study-actions')
@@ -82,7 +83,8 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       const before = await geometry()
       await flip.press('Enter')
       await expect(article.locator('.back')).toBeVisible()
-      await expect(flip).toHaveText('Flip to French')
+      await expect(flip.locator('span').first()).toHaveText('Flip to French')
+      await expect(flip).toHaveAccessibleName('Flip to French')
       expect(await geometry()).toEqual(before)
       await flip.press('Enter')
       await expect(article.locator('.back')).toBeHidden()
@@ -430,6 +432,81 @@ test('reaches the toolbar from a card by keyboard even when more topics are appe
   await page.keyboard.press('Enter')
   await expect(page.locator('#menu')).toBeVisible()
 })
+
+test('keeps flip geometry stable around the reader wrap breakpoint', async ({ page }) => {
+  await open(page)
+  const article = page.locator('#feed article').first()
+  const flip = article.locator('[data-action="flip"]')
+  const geometry = () => article.evaluate((element) => ({
+    content: [...element.querySelectorAll('h2, .study-actions, [data-action="flip"], .back, .rule')].map((item) =>
+      item.getBoundingClientRect().toJSON()),
+    next: element.nextElementSibling.offsetTop,
+    scroll: element.parentElement.scrollTop,
+  }))
+  const rows = new Set()
+  for (let width = 400; width <= 480; width += 4) {
+    await page.setViewportSize({ width, height: 854 })
+    await article.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    rows.add(await article.evaluate((element) =>
+      element.querySelector('[data-action="listen"]').offsetTop === element.querySelector('[data-action="flip"]').offsetTop))
+    const before = await geometry()
+    await flip.click()
+    await expect(flip).toHaveAccessibleName('Flip to French')
+    expect(await geometry(), `revealed at ${width}px`).toEqual(before)
+    await flip.click()
+    await expect(flip).toHaveAccessibleName('Flip for meaning')
+    expect(await geometry(), `hidden at ${width}px`).toEqual(before)
+  }
+  expect([...rows].sort()).toEqual([false, true])
+})
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`keeps speech loading and missing-voice notices beside the active reader at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    const session = await page.context().newCDPSession(page)
+    await session.send('Page.setFontSizes', { fontSizes: { standard: 24 } })
+    await page.addInitScript(() => {
+      window.voices = [{ lang: 'de-DE', localService: true }]
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class {} })
+      Object.defineProperty(window, 'speechSynthesis', {
+        value: Object.assign(new EventTarget(), {
+          getVoices: () => window.voices,
+          speak: () => {},
+          cancel: () => {},
+        }),
+      })
+    })
+    await open(page)
+    await choose(page, 'questions')
+    const article = await view(page, 0)
+    expect(await article.evaluate((element) =>
+      element.offsetHeight > element.parentElement.clientHeight)).toBe(true)
+    const note = article.locator('.speech-note')
+    const french = article.getByRole('button', { name: 'Listen to French' })
+    await french.click()
+    await expect(note).toContainText('Loading on-device French voices')
+    await expect(note).toBeInViewport({ ratio: 1 })
+    expect(await note.evaluate((element) => element.nextElementSibling.matches('.study-actions'))).toBe(true)
+    await expect(note).toContainText('No on-device French voice is ready')
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await page.evaluate(() => { window.voices.push({ lang: 'fr-CA', localService: true }) })
+    const english = article.getByRole('button', { name: 'Read explanation' })
+    await english.click()
+    await expect(note).toContainText('Loading on-device English voices')
+    expect(await note.evaluate((element) =>
+      element.nextElementSibling.matches('[data-action="read-explanation"]'))).toBe(true)
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await expect(note).toContainText('No on-device English voice is ready')
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await page.evaluate(() => { window.voices = [{ lang: 'de-DE', localService: true }] })
+    await french.click()
+    await expect(note).toContainText('Loading on-device French voices')
+    await expect(note).toBeInViewport({ ratio: 1 })
+    expect(await note.evaluate((element) => element.nextElementSibling.matches('.study-actions'))).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+    await expect(page.locator('#next')).toBeInViewport()
+  })
+}
 
 test('listens on demand with local Canadian French and cancels on scroll, flip and topic changes', async ({ page }) => {
   await page.addInitScript(() => {
