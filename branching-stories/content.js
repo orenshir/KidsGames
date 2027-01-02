@@ -2,16 +2,14 @@ export const wordPattern = /\p{L}+(?:[’'-]\p{L}+)*/gu
 export const normalize = (text) => text.normalize('NFC').toLocaleLowerCase('fr')
   .replace(/[’‘]/g, "'").replace(/[.,!?;:«»“”"]/g, '').replace(/\s+/g, ' ').trim()
 const chunk = (fr, en, meanings) => ({
-  fr, en, words: (fr.match(wordPattern) || []).map((word, index) => ({
-    fr: word, en: meanings[index].split('|')[0], answers: meanings[index].split('|'),
-  })),
+  fr, en, words: (fr.match(wordPattern) || []).map((word, index) => ({ fr: word, en: meanings[index].split('|')[0] })),
 })
 const line = (id, fr, en, chunks) => ({ id, fr, en, chunks })
 
 export const story = {
   id: 'fox-grapes', title: 'Le renard et les raisins', summary: 'A hungry fox spots some grapes high above him.',
   credit: 'A modern adaptation of a fable by Jean de La Fontaine and its English translation by Elizur Wright.',
-  model: 'Voit means “sees”: it tells what the fox does. Tap a word or phrase for its meaning here.',
+  model: 'Voit means “sees”: it tells what the fox does.',
   sentences: [
     line('sees', 'Un renard voit des raisins.', 'A fox sees some grapes.', [
       chunk('Un renard', 'A fox', ['a|an', 'fox']),
@@ -52,7 +50,7 @@ export const story = {
 export const parkStory = {
   id: 'park', title: 'Une promenade au parc', summary: 'Léa meets a dog and hears a bird in the park.',
   credit: 'An original story written for French Paths.',
-  model: 'Au parc means “at the park”. Tap a word or phrase for its meaning here.',
+  model: 'Au parc means “at the park”.',
   sentences: [
     line('park', 'Léa arrive au parc.', 'Léa arrives at the park.', [
       chunk('Léa arrive', 'Léa arrives', ['Léa|Lea', 'arrives|arrive']),
@@ -85,7 +83,7 @@ export const parkStory = {
 export const picnicStory = {
   id: 'picnic', title: 'Un pique-nique', summary: 'Sam shares a picnic with Léa.',
   credit: 'An original story written for French Paths.',
-  model: 'Une pomme means “an apple”. Tap a word or phrase for its meaning here.',
+  model: 'Une pomme means “an apple”.',
   sentences: [
     line('start', 'Sam prépare un pique-nique.', 'Sam prepares a picnic.', [
       chunk('Sam prépare', 'Sam prepares', ['Sam', 'prepares|prepare']),
@@ -135,9 +133,8 @@ export function validateStory(data) {
         `sentences.${sentence.id}.chunks`, 'provide French, English and word meanings')
       require(JSON.stringify(part.words.map((word) => word.fr)) === JSON.stringify(part.fr.match(wordPattern)),
         `sentences.${sentence.id}.words`, 'provide every word in order')
-      require(part.words.every((word) => text(word.en) && Array.isArray(word.answers) &&
-        word.answers.length > 0 && word.answers.every(text) && word.answers.includes(word.en)),
-      `sentences.${sentence.id}.words`, 'provide contextual meanings and accepted answers')
+      require(part.words.every((word) => text(word.en)),
+      `sentences.${sentence.id}.words`, 'provide contextual meanings')
     }
   }
 }

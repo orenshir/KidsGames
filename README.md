@@ -56,13 +56,12 @@ The objective is to connect French words to meaning, retrieve them without a
 bank and use them to communicate in a short sentence. Study includes articles,
 an explicit small pattern and bilingual sentence models. The practice path is
 **Meaning hunt** (three meanings), **Pair garden** (up to three bilingual pairs),
-**Word recall** (typed French from English), then **Use it in a sentence** (two
-translated gaps). Choose any game separately, review any time and retry without
+**Word recall** (say the French word, show it, then choose **Got it** or **Not
+yet**; missed words come back), then **Use it in a sentence** (two translated
+gaps with French choices). Choose any game separately, review any time and retry without
 limits. Games revisit the family's words; sentence gaps apply them in context.
-Errors explain a contrast or show the accurate model; after a miss or review,
-typed success is labelled “Recalled with review.” Case, whitespace, apostrophe
-typography and Unicode-equivalent accents are accepted; correct accents,
-articles and punctuation remain part of the target.
+Errors explain a contrast or show the accurate model. Word recall is the
+learner's own check, not verified by the app. No activity requires typing.
 
 | Families | B.C. Core French connection | Communication purpose |
 | --- | --- | --- |
@@ -132,8 +131,8 @@ two authored pattern examples. Original content is not duplicated.
 two retryable checks for missing curriculum topics. Its validator requires
 known curriculum connections and rejects missing topic categories.
 Each chapter moves from a sentence model through vocabulary and explicit rules
-to an optional supported choice and then a typed missing-word retrieval without
-an initial word bank. Choices remain available on request. Incorrect answers
+to an optional supported choice and then a say-it-first missing-word check whose
+choices stay closed until requested. Incorrect answers
 give the authored explanation; Show model and unlimited retries support review.
 All authored valid alternatives are accepted. Flipping and scrolling do not
 award completion or establish learning; Petit Ancrage progress is untouched.
@@ -228,7 +227,7 @@ subject IDs per verb in `verb-patterns-recall-v1`, shared with its compatibility
 route. Reload returns to the picker with those counts; unfinished games are not saved.
 Reset recall requires two taps; unavailable storage does not block play and is
 reported explicitly. Anchor completions and its existing guided exercises remain
-unchanged. Optional scheduling, full-sentence spelling entry, extra tenses and generic Recall
+unchanged. Optional scheduling, extra tenses and generic Recall
 Cards remain deferred. Verb Memory's objective is to recall a useful present-tense
 sentence and change its verb form for a new subject while preserving its meaning.
 This supports [B.C. Core French Grade 8](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french)
@@ -244,18 +243,13 @@ Start with a six-card verb picker designed without scrolling at 320 × 640 throu
 480 × 854. Each card shows how many of its six subject forms were recalled
 without help. Study a translated model, then switch all six subjects in a freshly
 mixed order, choosing among every distinct form of that verb. Correct and incorrect
-choices give explanatory feedback; retries are unlimited. Next, study each subject's
-spelling model and **Hide & spell**: finish the word with a prefix shown, then spell
-with a shorter prefix, then recall the whole form. Regular verbs begin with their
-stem shown; irregular forms begin with all but the last letter shown. These are
-letter supports, not syllable or morpheme divisions. Each subject has its own model,
-review and retry. **Spelling steps** also opens this practice directly.
-The four-chunk sentence builder remains an optional alternative.
+choices give explanatory feedback; retries are unlimited. Then build the model
+sentence from four chunks.
 A separate **Check my memory**
-challenge asks for all six verb forms without a word bank, one meaningful sentence
-at a time. Review this form gives the exact translated model; retries are unlimited.
-Only a correct first answer without review records independent recall. A miss or
-review clears that subject's previous recall flag; a fresh check can restore it.
+round covers all six verb forms without a word bank, one meaningful sentence at a
+time: say the form, **Show form**, then choose **Got it** or **Not yet** (missed
+forms come back). Only a first-try **Got it** records independent recall; **Not
+yet** clears that subject's previous flag. It is the learner's own check.
 Partial counts persist, and completing games alone never earns a recall flag.
 Counts are a recall snapshot, not a claim of memorization or mastery.
 Practise again rotates the model across all six subjects and revisits prior patterns.
@@ -292,12 +286,11 @@ jump is added to make his attempt clear. The park and picnic stories now follow
 one sequence without branching. Use **Stories** to switch stories.
 The objective is to recognize familiar words and phrases in a simple French
 story and independently recall their English meaning in that context.
-Tap any French word for its authored contextual meaning, open **Phrase meanings**
-for a chunk, or choose **Translate whole sentence** for the full translation.
-**Show English** fades phrases containing previously seen words into tappable
-French rather than repeating their English automatically; explicit translation
-always remains available. Idioms such as *Il a faim* mean “He is hungry” as a
-phrase, rather than a word-for-word dictionary substitution.
+Story sentences show one phrase per line. Say or guess the meaning, then tap a
+line to show its English; **English** toggles the whole sentence without moving
+the French. **‹**, the speaker and **Next** stay in the footer. Idioms such as
+*Il a faim* mean “He is hungry” as a phrase, rather than a word-for-word
+dictionary substitution.
 This connects to [B.C. Grade 6 Core French](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french)
 competencies to comprehend simple stories and key information in simple texts.
 There is no classification legend, duplicate word bank or manual “known” marking.
@@ -305,11 +298,11 @@ There is no classification legend, duplicate word bank or manual “known” mar
 not; opening a meaning or the bank does not add views. Counts persist locally
 across reloads. Word forms are normalized for case and apostrophe typography;
 phrase/meaning pairs keep different contextual meanings separate.
-Choose a word in the bank to see its French form and sentence, then enter its
-English meaning. A first correct answer without help records “Recalled this
-time”; wrong answers or model review clear that flag and give explanatory feedback
-with unlimited retry. Supported retries never count as independent recall.
-No typed answers are saved, and neither views nor recall flags claim mastery.
+**Practise words** (or tapping a word in the bank) gives short rounds: see the
+word highlighted in its sentence, say the meaning, **Show meaning**, then **Got
+it** or **Not yet**. Missed words come back before the round ends. A first-try
+**Got it** records “Recalled”; **Not yet** clears it. This is the learner's own
+check, and neither views nor recall flags claim mastery.
 Reset takes two taps, touches only Stories memory, and storage failure is
 reported without blocking play. Translation controls never navigate.
 Each sentence visit starts with English hidden; replay and reload restart reading
@@ -436,24 +429,18 @@ recall remains available alongside the guided chapter journey.
 ### Repetition and a no-tile memory check
 
 **Memory check** in study, or **Check my memory** after either practice route,
-asks for the exact French sentence from its English meaning with no word bank.
-Its objective is to retrieve the chapter's familiar sentence structure to
-express that meaning in French, supporting the existing Grades 6–8 B.C. Core
-French curriculum mapping below. The chapter sentence remains the correct model.
-Picture the scene, write the sentence and **Check**. Words, order, accents and
-punctuation matter; capitalization, whitespace, straight/curly apostrophes and
-equivalent Unicode accent encodings do not change the answer.
+shows only the English meaning. Its objective is to retrieve the chapter's
+familiar sentence structure to express that meaning in French, supporting the
+existing Grades 6–8 B.C. Core French curriculum mapping below. Picture the scene,
+say the sentence aloud or silently, **Show sentence**, compare, then choose
+**Got it** or **Not yet** (hides it again). No typing is needed.
 
-Incorrect or empty answers give feedback and unlimited retries; **Review model**
-reveals the French and concept without awarding a successful check, keeping any
-written attempt visible for comparison. Rule is
-always available for review, but using it labels a later correct answer as
-assisted. **Try again** hides the model and clears the attempt. **Use chunks**
-returns to supported practice, and **Play games** or **Play again** repeats the
-guided chapter journey. No speech, vocabulary or spelling suggestions appear
-during the hidden check; the revealed model has optional on-device speech.
+Rule is always available, but using it labels the result “Remembered with
+review.” **Use chunks** returns to supported practice, and **Play games** or
+**Play again** repeats the guided chapter journey. No speech or vocabulary
+appears during the hidden check; the revealed model has optional on-device speech.
 
-A correct answer means **recalled this time**, not mastery or lasting memory.
+**Got it** is the learner's own check, not verified mastery or lasting memory.
 For a practical stopping point, check without help, then voluntarily revisit
 after a break or tomorrow. No timer, score, streak, mandatory schedule or
 completion award is added. Checks and answers stay in-session and are never

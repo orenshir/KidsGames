@@ -43,6 +43,11 @@ async function noScroll(page) {
   expect(await page.locator('main').evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1)
 }
 
+async function selfCheck(page, answer = 'Got it') {
+  await page.getByRole('button', { name: 'Show form' }).click()
+  await page.getByRole('button', { name: answer }).click()
+}
+
 test('companion contracts validate authored content and reject malformed entries', () => {
   expect(() => validateVerbs(verbs)).not.toThrow()
   stories.forEach((item) => expect(() => validateStory(item)).not.toThrow())
@@ -74,7 +79,7 @@ test('companion contracts validate authored content and reject malformed entries
     (data) => { data.sentences[0].chunks[0].en = '' },
     (data) => { data.sentences[2].next = 'missing' },
     (data) => { data.sentences[0].chunks[0].words.pop() },
-    (data) => { data.sentences[0].chunks[0].words[0].answers = [] },
+    (data) => { data.sentences[0].chunks[0].words[0].en = '' },
   ]) {
     const data = clone(parkStory); mutate(data)
     expect(() => validateStory(data)).toThrow(/Story /)
@@ -236,9 +241,9 @@ test('Verb Memory revisits every subject and offers review or skipping without p
     await page.getByRole('button', { name: 'Check sentence' }).click()
     await page.getByRole('button', { name: 'Check my memory' }).click()
     for (let check = 0; check < 6; check++) {
-      await page.locator('#answer').fill(forms[(round + check + 3) % 6].answer)
-      await page.getByRole('button', { name: 'Check form' }).click()
-      await page.getByRole('button', { name: check === 5 ? 'See recall summary' : 'Next subject' }).click()
+      await page.getByRole('button', { name: 'Show form' }).click()
+      await expect(page.locator('#view .hint')).toContainText(forms[(round + check + 3) % 6].answer)
+      await page.getByRole('button', { name: 'Got it' }).click()
     }
     await page.getByRole('button', { name: 'Practise again' }).click()
   }
@@ -257,35 +262,23 @@ test('Verb Memory records only independent recall, allows review, and resets wit
   await page.goto('./verb-patterns/')
   await page.locator('[data-verb="1"]').click()
   await page.getByRole('button', { name: 'Check my memory' }).click()
-  await page.locator('#answer').fill('sommes')
+  await page.getByRole('button', { name: 'Show form' }).focus()
   await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: 'Next subject' }).click()
-  await page.locator('#answer').fill('etes')
   await page.keyboard.press('Enter')
-  await expect(page.locator('#feedback')).toContainText('Not quite')
-  await page.locator('#answer').fill('êtes')
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#view')).toContainText('Practised with help')
+  await selfCheck(page, 'Not yet')
   await page.getByRole('button', { name: 'Verbs', exact: true }).click()
   await expect(page.locator('[data-verb="1"]')).toContainText('1/6 forms recalled')
   await page.reload()
   await expect(page.locator('[data-verb="1"]')).toContainText('1/6 forms recalled')
   await page.locator('[data-verb="1"]').click()
   await page.getByRole('button', { name: 'Check my memory' }).click()
-  await page.getByRole('button', { name: 'Review this form' }).click()
-  await expect(page.locator('#feedback')).toContainText('Nous sommes à la maison.')
-  await page.locator('#answer').fill('sommes')
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#view')).toContainText('Practised with help')
-  await page.getByRole('button', { name: 'Verbs', exact: true }).click()
-  await expect(page.locator('[data-verb="1"]')).toContainText('Not checked yet')
-  await page.locator('[data-verb="1"]').click()
-  await page.getByRole('button', { name: 'Check my memory' }).click()
-  for (let round = 0; round < 6; round++) {
-    await page.locator('#answer').fill(verbs[1].tenses[0].forms[(round + 3) % 6].answer)
-    await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: round === 5 ? 'See recall summary' : 'Next subject' }).click()
-  }
+  await selfCheck(page, 'Not yet')
+  for (let round = 0; round < 5; round++) await selfCheck(page, 'Got it')
+  await expect(page.getByRole('heading', { name: 'Memory check · 1 to go' })).toBeVisible()
+  await selfCheck(page, 'Got it')
+  await expect(page.locator('#view')).toContainText('5/6 forms recalled')
+  await page.getByRole('button', { name: 'Check again' }).click()
+  for (let round = 0; round < 6; round++) await selfCheck(page)
   await expect(page.locator('#view')).toContainText('6/6 forms recalled')
   await page.getByRole('button', { name: 'Verbs', exact: true }).click()
   await page.getByRole('button', { name: 'Reset recall' }).click()
@@ -304,16 +297,12 @@ test('Verb Memory merges recall changes across open instances', async ({ page, c
   await other.goto('./verb-patterns/')
   await page.locator('[data-verb="1"]').click()
   await page.getByRole('button', { name: 'Check my memory' }).click()
-  await page.locator('#answer').fill('sommes')
-  await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: 'Next subject' }).click()
+  await selfCheck(page)
   await page.getByRole('button', { name: 'Verbs', exact: true }).click()
 
   await other.locator('[data-verb="0"]').click()
   await other.getByRole('button', { name: 'Check my memory' }).click()
-  await other.locator('#answer').fill('jouons')
-  await other.keyboard.press('Enter')
-  await other.getByRole('button', { name: 'Next subject' }).click()
+  await selfCheck(other)
   await other.getByRole('button', { name: 'Verbs', exact: true }).click()
   await expect(page.locator('[data-verb="0"]')).toContainText('1/6 forms recalled')
   await expect(page.locator('[data-verb="1"]')).toContainText('1/6 forms recalled')
@@ -335,8 +324,7 @@ test('Verb Memory keeps playing when progress storage fails', async ({ page }) =
   await expect(page.locator('#status')).toContainText('Could not load')
   await page.locator('[data-verb="0"]').click()
   await page.getByRole('button', { name: 'Check my memory' }).click()
-  await page.locator('#answer').fill('jouons')
-  await page.keyboard.press('Enter')
+  await selfCheck(page)
   await expect(page.locator('#status')).toContainText('Progress saving unavailable')
   await page.getByRole('button', { name: 'Verbs', exact: true }).click()
   await expect(page.locator('[data-verb="0"]')).toContainText('1/6 forms recalled')
@@ -344,7 +332,7 @@ test('Verb Memory keeps playing when progress storage fails', async ({ page }) =
 
 for (const width of [320, 480]) {
   for (const [index, verb] of verbs.entries()) {
-    test(`Verb Memory mixes all ${verb.infinitive} variations and fades spelling support at ${width}px offline`, async ({ page, context }) => {
+    test(`Verb Memory mixes all ${verb.infinitive} variations without typing at ${width}px offline`, async ({ page, context }) => {
       test.setTimeout(90000)
       const forms = verb.tenses[0].forms
       await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
@@ -379,44 +367,15 @@ for (const width of [320, 480]) {
         await page.getByRole('button', { name: 'Next subject' }).click()
       }
       expect(new Set(subjects).size).toBe(6)
-      for (let round = 0; round < 6; round++) {
-        const model = await page.locator('.sentence').textContent()
-        const form = forms.find((item) => sentence(item.chunks) === model)
-        expect(form.subject_id).toBe(subjects[round])
-        await page.getByRole('button', { name: 'Hide & spell' }).click()
-        let previousLength = form.answer.length
-        while (true) {
-          await expect(page.locator('[data-speak]')).toHaveCount(0)
-          const input = page.locator('#spelling-answer')
-          const prefix = await input.getAttribute('data-prefix')
-          expect(prefix.length).toBeLessThan(previousLength)
-          previousLength = prefix.length
-          if (round === 0 && prefix) {
-            await input.fill('wrong')
-            await page.keyboard.press('Enter')
-            await expect(input).toHaveValue('wrong')
-            await expect(page.locator('#feedback')).toContainText('Not quite')
-            await page.getByRole('button', { name: 'Review this form' }).click()
-            await expect(page.locator('.sentence')).toHaveText(model)
-            await page.getByRole('button', { name: 'Hide & spell' }).click()
-            await expect(page.locator('#spelling-answer')).toBeEmpty()
-          }
-          await page.locator('#spelling-answer').fill(form.answer.slice(prefix.length))
-          await page.keyboard.press('Enter')
-          await expect(page.locator('.sentence')).toHaveText(model)
-          await fits(page)
-          if (!prefix) break
-          await page.getByRole('button', { name: 'Less support' }).click()
-        }
-        await page.getByRole('button', { name: round === 5 ? 'Finish spelling' : 'Next subject' }).click()
-      }
-      await expect(page.getByRole('heading', { name: 'Spelling practice complete' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Sentence builder' })).toBeVisible()
+      for (const slot of [0, 1, 2, 3]) await page.locator(`[data-part="${slot}"]`).click()
+      await page.getByRole('button', { name: 'Check sentence' }).click()
       expect(await page.evaluate(() => localStorage.getItem('verb-patterns-recall-v1'))).toBeNull()
       await page.getByRole('button', { name: 'Check my memory' }).click()
       for (let round = 0; round < 6; round++) {
-        await page.locator('#answer').fill(forms[(round + 3) % 6].answer)
-        await page.keyboard.press('Enter')
-        await page.getByRole('button', { name: round === 5 ? 'See recall summary' : 'Next subject' }).click()
+        await expect(page.locator('[data-speak], input, textarea')).toHaveCount(0)
+        await selfCheck(page)
+        await fits(page)
       }
       await expect(page.locator('#view')).toContainText('6/6 forms recalled')
       await page.getByRole('button', { name: 'Verbs', exact: true }).click()
@@ -430,43 +389,6 @@ for (const width of [320, 480]) {
     })
   }
 }
-
-test('Verb Memory spelling accepts equivalent accents but requires correct accents and can restart directly', async ({ page }) => {
-  await page.goto('./verb-patterns/')
-  await page.locator('[data-verb="1"]').click()
-  await page.evaluate(() => { Math.random = () => 0.99 })
-  await page.getByRole('button', { name: 'Spelling steps' }).click()
-  while (!(await page.locator('.sentence').textContent()).startsWith('Vous')) {
-    const model = await page.locator('.sentence').textContent()
-    const form = verbs[1].tenses[0].forms.find((item) => sentence(item.chunks) === model)
-    await page.getByRole('button', { name: 'Hide & spell' }).click()
-    while (true) {
-      const prefix = await page.locator('#spelling-answer').getAttribute('data-prefix')
-      await page.locator('#spelling-answer').fill(form.answer.slice(prefix.length))
-      await page.keyboard.press('Enter')
-      if (!prefix) break
-      await page.getByRole('button', { name: 'Less support' }).click()
-    }
-    await page.getByRole('button', { name: 'Next subject' }).click()
-  }
-  await page.getByRole('button', { name: 'Hide & spell' }).click()
-  while (await page.locator('#spelling-answer').getAttribute('data-prefix')) {
-    const prefix = await page.locator('#spelling-answer').getAttribute('data-prefix')
-    await page.locator('#spelling-answer').fill('êtes'.slice(prefix.length))
-    await page.keyboard.press('Enter')
-    await page.getByRole('button', { name: 'Less support' }).click()
-  }
-  await page.locator('#spelling-answer').fill('etes')
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#feedback')).toContainText('Not quite')
-  await page.locator('#spelling-answer').fill('ÊTES'.normalize('NFD'))
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#feedback')).toContainText('spelling fits')
-  await page.getByRole('button', { name: 'Verbs', exact: true }).click()
-  await page.locator('[data-verb="1"]').click()
-  await page.getByRole('button', { name: 'Spelling steps' }).click()
-  await expect(page.getByRole('heading', { name: 'Spelling model · 1/6' })).toBeVisible()
-})
 
 for (const width of [320, 360, 390, 480]) {
   test(`Verb Memory verb picker fits ${width}px without scrolling`, async ({ page }) => {
@@ -518,7 +440,7 @@ test('French Paths speaks visible French independently of reading and answers', 
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
   expect(await page.evaluate(() => window.speechTest.last.rate)).toBe(0.75)
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText(start.fr)
+  await expect(page.locator('.phrase-fr')).toHaveText(start.chunks.map((part) => part.fr))
   expect(await page.evaluate(() => window.speechTest.spoken)).toEqual([
     { text: story.title, voice: 'Canadian', lang: 'fr-CA' },
     { text: start.fr, voice: 'Canadian', lang: 'fr-CA' },
@@ -634,25 +556,16 @@ for (const width of [320, 480]) {
         for (const slot of [0, 1, 2, 3]) await page.locator(`[data-part="${slot}"]`).click()
         await page.getByRole('button', { name: 'Check sentence' }).click()
         await page.getByRole('button', { name: 'Check my memory' }).click()
-        await expect(page.locator('[data-part], [data-choice], [data-speak], details')).toHaveCount(0)
-        await page.locator('#answer').fill('wrong')
-        await page.keyboard.press('Enter')
-        await expect(page.locator('#feedback')).toContainText('Not quite')
-        await expect(page.locator('#answer')).toHaveValue('wrong')
-        await fits(page)
-        await page.locator('#answer').fill(forms[3].answer)
-        await page.keyboard.press('Enter')
+        await expect(page.locator('[data-part], [data-choice], [data-speak], details, input')).toHaveCount(0)
         await expect(page.locator('#view')).toContainText(forms[3].meaning)
-        await expect(page.locator('#feedback')).toContainText('fits the new subject')
-        await expect(page.locator('#view')).toContainText('Practised with help')
+        await page.getByRole('button', { name: 'Show form' }).click()
+        await expect(page.locator('.sentence')).toContainText(forms[3].answer)
         await fits(page)
-        for (let check = 1; check < 6; check++) {
-          await page.getByRole('button', { name: 'Next subject' }).click()
-          await page.locator('#answer').fill(forms[(check + 3) % 6].answer)
-          await page.keyboard.press('Enter')
+        await page.getByRole('button', { name: 'Not yet' }).click()
+        for (let check = 1; check < 7; check++) {
+          await selfCheck(page)
           await fits(page)
         }
-        await page.getByRole('button', { name: 'See recall summary' }).click()
         await expect(page.locator('#view')).toContainText('5/6 forms recalled')
         await fits(page)
         await page.getByRole('button', { name: 'Practise again' }).click()
@@ -674,15 +587,14 @@ for (const width of [320, 480]) {
     await page.reload()
     for (const [index, sentence] of story.sentences.entries()) {
       await expect(page.locator('h1')).toBeFocused()
-      await expect(page.locator('#view p[lang="fr"]')).toHaveText(sentence.fr)
-      const toggle = page.locator('[data-toggle]')
-      await toggle.focus()
+      await expect(page.locator('.phrase-fr')).toHaveText(sentence.chunks.map((part) => part.fr))
+      const phrase = page.locator('.phrase').first()
+      await phrase.focus()
       await page.keyboard.press('Enter')
-      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-      await expect(toggle).toBeFocused()
-      await page.getByRole('button', { name: 'Translate whole sentence' }).click()
-      await expect(page.locator('#translation')).toHaveText(sentence.en)
-      await expect(page.locator('#translation')).toBeVisible()
+      await expect(phrase).toHaveAttribute('aria-expanded', 'true')
+      await expect(phrase).toBeFocused()
+      await page.getByRole('button', { name: 'Show English' }).click()
+      await expect(page.locator('.phrase-en').last()).toBeVisible()
       await fits(page)
       await page.getByRole('button', { name: index === story.sentences.length - 1 ? 'Finish story' : 'Next sentence' }).click()
     }
@@ -690,17 +602,18 @@ for (const width of [320, 480]) {
     await expect(page.locator('[data-answer]')).toHaveCount(0)
     await fits(page)
     await page.getByRole('button', { name: 'Review story' }).click()
-    await expect(page.locator('#translation')).not.toBeVisible()
+    await expect(page.locator('.phrase-en').first()).toBeHidden()
     await page.goForward()
     await expect(page.locator('h1')).toHaveText('The end')
     await page.getByRole('button', { name: 'Read again' }).click()
-    await expect(page.locator('[data-toggle]')).toHaveAttribute('aria-expanded', 'false')
-    await page.locator('[data-toggle]').click()
-    await page.locator('[data-toggle]').click()
-    await expect(page.locator('[data-toggle]')).toHaveAttribute('aria-expanded', 'false')
+    const first = page.locator('.phrase').first()
+    await expect(first).toHaveAttribute('aria-expanded', 'false')
+    await first.click()
+    await first.click()
+    await expect(first).toHaveAttribute('aria-expanded', 'false')
     await page.getByRole('button', { name: 'Next sentence' }).click()
     await page.getByRole('button', { name: 'Previous sentence' }).click()
-    await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
+    await expect(page.locator('.phrase-fr').first()).toHaveText(story.sentences[0].chunks[0].fr)
     const storiesButton = page.getByRole('button', { name: 'Stories', exact: true })
     await expect(storiesButton).toHaveText('Stories')
     await storiesButton.focus()
@@ -709,7 +622,7 @@ for (const width of [320, 480]) {
     await page.getByRole('button', { name: 'Read story' }).click()
     await page.getByRole('button', { name: 'Next sentence' }).click()
     await page.reload()
-    await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
+    await expect(page.locator('.phrase-fr').first()).toHaveText(story.sentences[0].chunks[0].fr)
   })
 }
 
@@ -720,17 +633,18 @@ test('story history stays navigable across a replay boundary', async ({ page }) 
   }
   await expect(page.locator('h1')).toHaveText('The end')
   await page.getByRole('button', { name: 'Read again' }).click()
-  await page.locator('[data-toggle]').first().click()
+  await page.locator('.phrase').first().click()
   await page.getByRole('button', { name: 'Next sentence' }).click()
+  const opening = (index) => expect(page.locator('.phrase-fr').first()).toHaveText(story.sentences[index].chunks[0].fr)
   await page.goBack()
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
+  await opening(0)
   await page.goBack()
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
-  await expect(page.locator('[data-toggle]').first()).toHaveAttribute('aria-expanded', 'false')
+  await opening(0)
+  await expect(page.locator('.phrase').first()).toHaveAttribute('aria-expanded', 'false')
   await page.goForward()
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
+  await opening(0)
   await page.goForward()
-  await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)
+  await opening(1)
 })
 
 for (const app of apps) {
@@ -784,7 +698,7 @@ for (const app of apps) {
     await expect(page.locator('h1')).toBeVisible()
     if (app === 'branching-stories') {
       await page.getByRole('button', { name: 'Next sentence' }).click()
-      await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)
+      await expect(page.locator('.phrase-fr')).toHaveText(story.sentences[1].chunks.map((part) => part.fr))
     } else if (app === 'verb-patterns') {
       await expect(page.locator('#status')).toContainText('Progress saving unavailable')
     } else {

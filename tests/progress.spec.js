@@ -51,12 +51,11 @@ test('memory checks work with blocked storage and do not save answers', async ({
   await page.goto('./')
   await page.locator('[data-id="time_frames"]').click()
   await page.locator('[data-action="retrieve"]').click()
-  const model = chapters[0].anchor_chunks.map((chunk) => chunk.text).join(' ')
-  await page.locator('#recall-answer').fill(model)
+  await page.locator('[data-action="retrieve-reveal"]').click()
   await page.locator('[data-action="retrieve-check"]').click()
   await expect(page.locator('.retrieval-feedback')).toContainText('without the model this time')
   await page.locator('[data-action="retrieve"]').click()
-  await expect(page.locator('#recall-answer')).toHaveValue('')
+  await expect(page.locator('.result-sentence, .retrieval textarea')).toHaveCount(0)
 })
 
 test('malformed saved progress repairs storage after the next successful save', async ({ page }) => {

@@ -25,8 +25,8 @@ p { margin: .65rem 0; }
 .pairs section { display: grid; align-content: start; gap: .5rem; min-width: 0; }
 [aria-pressed="true"] { border-width: 4px; background: #e4eedf; }
 .feedback { border: 2px solid #597b6a; padding: .65rem; margin-top: .65rem; background: #edf3e7; }
-label { display: block; margin: .65rem 0; }
-input { width: 100%; min-height: 48px; border: 2px solid #597b6a; padding: .5rem; border-radius: .4rem; }
+.answer { color: #155d54; }
+.answer button { font-size: 1rem; vertical-align: middle; }
 footer { padding: .4rem .6rem; padding-bottom: max(.4rem, env(safe-area-inset-bottom)); display: flex; gap: .5rem; background: #e8efe9; border-top: 1px solid #597b6a; }
 footer button { flex: 1; min-height: 52px; min-width: 0; }
 .primary { color: #fff; background: #163d32; }

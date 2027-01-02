@@ -117,14 +117,14 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 - `word-garden/` adds thematic vocabulary, not the retired `word-families/`
   route. Its validated content owns bilingual words, objectives, B.C. Grades
   6–8 connections and sentence models. Study → meaning choices → three-pair
-  matching → typed recall → sentence transfer is retryable; games are also
+  matching → say-then-reveal recall → sentence transfer is retryable; games are also
   selectable separately. It shares explanation and speech helpers, saves no
   learner state and uses only `word-garden-` caches. Pages staging awaits
   authorization.
 
 - `french-scroll/` offers an endless, low-pressure one-card-at-a-time flip journey
   (topics follow each other and wrap, with a next-topic button) with
-  optional listening and supported/typed pattern checks. It imports chapter
+  optional listening and pattern checks. It imports chapter
   validation, speech and DOM helpers and loads `petit-ancrage/puzzles.json`
   directly; do not duplicate its curriculum. It saves no reading or learner
   state. `topics.js` supplements missing B.C. Grades 6–8 content categories with
@@ -135,10 +135,9 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Petit Ancrage resources.
 
 - `verb-patterns/` contains Verb Memory: a no-scroll six-verb picker, translated
-  sentence study, six mixed subject-switch rounds, progressively faded spelling
-  supports for every subject, optional exact four-chunk building and
-  independent six-subject retrieval. Recall flags record only first correct
-  answers without help; misses/review clear the subject flag. Progress counts are
+  sentence study, six mixed subject-switch rounds, optional exact four-chunk building and
+  say-then-reveal six-subject retrieval. Recall flags record only first-try
+  "Got it" answers; "Not yet" clears the subject flag. Progress counts are
   snapshots, not mastery claims. Only recalled subject IDs per verb persist in
   `verb-patterns-recall-v1`; reset takes two taps and storage failure never blocks play.
   Its `content.js` owns verb forms, sentences, translations and word-family clues.
@@ -148,12 +147,12 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   and must not change anchor storage. The retired `word-families/` route is not
   staged; its old caches must not be deleted by other apps.
   French Paths uses linear stories with authored contextual sentence/phrase/word
-  meanings. It automatically saves word/phrase exposure counts and independent
-  French-to-English meaning-recall flags in `french-paths-memory-v1`, never answers.
-  Count once per word or phrase per sentence visit, not per render or translation
-  tap. Fade previously seen English help but always allow explicit translation.
-  Views are not knowledge; misses or model review clear independent recall flags,
-  supported retries do not earn them, and reset requires two taps.
+  meanings. It shows one phrase per line with tap-to-reveal English that never
+  shifts the French, and saves word/phrase exposure counts and say-then-reveal
+  meaning-recall flags in `french-paths-memory-v1`, never answers.
+  Count once per word or phrase per sentence visit, not per render or reveal
+  tap. Views are not knowledge; "Not yet" clears recall flags, retries in the
+  same round do not earn them, and reset requires two taps.
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
   directory. Its worker caches only directory files, never app routes, and leaves
@@ -266,12 +265,12 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   free. Show the original sentence, English meaning, and concept after recall,
   not a scorecard or fanfare.
   Optional Memory check retrieves the full French sentence from its English
-  meaning without tiles. Accept case/whitespace/apostrophe typography and
-  Unicode-equivalent accents, but require the correct words, order, accents
-  and punctuation. Rule-assisted success is labelled; model review never
-  awards success. Retry clears answers; results can repeat the guided games.
+  meaning without tiles: say it, show the model, then Got it or Not yet.
+  Rule-assisted success is labelled; results can repeat the guided games.
   Checks are session-only, never persisted or awarded chapter completion.
   "Recalled this time" is not a claim of mastery or lasting memory.
+- **No typing** in any app: use tap choices, chunk building or say-then-reveal
+  self-check where missed items return.
 - Persistence key is `bc-french-anchor-progress-v1`. Save only chapter
   completions and sound preference, not scores, review schedules, or daily history.
   Ignore legacy stars/queue/history fields and drop them on the next save,

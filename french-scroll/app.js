@@ -88,16 +88,11 @@ function studyCard(card) {
     </div>` : ''}`
 }
 
-function practiceCard(card, index) {
+function practiceCard(card) {
   const { before, after } = card.sentence
   return `<p class="prompt" lang="fr">${escape(before)}<strong class="answer-slot">___</strong>${escape(after)}</p>
-    <form>
-      <label class="sr-only" for="answer-${index}">Remember the missing French word or phrase</label>
-      <input id="answer-${index}" name="answer" placeholder="Missing word" autocomplete="off" autocapitalize="none" spellcheck="false" />
-      ${iconButton('check', 'Check word', 'type="submit"')}
-    </form>
     <details ${card.kind === 'Try with support' ? 'open' : ''}>
-      <summary>Word choices</summary>
+      <summary>${card.kind === 'Try with support' ? 'Word choices' : 'Say it first, then choose'}</summary>
       <div class="choices">${card.choices.map((word) => `<button type="button" data-action="choose" data-word="${escape(word)}" lang="fr">${escape(word)}</button>`).join('')}</div>
     </details>
     <div class="feedback" role="status"></div>
@@ -113,7 +108,7 @@ function cardMarkup(card, index) {
   return `<article tabindex="-1" data-index="${index}" aria-label="${escape(card.kind)}: ${escape(card.chapter.title)}">
     <div class="card-body">
       ${card.kind !== 'Sentence' ? `<p class="eyebrow">${escape(card.kind)}</p>` : ''}
-      ${card.sentence ? practiceCard(card, index) : studyCard(card)}
+      ${card.sentence ? practiceCard(card) : studyCard(card)}
       <p class="speech-note" hidden></p>
       <a class="skip-toolbar" href="#menu-button">Skip to toolbar</a>
     </div>
@@ -148,29 +143,21 @@ function showModel(article, word) {
   article.querySelector('[data-action="listen"]').hidden = false
   article.querySelector('[data-action="retry"]').hidden = false
   article.querySelector('[data-action="reveal"]').hidden = true
-  article.querySelector('form').hidden = true
   article.querySelector('details').hidden = true
   article.querySelector('[data-action="retry"]').focus()
 }
 
 function check(article, word) {
   const card = cardAt(Number(article.dataset.index))
-  const normalize = (value) => value.trim().normalize('NFC').replace(/’/g, "'").toLocaleLowerCase('fr')
-  const correct = answers(card).find((answer) => normalize(answer) === normalize(word))
   const feedback = article.querySelector('.feedback')
-  if (correct) {
-    showModel(article, correct)
+  if (answers(card).includes(word)) {
+    showModel(article, word)
     feedback.innerHTML = explanationMarkup('Yes — that fits.')
   } else {
     audio.stopSpeech()
-    feedback.innerHTML = explanationMarkup(`${word.trim() ? 'Not quite.' : 'Enter a word or use Word choices.'} ${card.sentence.why} Compare the model, then retry.`)
+    feedback.innerHTML = explanationMarkup(`Not quite. ${card.sentence.why} Compare the model, then retry.`)
   }
 }
-
-feed.addEventListener('submit', (event) => {
-  event.preventDefault()
-  check(event.target.closest('article'), new FormData(event.target).get('answer'))
-})
 
 feed.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]')
@@ -194,14 +181,12 @@ feed.addEventListener('click', (event) => {
     article.querySelector('.answer-slot').textContent = '___'
     article.querySelector('.model').hidden = true
     article.querySelector('.feedback').textContent = ''
-    article.querySelector('input').value = ''
-    article.querySelector('form').hidden = false
     article.querySelector('details').hidden = false
     article.querySelector('details').open = card.kind === 'Try with support'
     article.querySelector('[data-action="listen"]').hidden = true
     button.hidden = true
     article.querySelector('[data-action="reveal"]').hidden = false
-    article.querySelector('input').focus()
+    article.querySelector('summary').focus()
   }
   if (action === 'listen' || action === 'read-explanation') {
     const note = article.querySelector('.speech-note')

@@ -1,4 +1,4 @@
-import { families, validateFamilies, normalize, shuffle } from './content.js'
+import { families, validateFamilies, shuffle } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
 import { createAudio } from '../petit-ancrage/audio.js'
 
@@ -21,9 +21,10 @@ let picked = []
 let matched = new Set()
 let feedback = ''
 let solved = false
-let assisted = false
 let returning = false
-let answer = ''
+let queue = []
+let missed = new Set()
+let shown = false
 
 const button = (action, label, attrs = '') => `<button data-action="${action}" ${attrs}>${label}</button>`
 const sentence = (context) => context.before + group.words[context.index].fr + context.after
@@ -34,12 +35,15 @@ const speak = (text) => button('speak', '♪', `data-text="${escape(text)}" aria
 function prepareRound() {
   feedback = ''
   solved = false
-  assisted = false
-  answer = ''
+  shown = false
   picked = []
   matched = new Set()
   if (phase === 'meaning') {
     const target = order[round]
+    options = shuffle([target, ...shuffle(order.filter((index) => index !== target)).slice(0, 2)])
+  }
+  if (phase === 'context') {
+    const target = group.contexts[round].index
     options = shuffle([target, ...shuffle(order.filter((index) => index !== target)).slice(0, 2)])
   }
   if (phase === 'pairs') {
@@ -54,6 +58,8 @@ function start(mode) {
   returning = false
   round = 0
   order = shuffle(group.words.map((_, index) => index))
+  queue = [...order]
+  missed = new Set()
   prepareRound()
   render()
 }
@@ -91,8 +97,16 @@ function render(focus = true) {
     actions.innerHTML = button('games', 'Play again', 'class="primary"') + button('home', 'New family')
   } else {
     const total = phase === 'context' ? group.contexts.length : phase === 'pairs' ? Math.ceil(order.length / 3) : order.length
-    html = `<h1>${names[phase]}</h1><p>${escape(group.title)} · ${round + 1} of ${total}</p>`
-    if (phase === 'meaning') {
+    html = `<h1>${names[phase]}</h1><p>${escape(group.title)} · ${phase === 'recall' ? `${queue.length} to go` : `${round + 1} of ${total}`}</p>`
+    if (phase === 'recall') {
+      const target = group.words[queue[0]]
+      html += explanation('Say the French word, then check. Include the article if you studied one.') +
+        `<p class="word">${escape(target.en)}</p>
+        <div id="feedback" role="status">${shown ? `<p class="word answer"><span lang="fr">${escape(target.fr)}</span> ${speak(target.fr)}</p>` : ''}</div>`
+      actions.innerHTML = button('games', 'Games') + (shown
+        ? button('missed', 'Not yet') + button('knew', 'Got it', 'class="primary"')
+        : button('show', 'Show French', 'class="primary"'))
+    } else if (phase === 'meaning') {
       html += `${explanation('Connect the French word to its English meaning. Choose a meaning; you can retry or review.') }
         <p class="word" lang="fr">${escape(wordAt().fr)}</p>
         <div class="choices">${options.map((index) => button('meaning', escape(group.words[index].en),
@@ -105,28 +119,51 @@ function render(focus = true) {
           aria-pressed="${picked.some((pick) => pick.side === side && pick.index === index)}"
           ${matched.has(index) ? 'disabled' : ''}`)).join('')}</section>`).join('')}</div>`
     } else {
-      const context = phase === 'context' ? group.contexts[round] : null
-      html += explanation(context ? 'Use the English meaning to complete the French sentence, without a word bank.'
-        : 'Retrieve the French word from its English meaning, without choices. Include the article if you studied one.')
-      html += `<p class="word">${escape(context ? context.meaning : wordAt().en)}</p>`
-      if (context) html += `<p lang="fr">${escape(context.before)}<strong>___</strong>${escape(context.after)}</p>`
-      html += `<form id="word-answer"><label for="answer">${context ? 'Missing French word or expression' : 'French word or expression'}</label>
-        <input id="answer" name="answer" lang="fr" autocomplete="off" autocapitalize="none" spellcheck="false"
-          value="${escape(answer)}" ${solved ? 'disabled' : ''} aria-describedby="feedback" /></form>`
-      if (!solved) actions.innerHTML += '<button type="submit" form="word-answer" class="primary">Check</button>'
+      const context = group.contexts[round]
+      html += `${explanation('Choose the French that completes the sentence.')}
+        <p class="word">${escape(context.meaning)}</p>
+        <p lang="fr">${escape(context.before)}<strong>___</strong>${escape(context.after)}</p>
+        <div class="choices">${options.map((index) => button('complete', escape(group.words[index].fr),
+          `data-index="${index}" lang="fr" ${solved ? 'disabled' : ''}`)).join('')}</div>`
     }
-    html += `<div id="feedback" ${feedback ? 'class="feedback"' : ''} role="status">${explanation(feedback)}</div>`
-    if (solved && phase !== 'pairs') {
-      const text = phase === 'context' ? sentence(group.contexts[round]) : wordAt().fr
-      html += `<p lang="fr">${escape(text)} ${speak(text)}</p>`
+    if (phase !== 'recall') {
+      html += `<div id="feedback" ${feedback ? 'class="feedback"' : ''} role="status">${explanation(feedback)}</div>`
+      if (solved && phase !== 'pairs') {
+        const text = phase === 'context' ? sentence(group.contexts[round]) : wordAt().fr
+        html += `<p lang="fr">${escape(text)} ${speak(text)}</p>`
+      }
+      if (phase === 'pairs' && feedback && !solved) actions.innerHTML += button('clear-pair', 'Try another pair')
+      actions.innerHTML += solved ? button('next', 'Continue', 'class="primary"') : button('review', 'Review model')
+      actions.innerHTML += button('games', 'Games')
     }
-    if (phase === 'pairs' && feedback && !solved) actions.innerHTML += button('clear-pair', 'Try another pair')
-    actions.innerHTML += solved ? button('next', 'Continue', 'class="primary"') : button('review', 'Review model')
-    actions.innerHTML += button('games', 'Games')
   }
   view.innerHTML = html + '<p id="speech-note" role="status" hidden></p>'
   if (focus) { view.scrollTop = 0; view.focus() }
   if (feedback) view.querySelector('#feedback')?.scrollIntoView({ block: 'nearest' })
+}
+
+function advance() {
+  const next = modes[modes.indexOf(phase) + 1]
+  if (next) start(next)
+  else { phase = 'result'; render() }
+}
+
+function answerRecall(known) {
+  const index = queue.shift()
+  if (!known) { missed.add(index); queue.push(index) }
+  if (!queue.length) { advance(); return }
+  shown = false
+  render()
+}
+
+function checkContext(index) {
+  if (solved) return
+  const context = group.contexts[round]
+  const target = group.words[context.index]
+  solved = index === context.index
+  feedback = solved ? `That fits: ${target.fr} (${target.en}). ${context.why}`
+    : `Try again: ${group.words[index].fr} means ${group.words[index].en}. ${context.why}`
+  render()
 }
 
 function checkMeaning(index) {
@@ -160,29 +197,6 @@ function checkPair(index, side) {
   render()
 }
 
-view.addEventListener('submit', (event) => {
-  event.preventDefault()
-  if (solved || !['recall', 'context'].includes(phase)) return
-  answer = new FormData(event.target).get('answer')
-  const context = phase === 'context' ? group.contexts[round] : null
-  const target = context ? group.words[context.index] : wordAt()
-  solved = normalize(answer) === normalize(target.fr)
-  if (solved) {
-    feedback = `${assisted ? 'Recalled with review' : 'Recalled this time'}: ${target.fr} (${target.en}).`
-    if (context) feedback += ` ${context.why}`
-  } else {
-    assisted = true
-    feedback = `Try again: ${target.en} is ${target.fr}. Keep its accents, article and punctuation.`
-    if (context) feedback += ` ${context.why}`
-  }
-  render()
-  if (!solved) {
-    view.querySelector('input').focus()
-    view.querySelector('input').select()
-    view.querySelector('#feedback').scrollIntoView({ block: 'nearest' })
-  }
-})
-
 document.addEventListener('click', (event) => {
   const control = event.target.closest('[data-action]')
   if (!control || control.disabled) return
@@ -203,28 +217,30 @@ document.addEventListener('click', (event) => {
   else if (action === 'mode') { start(control.dataset.mode); return }
   else if (action === 'meaning') { checkMeaning(Number(control.dataset.index)); return }
   else if (action === 'pair') { checkPair(Number(control.dataset.index), Number(control.dataset.side)); return }
+  else if (action === 'complete') { checkContext(Number(control.dataset.index)); return }
+  else if (action === 'knew' || action === 'missed') { answerRecall(action === 'knew'); return }
+  else if (action === 'show') {
+    shown = true
+    render(false)
+    actions.querySelector('[data-action="knew"]').focus()
+    return
+  }
   else if (action === 'clear-pair') { picked = []; feedback = '' }
   else if (action === 'review') {
-    if (['recall', 'context'].includes(phase)) answer = view.querySelector('input').value
     view.dataset.returnPhase = phase
     studyIndex = phase === 'context' ? group.contexts[round].index : phase === 'pairs' ? left.find((index) => !matched.has(index)) : order[round]
     phase = 'study'
     returning = true
-    assisted = true
   } else if (action === 'return') {
     phase = view.dataset.returnPhase
     returning = false
-    answer = ''
     feedback = ''
     picked = []
   } else if (action === 'next' && solved) {
     round++
     const total = phase === 'context' ? group.contexts.length : phase === 'pairs' ? Math.ceil(order.length / 3) : order.length
-    if (round === total) {
-      const next = modes[modes.indexOf(phase) + 1]
-      if (next) { start(next); return }
-      phase = 'result'
-    } else prepareRound()
+    if (round === total) { advance(); return }
+    prepareRound()
   }
   render()
 })

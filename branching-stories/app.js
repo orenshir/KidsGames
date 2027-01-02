@@ -16,16 +16,16 @@ const speechSettings = createSpeechSettings({ stopSpeech, announce: (message) =>
 const MEMORY_KEY = 'french-paths-memory-v1'
 const memory = { words: {}, units: {}, recalled: {} }
 let memoryNote = ''
-let englishOpen = false
 let revealed = new Set()
-let previousViews = {}
 let screen = 'read'
 let check = null
 let resetPending = false
-const allUnits = new Map(stories.flatMap((item) => item.sentences.flatMap(sentenceUnits))
-  .map((unit) => [unitKey(unit), unit]))
-const wordUnits = new Map(stories.flatMap((item) => item.sentences.flatMap((sentence) =>
-  sentence.chunks.flatMap((part) => part.words))).map((unit) => [unitKey(unit), unit]))
+const ROUND_SIZE = 6
+const FILLERS = new Set(['un', 'une', 'le', 'la', 'les', 'des', 'du', 'et', 'il', 'elle', 'léa', 'sam'])
+const allSentences = stories.flatMap((item) => item.sentences)
+const allUnits = new Map(allSentences.flatMap(sentenceUnits).map((unit) => [unitKey(unit), unit]))
+const wordsIn = (sentences) => sentences.flatMap((sentence) => sentence.chunks.flatMap((part) => part.words))
+const wordUnits = new Map(wordsIn(allSentences).map((unit) => [unitKey(unit), unit]))
 
 function loadMemory() {
   try {
@@ -58,9 +58,7 @@ function saveMemory() {
 }
 function enterSentence() {
   screen = 'read'
-  englishOpen = false
   revealed = new Set()
-  previousViews = { ...memory.units }
   if (position >= 0 && position < story.sentences.length) {
     const sentence = story.sentences[position]
     for (const word of new Set((sentence.fr.match(wordPattern) || []).map(normalize))) {
@@ -72,56 +70,85 @@ function enterSentence() {
     saveMemory()
   }
 }
-function wordMarkup(part) {
-  let result = ''
-  let end = 0
-  for (const [index, match] of [...part.fr.matchAll(wordPattern)].entries()) {
-    result += escape(part.fr.slice(end, match.index))
-    const word = part.words[index]
-    result += `<button class="inline-word" data-meaning="${escape(unitKey(word))}" aria-label="Meaning of ${escape(word.fr)}" aria-expanded="${revealed.has(unitKey(word))}">${escape(match[0])}</button>`
-    end = match.index + match[0].length
-  }
-  return result + escape(part.fr.slice(end))
+// English is rendered in place but invisible, so revealing it never moves the text.
+function phraseMarkup(part, index) {
+  const words = part.words.length > 1
+    ? `<span class="phrase-words">${part.words.map((word) =>
+      `<span><span lang="fr">${escape(word.fr)}</span> ${escape(word.en)}</span>`).join(' ')}</span>` : ''
+  return `<button class="phrase" data-phrase="${index}" aria-expanded="${revealed.has(index)}">
+    <span class="phrase-fr" lang="fr">${escape(part.fr)}</span>
+    <span class="phrase-en">${escape(part.en)}</span>${words}</button>`
 }
-function englishMarkup(sentence) {
-  return sentence.chunks.map((part) => {
-    const key = unitKey(part)
-    const seen = previousViews[key] || part.words.some((word) => previousViews[unitKey(word)])
-    return seen && !revealed.has(key)
-      ? `<button class="english-chunk" lang="fr" data-meaning="${escape(key)}" aria-label="Show meaning of ${escape(part.fr)}">${escape(part.fr)}</button>`
-      : `<span>${escape(part.en)}</span>`
-  }).join(' ')
+function updateReveals() {
+  const sentence = story.sentences[position]
+  for (const button of view.querySelectorAll('[data-phrase]')) {
+    button.setAttribute('aria-expanded', String(revealed.has(Number(button.dataset.phrase))))
+  }
+  const all = revealed.size === sentence.chunks.length
+  const toggle = actions.querySelector('[data-action="english"]')
+  toggle.setAttribute('aria-pressed', String(all))
+  toggle.setAttribute('aria-label', all ? 'Hide English' : 'Show English')
 }
 function memoryBank() {
   const words = Object.entries(memory.words).sort(([a], [b]) => a.localeCompare(b, 'fr'))
-  return `<h1 tabindex="-1">Memory bank</h1>${explanationMarkup('Views count each sentence visit, with or without English. Seeing is not remembering. Check a word by recalling its meaning.')}
-    <p>${Object.keys(memory.recalled).length} meanings recalled on independent checks; not a mastery measure.</p>
-    <button data-action="check-memory" ${words.length ? '' : 'disabled'}>Check meanings</button>
+  return `<h1 tabindex="-1">Memory bank</h1>${explanationMarkup('Tap a word to test yourself. ✓ means you knew it first time, by your own check.')}
     <dl class="memory-words">${words.map(([word, count]) => {
       const matches = [...wordUnits.values()].filter((entry) => normalize(entry.fr) === word)
       const unit = matches.find((entry) => memory.units[unitKey(entry)]) || matches[0]
-      return `<div><dt><button data-check="${escape(unitKey(unit))}" lang="fr">${escape(word)}</button></dt><dd>${count} ${count === 1 ? 'view' : 'views'}</dd></div>`
+      const known = matches.some((entry) => memory.recalled[unitKey(entry)])
+      return `<div><dt><button data-check="${escape(unitKey(unit))}" lang="fr">${escape(word)}</button></dt><dd>${known ? '<span aria-label="knew it">✓</span> · ' : ''}${count} ${count === 1 ? 'view' : 'views'}</dd></div>`
     }).join('')}</dl>
     ${resetPending ? '<p>Clear only Stories views and recall checks?</p><button data-action="confirm-reset">Confirm reset</button><button data-action="keep-memory">Keep memory</button>'
     : '<button data-action="reset-memory">Reset memory</button>'}`
 }
-function startCheck(key) {
-  const candidates = [...wordUnits.keys()].filter((entry) => memory.units[entry])
-    .sort((a, b) => Number(Boolean(memory.recalled[a])) - Number(Boolean(memory.recalled[b])))
-  if (!key) key = candidates[0]
-  if (!key) return
-  check = { key, candidates, helped: false, done: false }
+function roundWords(sentences) {
+  const keys = [...new Set(wordsIn(sentences).map(unitKey))].filter((key) =>
+    memory.units[key] && !FILLERS.has(normalize(allUnits.get(key).fr)))
+  return keys.sort((a, b) => Number(Boolean(memory.recalled[a])) - Number(Boolean(memory.recalled[b])))
+    .slice(0, ROUND_SIZE)
+}
+function startCheck(keys) {
+  if (!keys.length) return
+  check = { keys, queue: [...keys], missed: new Set(), shown: false }
   screen = 'check'
   render()
 }
+function answerCheck(known) {
+  const key = check.queue.shift()
+  if (!known) {
+    check.missed.add(key)
+    check.queue.push(key)
+    delete memory.recalled[key]
+  } else if (!check.missed.has(key)) memory.recalled[key] = true
+  check.shown = false
+  saveMemory()
+  render()
+}
 function checkMarkup() {
-  const unit = allUnits.get(check.key)
-  const context = stories.flatMap((item) => item.sentences).find((sentence) => sentenceUnits(sentence).some((part) => unitKey(part) === check.key))
-  return `<h1 tabindex="-1">What does this mean?</h1><p class="recall-word" lang="fr">${escape(unit.fr)}</p>
-    <p lang="fr">${escape(context.fr)}</p><form id="meaning-check"><label for="answer">Meaning in English, in this sentence</label>
-    <input id="answer" autocomplete="off" autocapitalize="off" spellcheck="false" ${check.done ? 'disabled' : ''}>
-    <button ${check.done ? 'disabled' : ''}>Check meaning</button></form>
-    <div id="feedback" role="status"></div><button data-action="review-meaning">Show meaning</button>`
+  if (!check.queue.length) {
+    const first = check.keys.length - check.missed.size
+    return `<h1 tabindex="-1">Round complete</h1><p>You knew ${first} of ${check.keys.length} first time.</p>
+      ${explanationMarkup('This is your own check today, not a mastery score.')}`
+  }
+  const key = check.queue[0]
+  const unit = allUnits.get(key)
+  const context = allSentences.find((sentence) => sentenceUnits(sentence).some((part) => unitKey(part) === key))
+  const words = [...context.fr.matchAll(wordPattern)]
+  const match = words.find((entry) => normalize(entry[0]) === normalize(unit.fr))
+  const marked = match ? `${escape(context.fr.slice(0, match.index))}<mark>${escape(match[0])}</mark>${escape(context.fr.slice(match.index + match[0].length))}` : escape(context.fr)
+  return `<h1 tabindex="-1">What does it mean?</h1><p>${check.queue.length} to go</p>
+    <p class="recall-word" lang="fr">${escape(unit.fr)}</p><p class="recall-context" lang="fr">${marked}</p>
+    <div id="feedback" role="status">${check.shown
+    ? `<p class="recall-meaning">${escape(unit.en)}</p><p>${escape(context.en)}</p>`
+    : '<p class="hint">Say it in your head, then check.</p>'}</div>`
+}
+function checkActions() {
+  if (!check.queue.length) {
+    return `<button data-action="repeat-check">Again</button><button class="primary" data-action="return-reading">Done</button>`
+  }
+  return check.shown
+    ? '<button data-action="missed">Not yet</button><button class="primary" data-action="knew">Got it</button>'
+    : '<button class="primary" data-action="show-meaning">Show meaning</button>'
 }
 const speakerIcon = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
 function speaker(text) {
@@ -202,30 +229,34 @@ function render(focus = true) {
     actions.innerHTML = '<button data-action="return-reading">Back to reading</button>'
   } else if (screen === 'check') {
     view.innerHTML = checkMarkup()
-    actions.innerHTML = '<button data-action="retry-check">Try again</button><button data-action="next-check">Another word</button>'
+    if (check.queue.length) view.querySelector('.recall-word').insertAdjacentHTML('beforeend', ` ${speaker(allUnits.get(check.queue[0]).fr)}`)
+    actions.innerHTML = checkActions()
   } else if (position < 0) {
-    view.innerHTML = `<h1 tabindex="-1">Choose a story</h1>${explanationMarkup('Read at your own pace. Show English whenever you like.')}
+    view.innerHTML = `<h1 tabindex="-1">Choose a story</h1>${explanationMarkup('Read a line. Guess the meaning, then tap to check.')}
       ${stories.map((item, index) => `<section><h2 lang="fr">${escape(item.title)}</h2><p>${escape(item.summary)}</p><button data-story="${escape(item.id)}">${index === 0 ? 'Read story' : `Read <span lang="fr">${escape(item.title)}</span>`}</button></section>`).join('')}`
     actions.innerHTML = ''
   } else if (position === story.sentences.length) {
-    view.innerHTML = `<h1 tabindex="-1">The end</h1><p>${escape(story.credit)}</p><button data-action="check-memory">Check meanings</button>`
-    actions.innerHTML = '<button data-action="replay">Read again</button><button data-action="back">Review story</button>'
+    view.innerHTML = `<h1 tabindex="-1">The end</h1>${explanationMarkup('Now see which words stuck.')}<p>${escape(story.credit)}</p>`
+    actions.innerHTML = '<button data-action="back">Review story</button><button data-action="replay">Read again</button><button class="primary" data-action="check-memory">Practise words</button>'
   } else {
     const sentence = story.sentences[position]
+    const last = position === story.sentences.length - 1
     view.innerHTML = `<div class="spoken-row"><h1 tabindex="-1" lang="fr">${escape(story.title)}</h1>${speaker(story.title)}</div>
-      ${position === 0 ? explanationMarkup(story.model) : ''}
-      <section><div class="spoken-row"><p class="story-sentence" lang="fr">${sentence.chunks.map(wordMarkup).join(' ')}</p>${speaker(sentence.fr)}</div>
-        <button class="translation" data-toggle="english" aria-expanded="${englishOpen}" aria-controls="translation">${englishOpen ? 'Hide' : 'Show'} English</button>
-        <div id="translation" ${englishOpen ? '' : 'hidden'}>${englishMarkup(sentence)}</div>
-        <button class="translation" data-full-translation aria-controls="translation">Translate whole sentence</button>
-        <details><summary>Phrase meanings</summary><div class="phrases">${sentence.chunks.map((part) =>
-          `<button lang="fr" data-meaning="${escape(unitKey(part))}" aria-expanded="${revealed.has(unitKey(part))}">${escape(part.fr)}</button>`).join('')}</div></details>
-        <div id="word-meaning" role="status"></div></section>`
-    actions.innerHTML = `${position > 0 ? '<button data-action="back">Previous sentence</button>' : ''}
-      <button data-action="next">${position === story.sentences.length - 1 ? 'Finish story' : 'Next sentence'}</button>`
+      <p class="progress">${position + 1} of ${story.sentences.length} · Tap a line for English</p>
+      <div class="story-sentence">${sentence.chunks.map(phraseMarkup).join('')}</div>
+      ${position === 0 ? explanationMarkup(story.model) : ''}`
+    actions.innerHTML = `<button class="icon" data-action="back" aria-label="Previous sentence" ${position === 0 ? 'disabled' : ''}>‹</button>
+      <span class="icon">${speaker(sentence.fr)}</span>
+      <button data-action="english" aria-label="Show English" aria-pressed="false">English</button>
+      <button class="primary" data-action="next" aria-label="${last ? 'Finish story' : 'Next sentence'}">${last ? 'Finish' : 'Next'} ›</button>`
   }
+  updateStatus()
   view.scrollTop = 0
   if (focus) view.querySelector('h1').focus()
+}
+// Reading hides routine status, but offline failures must stay visible.
+function updateStatus() {
+  status.hidden = (position >= 0 || screen !== 'read') && !status.textContent.startsWith('Offline')
 }
 function replay(selected = story) {
   session = crypto.randomUUID()
@@ -242,36 +273,18 @@ document.addEventListener('click', (event) => {
     listen(button.dataset.speak)
     return
   }
-  if (button.dataset.toggle) {
-    englishOpen = !englishOpen
-    button.setAttribute('aria-expanded', String(englishOpen))
-    button.textContent = `${englishOpen ? 'Hide' : 'Show'} English`
-    document.getElementById('translation').hidden = !englishOpen
+  if (button.dataset.phrase !== undefined) {
+    const index = Number(button.dataset.phrase)
+    if (!revealed.delete(index)) revealed.add(index)
+    updateReveals()
   }
-  if (button.dataset.meaning) {
-    const unit = allUnits.get(button.dataset.meaning)
-    revealed.add(button.dataset.meaning)
-    button.setAttribute('aria-expanded', 'true')
-    document.querySelector('#word-meaning').innerHTML = `<p><span lang="fr">${escape(unit.fr)}</span> — ${escape(unit.en)}</p>`
-    if (button.classList.contains('english-chunk')) {
-      const meaning = document.createElement('span')
-      meaning.textContent = unit.en
-      button.replaceWith(meaning)
-      document.querySelector('[data-toggle]').focus()
-    }
-  }
-  if (button.hasAttribute('data-full-translation')) {
-    englishOpen = true
-    const sentence = story.sentences[position]
-    sentence.chunks.forEach((part) => revealed.add(unitKey(part)))
-    document.querySelector('#translation').textContent = sentence.en
-    document.querySelector('#translation').hidden = false
-    const toggle = document.querySelector('[data-toggle]')
-    toggle.textContent = 'Hide English'
-    toggle.setAttribute('aria-expanded', 'true')
+  if (button.dataset.action === 'english') {
+    const count = story.sentences[position].chunks.length
+    revealed = new Set(revealed.size === count ? [] : Array.from({ length: count }, (_, index) => index))
+    updateReveals()
   }
   if (button.dataset.story) replay(stories.find((item) => item.id === button.dataset.story))
-  if (button.dataset.check) startCheck(button.dataset.check)
+  if (button.dataset.check) startCheck([button.dataset.check])
   if (button.dataset.action === 'next') {
     position++
     enterSentence(); save(); render()
@@ -281,52 +294,23 @@ document.addEventListener('click', (event) => {
   if (button.id === 'leave') { position = -1; screen = 'read'; save(); render() }
   if (button.id === 'memory-bank') { screen = 'bank'; resetPending = false; render() }
   if (button.dataset.action === 'return-reading') { screen = 'read'; render() }
-  if (button.dataset.action === 'check-memory') startCheck()
-  if (button.dataset.action === 'retry-check') {
-    check.helped = true
-    check.done = false
-    render()
-    document.querySelector('#answer').focus()
+  if (button.dataset.action === 'check-memory') startCheck(roundWords(story.sentences))
+  if (button.dataset.action === 'repeat-check') startCheck(check.keys)
+  if (button.dataset.action === 'show-meaning') {
+    check.shown = true
+    render(false)
+    actions.querySelector('[data-action="knew"]').focus()
   }
-  if (button.dataset.action === 'next-check') {
-    const index = check.candidates.indexOf(check.key)
-    startCheck(check.candidates[(index + 1) % check.candidates.length])
-  }
-  if (button.dataset.action === 'review-meaning') {
-    check.helped = true
-    delete memory.recalled[check.key]
-    saveMemory()
-    document.querySelector('#feedback').innerHTML = explanationMarkup(`Meaning here: ${allUnits.get(check.key).en}. Try again with this meaning in mind.`)
-  }
+  if (button.dataset.action === 'knew') answerCheck(true)
+  if (button.dataset.action === 'missed') answerCheck(false)
   if (button.dataset.action === 'reset-memory') { resetPending = true; render() }
   if (button.dataset.action === 'keep-memory') { resetPending = false; render() }
   if (button.dataset.action === 'confirm-reset') {
     memory.words = {}; memory.units = {}; memory.recalled = {}
-    previousViews = {}; revealed.clear(); englishOpen = false
+    revealed.clear()
     resetPending = false
     saveMemory(); render()
   }
-})
-document.addEventListener('submit', (event) => {
-  if (event.target.id !== 'meaning-check') return
-  event.preventDefault()
-  if (check.done) return
-  const unit = allUnits.get(check.key)
-  const answer = normalize(document.querySelector('#answer').value)
-  const correct = (unit.answers || [unit.en]).some((meaning) => normalize(meaning) === answer)
-  if (correct) {
-    if (!check.helped) memory.recalled[check.key] = true
-    check.done = true
-    document.querySelector('#answer').disabled = true
-    event.target.querySelector('button').disabled = true
-  } else {
-    check.helped = true
-    delete memory.recalled[check.key]
-  }
-  saveMemory()
-  document.querySelector('#feedback').innerHTML = explanationMarkup(correct
-    ? `${check.helped ? 'Practised with help' : 'Recalled this time'}. Meaning here: ${unit.en}.`
-    : `Not quite. Meaning here: ${unit.en}. Try again; there is no limit.`)
 })
 window.addEventListener('popstate', (event) => {
   // Entries from before a replay or reload are rewritten in place, so newer entries stay valid.
@@ -360,5 +344,6 @@ async function boot() {
       status.textContent = 'Saved for offline. Reading stays in this session.'
     } catch { status.textContent = 'Offline saving unavailable. Stay online for reloads.' }
   } else status.textContent = 'Offline saving unavailable in this browser.'
+  updateStatus()
 }
 boot()

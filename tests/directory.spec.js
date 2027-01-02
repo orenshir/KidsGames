@@ -122,7 +122,9 @@ for (const width of [320, 480]) {
       await expect(page.locator('h1')).toBeVisible()
       if (app === 'french-scroll') await page.getByRole('button', { name: 'Menu and topics' }).click()
       if (app === 'word-garden') await page.getByRole('button', { name: 'Open menu' }).click()
-      await expect(page.getByText(/Saved for offline/)).toBeVisible()
+      // French Paths hides routine status while a story is open.
+      if (app === 'branching-stories') await expect(page.locator('#status')).toContainText('Saved for offline')
+      else await expect(page.getByText(/Saved for offline/)).toBeVisible()
       await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toContain(`/${app}/sw.js`)
       await page.goto('./')
     }

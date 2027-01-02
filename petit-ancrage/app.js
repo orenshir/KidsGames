@@ -437,29 +437,20 @@ function beginRetrieval() {
   session = { seed: session.seed }
   screen = 'retrieval'
   lastRuleTag = null
-  round = { revealed: false, answer: '', feedback: '', correct: false, usedReview: false }
+  round = { revealed: false, feedback: '', correct: false, usedReview: false }
   focusAfterRender = true
   renderRetrieval()
 }
 function checkRetrieval() {
-  if (round.revealed) return
-  const normalize = (text) => text.normalize('NFC').toLocaleLowerCase('fr')
-    .replaceAll('’', "'").replace(/\s+/gu, ' ').replace(/\s*([,.;:!?])\s*/gu, '$1').trim()
-  if (!round.answer.trim()) {
-    round.feedback = 'Write the French sentence before checking, or review the model.'
-  } else if (normalize(round.answer) !== normalize(keySentence())) {
-    round.feedback = 'Not yet. Check the words, order, accents and punctuation. Retry or review the model.'
-  } else {
-    const assisted = round.usedReview
-    // Browser Back restores this hidden attempt after the model has been seen.
-    round.usedReview = true
-    round = { ...round, revealed: true, correct: true, usedReview: assisted,
-      feedback: assisted ? 'Correct with rule review. Try a fresh check without help.'
-        : 'You recalled the sentence without the model this time.' }
-    focusAfterRender = true
-  }
+  if (screen !== 'retrieval' || !round.revealed || round.correct) return
+  const assisted = round.usedReview
+  // Browser Back restores this hidden attempt after the model has been seen.
+  round.usedReview = true
+  round = { ...round, correct: true, usedReview: assisted,
+    feedback: assisted ? 'Remembered with rule review. Try a fresh check without help.'
+      : 'You recalled the sentence without the model this time.' }
+  focusAfterRender = true
   renderRetrieval()
-  if (!round.correct) $('#recall-answer').focus()
   announce(round.feedback)
 }
 function check() {
@@ -515,7 +506,7 @@ function openRule() {
       'Read the English meaning and concept. Say the French sentence aloud, hide it, and rebuild that exact sentence once.',
       'Before recall, Arrange sentence offers an optional 3 × 3 sliding puzzle: eight sentence pieces and one empty cell. Read row by row. Skip to recall whenever you like.',
       'During recall, tap Show sentence · 2s whenever you need a reminder. There are no scores or penalties.',
-      'Check my memory asks you to write the exact French sentence from its English meaning, without tiles. Check it, retry or review the model. Play games for more practice, then try a fresh check. A correct answer means recalled this time, not remembered forever; revisit after a break or tomorrow.',
+      'Check my memory: say the French sentence from its English meaning, then show it and choose Got it or Not yet. Play games for more practice, then try a fresh check. Got it means recalled this time, not remembered forever; revisit after a break or tomorrow.',
       'Start chapter adds an English/Hebrew word builder, an eight-piece word slide, optional pattern practice one sentence at a time, Busted!, and optional memory pairs. Tap slide cards to hear their French words or phrases. Skip pattern practice whenever you like. The word builder saves chapter completion.',
       'Busted! is separate optional proofreading: tap traps and choose repairs, or use No Bugs · Valid for a clean note. ␠ marks a space. Missed rules stay on this device for spaced review; points and streaks last only for that set of notes.',
     ].map(explanationMarkup).join('')}`)
@@ -598,9 +589,6 @@ const {
 
 watchOverflow($('#view'), $('#view-scroll-hint'))
 watchOverflow($('#drawer-content'), $('#drawer-scroll-hint'))
-document.addEventListener('input', (event) => {
-  if (screen === 'retrieval' && event.target.id === 'recall-answer') round.answer = event.target.value
-})
 $('#home').addEventListener('click', home)
 $('#rule').addEventListener('click', openRule)
 $('#close-drawer').addEventListener('click', () => {
@@ -650,9 +638,10 @@ document.addEventListener('click', (event) => {
   if (name === 'retrieve' && chapter) return beginRetrieval()
   if (name === 'retrieve-reveal' && screen === 'retrieval' && !round.revealed) {
     hidePeek()
+    const usedReview = round.usedReview
     round.usedReview = true
-    round = { ...round, revealed: true,
-      feedback: 'Compare your attempt with the model. Notice missing words or changed order.' }
+    round = { ...round, usedReview, revealed: true,
+      feedback: 'Compare it with what you said. Did you have every word in order?' }
     focusAfterRender = true
     renderRetrieval()
     return announce('Model revealed. Compare it with what you remembered.')

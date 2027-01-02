@@ -57,6 +57,7 @@ test.describe('native sentence speech', () => {
         await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
         await page.goto(`../${app}/`)
         if (app === 'french-scroll') await expect(page.locator('#offline')).toContainText('Saved for offline')
+        else if (app === 'branching-stories') await expect(page.locator('#status')).toContainText('Saved for offline')
         else await expect(page.getByText(/Saved for offline/).first()).toBeVisible()
         await page.evaluate(() => navigator.serviceWorker.ready)
         await context.setOffline(true)

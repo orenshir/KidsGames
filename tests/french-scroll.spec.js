@@ -29,6 +29,12 @@ async function view(page, index) {
   return article
 }
 
+async function chooseWord(article, word) {
+  const details = article.locator('details')
+  if (await details.getAttribute('open') === null) await details.locator('summary').click()
+  await article.getByRole('button', { name: word, exact: true }).click()
+}
+
 async function showMeaning(article) {
   await article.locator('[data-action="meaning"]').click()
 }
@@ -313,10 +319,8 @@ test('offers supported practice, explanatory retry, independent retrieval and an
   await article.getByRole('button', { name: 'Try again' }).click()
   article = await view(page, index + 1)
   await expect(article.locator('details')).not.toHaveAttribute('open', '')
-  await article.getByRole('button', { name: 'Check word' }).click()
-  await expect(article.locator('.feedback')).toContainText('Enter a word')
-  await article.locator('input').fill('  JOUER  ')
-  await article.locator('input').press('Enter')
+  await expect(article.locator('input, textarea')).toHaveCount(0)
+  await chooseWord(article, 'jouer')
   await expect(article.locator('.feedback')).toContainText('Yes')
   await expect(article.locator('.answer-slot')).toHaveText('jouer')
   await page.getByRole('button', { name: 'Next topic' }).click()
@@ -334,8 +338,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     const article = await view(page, index)
     const valid = cards[index].sentence.valid_choice
     const answer = Array.isArray(valid) ? valid[0] : valid
-    await article.locator('input').fill(answer)
-    await article.getByRole('button', { name: 'Check word' }).click()
+    await chooseWord(article, answer)
     await expect(article.locator('.feedback')).toContainText('Yes')
     await page.evaluate(() => {
       for (let step = 0; step < 64; step++) document.querySelector('#next').click()
@@ -352,7 +355,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     })
     await expect(article).toHaveAttribute('data-index', String(index))
     await expect(article.locator('.answer-slot')).toHaveText('___')
-    await expect(article.locator('input')).toHaveValue('')
+    await expect(article.locator('input, textarea')).toHaveCount(0)
     await expect(article.locator('.feedback')).toBeEmpty()
   })
 
@@ -397,11 +400,10 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     const cards = createCards([chapters[0]])
     const index = cards.length - 1
     const article = await view(page, index)
-    await article.locator('input').fill('wrong')
-    await article.getByRole('button', { name: 'Check word' }).click()
+    const invalid = cards[index].choices.find((choice) => ![cards[index].sentence.valid_choice].flat().includes(choice))
+    await chooseWord(article, invalid)
     await expect(article.locator('.feedback')).toContainText('Not quite.')
-    await article.locator('input').fill(cards[index].sentence.valid_choice)
-    await article.getByRole('button', { name: 'Check word' }).click()
+    await chooseWord(article, cards[index].sentence.valid_choice)
     await expect(article.locator('.feedback')).toContainText('Yes')
     await page.getByRole('button', { name: 'Next topic' }).click()
     await page.keyboard.press('ArrowLeft')
@@ -410,7 +412,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await article.getByRole('button', { name: 'Try again' }).click()
     await expect(article.locator('.answer-slot')).toHaveText('___')
     await expect(article.locator('.feedback')).toBeEmpty()
-    await expect(article.locator('input')).toBeFocused()
+    await expect(article.locator('summary')).toBeFocused()
   })
 }
 
@@ -437,13 +439,11 @@ test('accepts every authored valid candidate and explains incorrect candidates',
       const valid = Array.isArray(card.sentence.valid_choice) ? card.sentence.valid_choice : [card.sentence.valid_choice]
       const invalid = card.choices.find((choice) => !valid.includes(choice))
       if (invalid) {
-        await article.locator('input').fill(invalid)
-        await article.getByRole('button', { name: 'Check word' }).click()
+        await chooseWord(article, invalid)
         await expect(article.locator('.feedback')).toContainText(`Not quite. ${card.sentence.why}`)
       }
       for (const candidate of valid) {
-        await article.locator('input').fill(candidate)
-        await article.getByRole('button', { name: 'Check word' }).click()
+        await chooseWord(article, candidate)
         await expect(article.locator('.answer-slot')).toHaveText(candidate)
         await expect(article.locator('.model')).toContainText(card.sentence.why)
         await article.getByRole('button', { name: 'Try again' }).click()
@@ -475,14 +475,12 @@ for (const [topicIndex, topic] of topics.entries()) {
       const article = await view(page, index)
       const valid = card.sentence.valid_choice
       const invalid = card.choices.find((choice) => choice !== valid)
-      await article.locator('input').fill(invalid)
-      await article.getByRole('button', { name: 'Check word' }).click()
+      await chooseWord(article, invalid)
       await expect(article.locator('.feedback')).toContainText(`Not quite. ${card.sentence.why}`)
       await article.getByRole('button', { name: 'Show model' }).click()
       await expect(article.locator('.answer-slot')).toHaveText(valid)
       await article.getByRole('button', { name: 'Try again' }).click()
-      await article.locator('input').fill(valid.replace(/’/g, "'"))
-      await article.locator('input').press('Enter')
+      await chooseWord(article, valid)
       await expect(article.locator('.feedback')).toContainText('Yes')
       await expect(article.locator('.model')).toContainText(card.sentence.why)
       await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeInViewport()
@@ -676,6 +674,7 @@ test('listens on demand with local Canadian French and cancels on card, meaning 
 })
 
 test('reloads offline and completes the reading, check and retry loop without changing other caches or progress', async ({ page, context }) => {
+  test.setTimeout(60000)
   await page.goto('./')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.evaluate(async () => {
@@ -700,8 +699,7 @@ test('reloads offline and completes the reading, check and retry loop without ch
     await article.getByRole('button', { name: 'Show model' }).click()
     await article.getByRole('button', { name: 'Try again' }).click()
     const valid = cards[index].sentence.valid_choice
-    await article.locator('input').fill(Array.isArray(valid) ? valid[0] : valid)
-    await article.getByRole('button', { name: 'Check word' }).click()
+    await chooseWord(article, Array.isArray(valid) ? valid[0] : valid)
     await expect(article.locator('.feedback')).toContainText('Yes')
   }
   for (const topic of topics) {
@@ -713,8 +711,7 @@ test('reloads offline and completes the reading, check and retry loop without ch
     await closeMeaning(page)
     const index = cards.findIndex((card) => card.sentence)
     const article = await view(page, index)
-    await article.locator('input').fill(cards[index].sentence.valid_choice)
-    await article.locator('input').press('Enter')
+    await chooseWord(article, cards[index].sentence.valid_choice)
     await expect(article.locator('.feedback')).toContainText('Yes')
   }
   expect(await page.evaluate(() => localStorage.getItem('bc-french-anchor-progress-v1'))).toBe('{"completed":["time_frames"],"sound":false}')

@@ -13,7 +13,7 @@ const apps = [
   { path: './petit-ancrage/', text: '.chapter', ready: '.chapter', action: '#thumb-zone button', status: '#status-line' },
   { path: './french-scroll/', text: '#feed .rule', ready: '#feed article', action: '#next', status: '#offline' },
   { path: './verb-patterns/', text: '.verb-grid small', ready: '[data-verb="0"]', action: '[data-verb="0"]', status: '#status' },
-  { path: './branching-stories/', text: '#view p', ready: '#view p[lang="fr"]', action: '[data-toggle]', status: '#status' },
+  { path: './branching-stories/', text: '#view .phrase-fr', ready: '#view .phrase-fr', action: '[data-phrase]', status: '#status' },
 ]
 
 for (const path of ['./petit-ancrage/', './french-scroll/', './verb-patterns/', './branching-stories/', './word-garden/']) {
@@ -110,7 +110,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       await page.keyboard.press('Enter')
       if (app.path === './french-scroll/') await expect(page.locator('#position')).toContainText('2 /')
       if (app.path === './verb-patterns/') await expect(page.getByRole('button', { name: 'Play memory games' })).toBeVisible()
-      if (app.path === './branching-stories/') await expect(page.locator('#translation')).toBeVisible()
+      if (app.path === './branching-stories/') await expect(action).toHaveAttribute('aria-expanded', 'true')
     })
   }
 
@@ -134,18 +134,17 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await readable()
     await page.getByRole('button', { name: 'Close meaning' }).click()
     await expect(first.getByRole('button', { name: 'Read explanation' })).toBeVisible()
-    while (await page.locator('#feed input').count() === 0) {
+    while (await page.locator('#feed .answer-slot').count() === 0) {
       await page.getByRole('button', { name: 'Next', exact: true }).click()
     }
     const practice = page.locator('#feed article')
-    await practice.locator('input').fill('wrong')
-    await practice.getByRole('button', { name: 'Check word' }).click()
+    await practice.getByRole('button', { name: 'joué', exact: true }).click()
     await expect(practice.locator('.feedback')).toContainText('Not quite')
     await readable()
     await practice.getByRole('button', { name: 'Show model' }).click()
     await readable()
     await practice.getByRole('button', { name: 'Try again' }).click()
-    await expect(practice.locator('input')).toHaveValue('')
+    await expect(practice.locator('.answer-slot')).toHaveText('___')
     await readable()
     await page.locator('#next').focus()
     await page.keyboard.press('Enter')

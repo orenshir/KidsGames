@@ -207,28 +207,23 @@ export function createViews({
   function renderRetrieval() {
     const { chapter, round } = getState()
     paint(`<section class="screen results retrieval">
-      <p class="eyebrow">${round.correct ? 'SENTENCE CHECKED' : round.revealed ? 'REVIEW THE MODEL' : 'NO-TILE SENTENCE CHECK'}</p>
-      <div class="masthead"><h1>${round.correct ? (round.usedReview ? 'Correct with review' : 'Recalled this time') : round.revealed ? 'Compare your sentence' : 'Check my memory'}</h1>${round.revealed ? listenButton() : ''}</div>
+      <p class="eyebrow">${round.correct ? 'SENTENCE CHECKED' : round.revealed ? 'COMPARE' : 'SAY IT FROM MEMORY'}</p>
+      <div class="masthead"><h1>${round.correct ? (round.usedReview ? 'Remembered with review' : 'Recalled this time') : round.revealed ? 'Did you have it?' : 'Check my memory'}</h1>${round.revealed ? listenButton() : ''}</div>
       <p id="speech-note" class="subtitle" hidden></p>
       <div class="card"><h2>${escape(chapter.title)}</h2>
         <p class="meaning"><strong>Meaning:</strong> ${escape(chapter.meaning)}</p>
         ${round.revealed ? `<p class="result-sentence" lang="fr">${escape(keySentence())}</p>` : ''}
-        ${round.revealed && !round.correct && round.answer.trim()
-          ? `<p class="attempt"><strong>Your attempt:</strong> <span lang="fr">${escape(round.answer)}</span></p>` : ''}
       </div>
-      ${round.revealed
-        ? `<div class="card rule-card">${explanationMarkup(chapter.micro_rule)}</div>
-          <div class="subtitle">${explanationMarkup(round.correct
-            ? (round.usedReview ? 'Try a fresh check without Rule or the model before stopping.'
-              : 'Done for now? Try again after a break or tomorrow without help. This check does not prove lasting memory.')
-            : 'Read or trace the model. Hide it and try again, or play games for more practice.')}</div>`
-        : `<label for="recall-answer">Write the French sentence from memory</label>
-          <textarea id="recall-answer" lang="fr" rows="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="recall-hint">${escape(round.answer)}</textarea>
-          <div id="recall-hint" class="subtitle">${explanationMarkup('Picture the scene first. Words, accents and punctuation matter; capitals and spacing do not.')}</div>`}
+      ${round.correct ? `<div class="card rule-card">${explanationMarkup(chapter.micro_rule)}</div>
+          <div class="subtitle">${explanationMarkup(round.usedReview ? 'Try a fresh check without Rule before stopping.'
+              : 'Done for now? Try again after a break or tomorrow. This check does not prove lasting memory.')}</div>`
+        : round.revealed ? '' : `<div class="subtitle">${explanationMarkup('Picture the scene, then say the French sentence aloud or in your head.')}</div>`}
       <div class="retrieval-feedback" role="status">${explanationMarkup(round.feedback)}</div>
-    </section>`, round.revealed
+    </section>`, round.correct
       ? action('retrieve', 'Try again', 'primary') + action('journey', 'Play games') + action('home', 'Chapters')
-      : action('start', 'Use chunks') + action('retrieve-check', 'Check', 'primary') + action('retrieve-reveal', 'Review model'))
+      : round.revealed
+        ? action('retrieve', 'Not yet') + action('retrieve-check', 'Got it', 'primary')
+        : action('start', 'Use chunks') + action('retrieve-reveal', 'Show sentence', 'primary'))
   }
 
   return {

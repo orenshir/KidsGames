@@ -122,7 +122,7 @@ test('guided results offer a memory check and repeat the entire games without du
   await goToMemory(page, chapter)
   await page.locator('[data-action="memory-skip"]').click()
   await page.locator('[data-action="retrieve"]').click()
-  await page.locator('#recall-answer').fill(chapter.anchor_chunks.map((chunk) => chunk.text).join(' '))
+  await page.locator('[data-action="retrieve-reveal"]').click()
   await page.locator('[data-action="retrieve-check"]').click()
   await expect(page.locator('.retrieval-feedback')).toContainText('without the model this time')
   await page.locator('[data-action="journey"]').click()

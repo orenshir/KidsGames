@@ -66,25 +66,25 @@ learning gains from completion alone.
 - `tests/screenshots.spec.js`: opt-in documentation screenshot capture.
 - `tools/serve.mjs`: local static server that exercises subpath hosting.
 - `verb-patterns/`: Verb Memory, merging verb forms and word-family clues into
-  translated sentence games: six mixed subject rounds, progressively faded
-  spelling supports, optional sentence building and independent recall.
+  translated sentence games: six mixed subject rounds, optional sentence building
+  and say-then-reveal recall.
   Its explanations use shared plain-line markup with locally compact spacing.
   The retired `word-families/` route is not staged.
   `branching-stories/` remains independent. They save no
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
-  French Paths now reads three linear stories, offers sentence/phrase/word
-  translations and saves automatic exposure counts and independent French-to-English
+  French Paths now reads three linear stories with phrase-per-line tap-to-reveal
+  English, and saves automatic exposure counts and say-then-reveal
   meaning-recall flags only in `french-paths-memory-v1`. No answers are saved.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
 - `french-scroll/`: endless topic-by-topic card-flip journey sharing Petit Ancrage chapter data,
   validators and on-device speech. `topics.js` adds validated bilingual models
   and vocabulary for all B.C. Grades 6–8 content categories; README maps them.
-  Optional supported/typed pattern checks never
+  Optional pattern checks never
   save progress. Its `french-scroll-` worker caches shared assets too. Pages
   stages it alongside Petit Ancrage.
 - `word-garden/`: thematic vocabulary with bilingual study, meaning choices,
-  three-pair matching, typed recall and sentence transfer. `content.js` validates
+  three-pair matching, say-then-reveal recall and sentence transfer. `content.js` validates
   curriculum-linked models. It shares explanation and speech helpers, stores no
   learner state and prunes only `word-garden-` caches. The retired
   `word-families/` route stays retired. Pages staging awaits authorization.
@@ -127,6 +127,8 @@ the existing CI browser setup is unchanged.
 
 ## Change safeguards
 
+- **No typing.** Learners never type answers in any app. Use tap choices, chunk
+  building, or say-then-reveal self-check (Not yet / Got it, missed items return).
 - All apps and the directory must use system fonts and respect browser default
   font size and zoom. Use scalable font sizes, allow content to scroll when
   enlarged, prevent horizontal overflow, and keep primary actions accessible
@@ -194,12 +196,10 @@ the existing CI browser setup is unchanged.
   Speech settings share 0.5×, 0.75× (default), 1× and 1.25× playback across all
   five apps in the separate `kids-games-speech-rate-v1` key, never learner progress.
   Keep settings available offline and usable for the session when storage fails.
-  Memory check is an optional no-tile full-sentence check from the English
-  meaning. Preserve words, accents and punctuation while accepting case,
-  whitespace, apostrophe typography and Unicode-equivalent accents. Rule
-  review labels success as assisted; model review never awards success.
-  Retry clears the attempt. Games can repeat from results. Checks and answers
-  are session-only, never persisted or counted as mastery/completion.
+  Memory check is an optional no-tile full-sentence self-check from the English
+  meaning: say it, show the model, then Got it or Not yet. Rule review labels
+  success as assisted. Games can repeat from results. Checks are session-only,
+  never persisted or counted as mastery/completion.
   Home has no toolbar. Show sentence · 2s belongs in the recall footer and
   Game effects in Progress. Rule explains sentence chunks before always-expanded
   related examples. Use plain, spaced instruction/example lines with larger,

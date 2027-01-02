@@ -112,20 +112,19 @@ test('complete offline path connects meanings, pairs, recall and contextual tran
     const word = family.words.find((item) => item.en === meaning)
     await expect(page.locator('[data-action="speak"]')).toHaveCount(0)
     await expect(page.locator('main p[lang="fr"]')).toHaveCount(0)
-    if (i === 0) {
-      await page.getByLabel('French word or expression').fill('wrong')
-      await page.getByRole('button', { name: 'Check', exact: true }).click()
-      await expect(page.locator('#feedback')).toContainText(`is ${word.fr}`)
-    }
-    await page.getByLabel('French word or expression').fill(word.fr)
-    await page.getByRole('button', { name: 'Check', exact: true }).click()
-    await expect(page.locator('#feedback')).toContainText(i === 0 ? 'Recalled with review' : 'Recalled this time')
-    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByRole('button', { name: 'Show French' }).click()
+    await expect(page.locator('#feedback')).toContainText(word.fr)
+    await page.getByRole('button', { name: i === 0 ? 'Not yet' : 'Got it' }).click()
   }
+  // The missed word returns before the round ends.
+  await expect(page.getByText('1 to go')).toBeVisible()
+  await page.getByRole('button', { name: 'Show French' }).click()
+  await page.getByRole('button', { name: 'Got it' }).click()
   for (const context of family.contexts) {
     await expect(page.locator('.word')).toHaveText(context.meaning)
-    await page.getByLabel('Missing French word or expression').fill(family.words[context.index].fr)
-    await page.getByRole('button', { name: 'Check', exact: true }).click()
+    await page.locator(`[data-action="complete"]:not([data-index="${context.index}"])`).first().click()
+    await expect(page.locator('#feedback')).toContainText('Try again')
+    await page.locator(`[data-action="complete"][data-index="${context.index}"]`).click()
     await expect(page.locator('#feedback')).toContainText(context.why)
     await expect(page.getByRole('button', { name: /^Hear / })).toHaveCount(1)
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
@@ -133,24 +132,8 @@ test('complete offline path connects meanings, pairs, recall and contextual tran
   await expect(page.getByRole('heading', { name: 'Practice explored' })).toBeVisible()
   await page.getByRole('button', { name: 'Play again' }).click()
   await page.getByRole('button', { name: 'Word recall', exact: true }).click()
-  await expect(page.locator('input')).toHaveValue('')
+  await expect(page.locator('input, textarea')).toHaveCount(0)
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
-})
-
-test('review and retry clear input, keep the same prompt and label assisted success', async ({ page }) => {
-  await openFamily(page, 'Months')
-  await play(page, 'Word recall')
-  const meaning = await page.locator('.word').innerText()
-  const target = families.find((family) => family.id === 'months').words.find((word) => word.en === meaning)
-  await page.locator('input').fill('unfinished')
-  await page.getByRole('button', { name: 'Review model' }).click()
-  await expect(page.locator('.word')).toContainText(target.fr)
-  await page.getByRole('button', { name: 'Try again', exact: true }).click()
-  await expect(page.locator('.word')).toHaveText(meaning)
-  await expect(page.locator('input')).toHaveValue('')
-  await page.locator('input').fill(target.fr.toUpperCase().normalize('NFD'))
-  await page.getByRole('button', { name: 'Check', exact: true }).click()
-  await expect(page.locator('#feedback')).toContainText('Recalled with review')
 })
 
 for (const family of families) {
@@ -159,12 +142,10 @@ for (const family of families) {
     await play(page, 'Use it in a sentence')
     for (const context of family.contexts) {
       await expect(page.locator('.word')).toHaveText(context.meaning)
-      await page.locator('input').fill('wrong')
-      await page.getByRole('button', { name: 'Check', exact: true }).click()
+      await page.locator(`[data-action="complete"]:not([data-index="${context.index}"])`).first().click()
       await expect(page.locator('#feedback')).toContainText(context.why)
-      await page.locator('input').fill(family.words[context.index].fr)
-      await page.getByRole('button', { name: 'Check', exact: true }).click()
-      await expect(page.locator('#feedback')).toContainText('Recalled with review')
+      await page.locator(`[data-action="complete"][data-index="${context.index}"]`).click()
+      await expect(page.locator('#feedback')).toContainText('That fits')
       await page.getByRole('button', { name: 'Continue', exact: true }).click()
     }
     await expect(page.getByRole('heading', { name: 'Practice explored' })).toBeVisible()
@@ -213,11 +194,10 @@ for (const width of [320, 480]) {
       await fit(page)
       await page.getByRole('button', { name: 'Games', exact: true }).click()
       await page.getByRole('button', { name: 'Use it in a sentence', exact: true }).click()
-      for (const answer of ['J’ai faim.', 'Il pleut.']) {
-        await expect(page.locator('footer').getByRole('button', { name: 'Check', exact: true })).toBeInViewport()
-        await page.locator('input').fill(answer)
+      for (const context of families.find((family) => family.title === 'Weather & feelings').contexts) {
+        await page.locator(`[data-action="complete"][data-index="${context.index}"]`).focus()
         await page.keyboard.press('Enter')
-        await expect(page.locator('#feedback')).toContainText('Recalled this time')
+        await expect(page.locator('#feedback')).toContainText('That fits')
         await expect(page.locator('#feedback')).toBeInViewport()
         await fit(page)
         await page.getByRole('button', { name: 'Continue', exact: true }).click()
