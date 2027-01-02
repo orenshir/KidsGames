@@ -100,6 +100,41 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
   }
 }
 
+for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`proofreader feedback fits longer explanations at ${viewport.width}px`, async ({ page }) => {
+  const explanations = {
+    avoir_vs_etre_states: 'Use être (to be) with a describing word: il est fatigué (he is tired), elle est fatiguée (she is tired), elles sont fatiguées (they are tired).',
+    negation_sandwich: "When saying you do not have something, un, une, or des usually changes to de: j'ai un vélo (I have a bike) → je n'ai pas de vélo (I don't have a bike).",
+    preferences_reasons: 'The word for who changes the liking word: je préfère (I prefer), nous préférons (we prefer). After it, keep marcher (to walk) or danser (to dance) just as it is.',
+    comparisons: 'The describing word matches the person or group it describes: Paul est grand (Paul is tall), Marie est grande (Marie is tall), elles sont grandes (they are tall).',
+  }
+  const content = structuredClone(chapters)
+  for (const chapter of content) {
+    if (explanations[chapter.id]) chapter.rule_clauses[chapter.proofreader_cards[0].rule_tag] = explanations[chapter.id]
+  }
+  await page.route('**/puzzles.json', (route) => route.fulfill({ json: content }))
+  await page.setViewportSize(viewport)
+  await page.goto('./')
+  for (const id of Object.keys(explanations)) {
+    const chapter = content.find((item) => item.id === id)
+    await openProofreader(page, chapter)
+    for (const error of chapter.proofreader_cards[0].errors) {
+      await token(page, error.token_index).click()
+      const wrong = error.fixes.findIndex((fix) => fix !== error.correct_fix)
+      await page.locator(`[data-action="proof-fix"][data-index="${wrong}"]`).click()
+      await expect(page.locator('.proof-feedback .rule-clause.highlight')).toHaveText(chapter.rule_clauses[chapter.proofreader_cards[0].rule_tag])
+      await fitsProofreader(page, viewport)
+      await page.locator(`[data-action="proof-fix"][data-index="${error.fixes.indexOf(error.correct_fix)}"]`).click()
+      await expect(token(page, error.token_index)).toHaveClass(/repaired/)
+      await fitsProofreader(page, viewport)
+    }
+    await page.locator('[data-action="proof-check"]').click()
+    await fitsProofreader(page, viewport)
+    await page.locator('#home').click()
+  }
+  })
+}
+
 test('proofreader rejects premature checks and false clean claims without revealing unrelated rules', async ({ page }) => {
   await page.goto('./')
   await openProofreader(page, chapters[2])

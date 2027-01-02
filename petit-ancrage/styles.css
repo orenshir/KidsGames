@@ -252,6 +252,13 @@ dialog::backdrop { background: #132c3399; }
   .role-slot { min-height: 54px; }
   .sentence-well { min-height: 108px; padding: 8px; }
 }
+@media (max-width: 360px) and (max-height: 700px) {
+  main:has(.proofreader) { padding-top: 6px; padding-bottom: 6px; }
+  .proofreader { gap: 3px; }
+  .proof-note { padding: 4px; }
+  .proof-feedback { gap: 3px; }
+  .proof-feedback .rule-clause { padding: 4px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
