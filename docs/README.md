@@ -1,5 +1,8 @@
 # Game screenshots
 
+For the product contract and implementation architecture, see
+[Requirements](requirements.md) and [Design](design.md).
+
 By default, Playwright captures the home screen and the first chapter's entry
 and play views at **480 × 854** (Jelly Star target) and **320 × 640** (smallest
 supported portrait): six images. The optional full run captures every chapter
