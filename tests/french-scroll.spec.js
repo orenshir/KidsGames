@@ -230,16 +230,31 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await expect(lines.locator('.explanation-meaning')).toHaveText('(How do you go to the park?)')
     await expect(lines.locator('.explanation-cue')).toHaveText(['After', 'person', 'before', 'action'])
     const cues = await lines.locator('.explanation-cue').evaluateAll((elements) => elements.map((element) => ({
+      className: element.className,
       size: parseFloat(getComputedStyle(element).fontSize),
       colour: getComputedStyle(element).color,
+      weight: getComputedStyle(element).fontWeight,
+      decoration: getComputedStyle(element).textDecorationLine,
       base: parseFloat(getComputedStyle(element.closest('li')).fontSize),
     })))
-    for (const cue of cues) expect(cue.size).toBeGreaterThan(cue.base)
+    expect(cues.map((cue) => cue.className)).toEqual([
+      'explanation-cue explanation-sequence',
+      'explanation-cue explanation-person',
+      'explanation-cue explanation-sequence',
+      'explanation-cue explanation-action',
+    ])
+    for (const cue of cues) {
+      expect(cue.size).toBeGreaterThan(cue.base)
+      expect(Number(cue.weight)).toBeGreaterThanOrEqual(700)
+      expect(cue.decoration).toContain('underline')
+    }
     expect(cues[1].colour).not.toBe(cues[3].colour)
+    await expect(lines.locator('.explanation-meaning')).toHaveCSS('font-style', 'italic')
     const sizes = await lines.locator('li').evaluateAll((elements) => elements.map((element) =>
       parseFloat(getComputedStyle(element).fontSize)))
     expect(sizes[0]).toBeGreaterThanOrEqual(18)
     expect(sizes[1]).toBeGreaterThan(sizes[0])
+    await expect(lines.locator('.explanation-example')).toHaveCSS('font-weight', '700')
     await showMeaning(article)
     await closeMeaning(page)
     await expect(lines).toBeVisible()

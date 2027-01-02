@@ -35,9 +35,10 @@ export function explanationSpeech(text, french) {
 }
 
 function explanationCues(text) {
-  return text.split(/(\b(?:before|after|use|keep|person|action|not|never|now)\b)/iu).map((part) => {
-    const cue = /^(?:before|after|use|keep|person|action|not|never|now)$/iu.test(part)
-    const kind = /^(?:person|action)$/iu.test(part) ? part.toLowerCase() : 'direction'
+  return text.split(/(\b(?:before|after|person|action|not|never|now)\b)/iu).map((part) => {
+    const cue = /^(?:before|after|person|action|not|never|now)$/iu.test(part)
+    const kind = /^(?:before|after|now)$/iu.test(part) ? 'sequence'
+      : /^(?:not|never)$/iu.test(part) ? 'negation' : part.toLowerCase()
     return cue ? `<strong class="explanation-cue explanation-${kind}">${escape(part)}</strong>` : escape(part)
   }).join('')
 }

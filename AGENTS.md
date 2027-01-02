@@ -19,6 +19,16 @@ same chapter content without making bonus rounds or scores the goal. Design for
 small portrait phones (320 × 640 through 480 × 854, including 3-inch screens),
 with visible primary actions, no horizontal overflow, and thumb-friendly controls.
 
+## Cross-app consistency
+
+Apply shared style and UX changes to Petit Ancrage, French Scroll, Verb Memory,
+and French Paths—not just the first app touched. Reuse shared UI mechanisms
+where practical. Keep teaching principles consistent (explicit models,
+form-to-meaning links, supported practice, explanatory feedback, retry, and
+independent retrieval), but adapt the interaction to each app's purpose. If an
+app needs a different treatment, preserve the principles and document why.
+Validate every affected app.
+
 ## Learning definition of done
 
 Follow the learning design and release criteria in

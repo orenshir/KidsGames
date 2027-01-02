@@ -50,6 +50,46 @@ test('explanations preserve wording, distinguish continued models, and escape au
   await expect(page.locator('.explanation-example')).toHaveCount(0)
 })
 
+test('explanation emphasis marks grammar cues by role, not generic directions', () => {
+  const markup = explanationMarkup('Use the model: je joue (I play). Before now, not never; person and action. Keep practising.')
+  expect(markup).toMatch(/class="explanation-cue explanation-sequence">before<\/strong>/i)
+  expect(markup).toContain('class="explanation-cue explanation-sequence">now</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-negation">not</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-negation">never</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-person">person</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-action">action</strong>')
+  expect(markup).not.toContain('explanation-cue">Use</strong>')
+  expect(markup).not.toContain('explanation-cue">Keep</strong>')
+  expect(markup).toContain('<span class="explanation-meaning">(I play)</span>')
+})
+
+test('all learning apps load the shared explanation visual system', async ({ page }) => {
+  const appURLs = [
+    anchorURL,
+    new URL('../french-scroll/', anchorURL).href,
+    new URL('../verb-patterns/', anchorURL).href,
+    new URL('../branching-stories/', anchorURL).href,
+  ]
+  const markup = explanationMarkup('The person acts. Use the model: je joue (I play).')
+  for (const url of appURLs) {
+    await page.goto(url)
+    await expect(page.locator('link[href$="explanations.css"]')).toHaveCount(1)
+    const styles = await page.evaluate((html) => {
+      const probe = document.createElement('div')
+      probe.innerHTML = html
+      document.body.append(probe)
+      const result = {
+        cueColor: getComputedStyle(probe.querySelector('.explanation-person')).color,
+        exampleWeight: getComputedStyle(probe.querySelector('.explanation-example')).fontWeight,
+        meaningStyle: getComputedStyle(probe.querySelector('.explanation-meaning')).fontStyle,
+      }
+      probe.remove()
+      return result
+    }, markup)
+    expect(styles).toEqual({ cueColor: 'rgb(88, 53, 138)', exampleWeight: '700', meaningStyle: 'italic' })
+  }
+})
+
 test('explanations reset model continuation at accented sentence initials', async ({ page }) => {
   const text = topics.find((topic) => topic.id === 'topic-hobbies').models[0].rule
   await page.setContent(explanationMarkup(text))
