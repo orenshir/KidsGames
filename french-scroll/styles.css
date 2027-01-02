@@ -8,8 +8,8 @@ select, input { min-height: 48px; min-width: 0; width: 100%; font: inherit; bord
 article { min-height: 100%; display: grid; scroll-snap-align: start; border-bottom: 8px solid #dae7df; }
 .card-body { min-width: 0; display: flex; flex-direction: column; background: white; padding: 16px; overflow-wrap: anywhere; }
 .icon { display: grid; place-items: center; width: 52px; min-height: 52px; padding: 0; flex-shrink: 0; }
-.icon svg, .text-action svg { width: 26px; height: 26px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-[aria-expanded="true"].text-action { background: #163b39; color: white; }
+.icon svg { width: 26px; height: 26px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[aria-expanded="true"].icon { background: #163b39; color: white; }
 .notice { padding: 16px; }
 dialog { width: 100%; max-width: 480px; max-height: 90dvh; margin: auto auto 0; overflow-y: auto; border: 0; border-radius: 20px 20px 0 0; padding: 16px; background: #f6f6ee; color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
@@ -30,11 +30,6 @@ button[hidden], [hidden] { display: none !important; }
 .back[hidden] { display: block !important; visibility: hidden; }
 :focus-visible { outline: 3px solid #a4481e; outline-offset: 2px; }
 .study-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.text-action { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; text-align: left; }
-.text-action[data-action="flip"] { display: inline-grid; grid-template-columns: 26px auto; }
-.text-action[data-action="flip"] svg { grid-area: 1 / 1; }
-.text-action[data-action="flip"] span { grid-area: 1 / 2; }
-.label-reserve { visibility: hidden; }
 .card-actions, .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .card-actions { justify-content: flex-end; }
 form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
