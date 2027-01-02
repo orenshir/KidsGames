@@ -1,5 +1,5 @@
 import { validateChapters } from '../petit-ancrage/content.js'
-import { createAppShell } from '../petit-ancrage/speech-settings.js'
+import { createAppShell } from '../shared/speech-settings.js'
 import { escape, explanationMarkup, explanationSpeech } from '../petit-ancrage/dom.js'
 import { createCards, createTopicCards } from './content.js'
 import { topics, validateTopics } from './topics.js'

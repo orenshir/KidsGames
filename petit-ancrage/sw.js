@@ -1,11 +1,12 @@
-const CACHE_NAME = 'petit-ancrage-v48'
+const CACHE_NAME = 'petit-ancrage-v49'
 const CACHE_PREFIX = 'petit-ancrage-'
 const CORE = [
   './', './index.html', './styles.css', './explanations.css', './app.js', './puzzles.json',
   './dom.js', './content.js', './puzzle.js', './progress.js', './audio.js', './views.js',
-  './speech-settings.js', './speech-settings.css', './speech.js',
+  '../shared/speech-settings.js', '../shared/speech-settings.css', '../shared/speech.js',
   './manifest.json', './icon-192.png', './icon-512.png', './tools/make-icons.html',
 ]
+const coreURLs = new Set(CORE.map((path) => new URL(path, self.registration.scope).href))
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()))
@@ -20,7 +21,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return
+  if (request.method !== 'GET' || url.origin !== self.location.origin ||
+      (!url.href.startsWith(self.registration.scope) && !coreURLs.has(url.href))) return
   event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
     const cached = await cache.match(request)
     if (cached) return cached

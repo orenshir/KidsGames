@@ -171,8 +171,8 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 - `app.js` owns navigation, practice controllers, the single-recall loop,
   and localStorage chapter completions and sound preference.
   `views.js` renders home, chapter entry, practice, and the original sentence
-  after completion. `audio.js` owns the Web Audio synth; `speech.js` (on-device
-  speech) and `speech-settings.js` (`createAppShell`) are shared by all five apps;
+  after completion. `audio.js` owns the Web Audio synth; `shared/speech.js` (on-device
+  speech) and `shared/speech-settings.js` (`createAppShell`) are shared by all five apps;
   `content.js` validates chapter data; `puzzle.js` owns deterministic local-date
   seeds, shuffles, and sentence pieces; `dom.js` shares escaped button markup.
   Navigation is identical across apps via `createAppShell`: the top-left control
@@ -222,7 +222,7 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
   pattern ordering and memory decks use that seed.
 - `sw.js` owns cache-first offline delivery with the `petit-ancrage-` cache
-  prefix. The Pages workflow stages root directory files and all four app
+  prefix. The Pages workflow stages root directory files, `shared/`, and all four app
   directories into `_site`, without compiling. The icon maker at
   `petit-ancrage/tools/make-icons.html` generates that app's PNGs using Canvas.
 

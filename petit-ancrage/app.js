@@ -2,7 +2,7 @@ import { $, escape, action, explanationMarkup, explanationSpeech } from './dom.j
 import { validateChapters } from './content.js'
 import { today, hash, shuffle, sentenceBits as splitSentence, adjacentCells } from './puzzle.js'
 import { createSound } from './audio.js'
-import { createAppShell } from './speech-settings.js'
+import { createAppShell } from '../shared/speech-settings.js'
 import { createViews } from './views.js'
 import {
   emptyProgress, loadProgress, saveProgress, loadProofreaderQueue,

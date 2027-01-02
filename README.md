@@ -750,8 +750,8 @@ active chapter before reloading for an update.
 4. Open `https://<username>.github.io/<repo>/`
    (this repository: <https://orenshir.github.io/KidsGames/>).
 
-The workflow tests the app and companions, stages the root directory and all four
-app directories, including the anchor icon maker, in `_site`, then uploads it to Pages.
+The workflow tests the app and companions, stages the root directory, shared assets and
+four app directories, including the anchor icon maker, in `_site`, then uploads it to Pages.
 There is no compilation or bundling.
 The app uses `./` URLs and needs no routing rewrites or repository-name edits.
 The development server's `/KidsGames/` path deliberately exercises subpath
@@ -763,7 +763,7 @@ Playwright is **test-only tooling**, not a shipped application dependency.
 
 Keep edits in the module that owns the responsibility: `petit-ancrage/app.js`
 handles navigation, practice controllers, and persistence; `views.js` renders
-screens; `audio.js` synthesizes effects; `speech.js` and `speech-settings.js`
+screens; `audio.js` synthesizes effects; `shared/speech.js` and `shared/speech-settings.js`
 provide the speech engine and navigation/Menu shared by all apps; `content.js` validates chapters;
 `puzzle.js` handles seeded shuffles and sentence pieces; `dom.js` provides shared
 DOM helpers. These are native ES modules, with no bundling step.

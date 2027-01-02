@@ -55,7 +55,7 @@ learning gains from completion alone.
 - `styles.css`: phone frame and responsive layouts.
 - `app.js`: navigation, practice controllers, and local chapter/rule-review progress.
   `views.js` renders the screens; `audio.js` owns synthesized effects;
-  `speech.js` (speech engine) and `speech-settings.js` (`createAppShell`) are shared by all apps;
+  `shared/speech.js` (speech engine) and `shared/speech-settings.js` (`createAppShell`) are shared by all apps;
   `content.js` validates chapters; `puzzle.js` owns seeded shuffles and sentence
   pieces; `dom.js` shares selectors and escaped button markup.
 - `puzzles.json`: curriculum source of truth for all eight chapters.
@@ -168,7 +168,7 @@ the existing CI browser setup is unchanged.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
   Each app uses its own worker version and cache prefix. Pages staging includes
-  all four app directories alongside the root directory files. Petit Ancrage uses
+  all four app directories and `shared/` alongside the root directory files. Petit Ancrage uses
   `petit-ancrage-` caches; legacy `bc-french-anchor-` caches remain untouched.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.

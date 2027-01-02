@@ -1,6 +1,6 @@
 import { stories, validateStory, wordPattern, normalize, unitKey, sentenceUnits } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
-import { createAppShell } from '../petit-ancrage/speech-settings.js'
+import { createAppShell } from '../shared/speech-settings.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
