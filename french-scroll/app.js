@@ -53,12 +53,12 @@ function move(index) {
 function studyCard(card, index) {
   return `<h2 lang="fr">${escape(card.french)}</h2>
     ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
-    ${card.rule ? `<div class="rule">${explanationMarkup(card.rule)}
-      ${iconButton('listen', 'Read explanation', 'type="button" data-action="read-explanation"')}</div>` : ''}
+    ${card.rule ? `<div class="rule">${explanationMarkup(card.rule)}</div>` : ''}
     <div id="back-${index}" class="back" hidden>
       <p>${escape(card.meaning)}</p>
     </div>
     <div class="card-actions">
+      ${card.rule ? iconButton('listen', 'Read explanation', 'type="button" data-action="read-explanation"') : ''}
       ${iconButton('flip', 'Flip for meaning', `type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}"`)}
       ${iconButton('listen', 'Listen', 'type="button" data-action="listen"')}
     </div>`
