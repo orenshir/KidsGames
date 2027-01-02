@@ -410,8 +410,10 @@ test('guided header anchor peeks work in every exercise and Back restores each r
     await expect(page.locator('#peek')).toBeHidden()
   }
   await peek()
-  await page.getByRole('button', { name: 'Sound: Off' }).click()
-  await expect(page.getByRole('button', { name: 'Sound: On' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.getByRole('button', { name: 'Game effects: Off' }).click()
+  await expect(page.getByRole('button', { name: 'Game effects: On' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Back to practice', exact: true }).click()
   await lockAnchor(page)
   await page.locator('[data-action="builder-next"]').click()
   await peek()

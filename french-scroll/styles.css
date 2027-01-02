@@ -18,9 +18,6 @@ dialog h2 { margin-top: 0; }
 #meaning-dialog form { display: block; float: right; margin-left: 8px; }
 #meaning-dialog h2 { font-size: 1.25rem; }
 #meaning-text { font-size: 1.25rem; }
-.menu-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.menu-actions > * { flex: 1; }
-.menu-actions button { width: 100%; min-height: 52px; }
 #feed .explanation-lines { list-style: none; padding-left: 0; margin-bottom: 0; gap: 8px; }
 #feed .rule-block .explanation-lines { display: block; }
 #feed .rule-block .explanation-lines li + li { margin-top: 8px; }
@@ -32,7 +29,7 @@ p { line-height: 1.45; }
 .rule { font-size: 1rem; }
 .rule-block, .study-text { display: flow-root; }
 .rule-block > .icon { float: left; margin: 0 8px 4px 0; }
-button, summary, .menu-actions a { font: inherit; min-height: 48px; border: 1px solid #6b8580; border-radius: 12px; padding: 10px 12px; background: #f1f5ed; color: #183a38; cursor: pointer; }
+button, summary { font: inherit; min-height: 48px; border: 1px solid #6b8580; border-radius: 12px; padding: 10px 12px; background: #f1f5ed; color: #183a38; cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
 button[hidden], [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid #a4481e; outline-offset: 2px; }
@@ -47,7 +44,6 @@ summary { display: list-item; list-style-position: inside; }
 .feedback, .speech-note { font-size: 1rem; }
 .speech-note { scroll-margin-block: 8px; }
 .feedback:empty { display: none; }
-.menu-actions a { display: block; text-align: center; }
 footer { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 8px; flex-shrink: 0; border-top: 1px solid #c2d3c5; }
 #position { font-size: 1rem; white-space: nowrap; text-align: center; flex: 1; min-width: 0; }
 #offline { font-size: 1rem; }

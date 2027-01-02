@@ -3,6 +3,13 @@ import { anchorURL, chapters, fitsPhone, solveStep, finishSession } from './help
 
 test.use({ baseURL: anchorURL })
 
+async function toggleEffects(page) {
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.locator('#sound').click()
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.app-menu-close').click()
+}
+
 test('storage denial still allows play and synthesized sound toggling', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError') }
@@ -10,10 +17,7 @@ test('storage denial still allows play and synthesized sound toggling', async ({
   })
   await page.goto('./')
   await expect(page.getByText('Progress is session-only', { exact: true })).toBeVisible()
-  await page.locator('[data-action="progress"]').click()
-  await page.locator('#sound').click()
-  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('#close-drawer').click()
+  await toggleEffects(page)
   await page.locator('[data-id="time_frames"]').click()
   await page.locator('[data-action="start"]').click()
   await solveStep(page, chapters[0])
@@ -30,10 +34,7 @@ for (const denial of ['startup', 'after startup']) {
     if (denial === 'startup') await page.addInitScript(denyStorage)
     await page.goto('./')
     if (denial === 'after startup') await page.evaluate(denyStorage)
-    await page.locator('[data-action="progress"]').click()
-    await page.locator('#sound').click()
-    await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
-    await page.locator('#close-drawer').click()
+    await toggleEffects(page)
     await page.locator('[data-id="time_frames"]').click()
     await page.locator('[data-action="start"]').click()
     await solveStep(page, chapters[0])
@@ -123,7 +124,6 @@ test('legacy saves preserve completed chapters and sound but discard gamificatio
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bc-french-anchor-progress-v1')))
   expect(saved).toEqual({ completed: ['time_frames'], sound: true })
   await expect(page.locator('[data-id="time_frames"] small')).toHaveText('✓ Completed')
-  await page.locator('[data-action="progress"]').click()
   await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -168,17 +168,17 @@ test('caches every chapter, prunes old app caches, and completes a session offli
   await expect(page.locator('.result-sentence')).toHaveText(chapters[7].anchor_chunks.map((chunk) => chunk.text).join(' '))
 })
 
-test('game effects in Progress remain in sync when reopening the drawer and reloading', async ({ page }) => {
+test('game effects in the Menu stay in sync when reopening it and reloading', async ({ page }) => {
   await page.goto('./')
-  await page.locator('[data-action="progress"]').click()
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.locator('#sound')).toHaveText('Game effects: Off')
   await page.locator('#sound').click()
   await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('#sound')).toHaveText('Game effects: On')
-  await page.locator('#close-drawer').click()
-  await page.locator('[data-action="progress"]').click()
+  await page.locator('.app-menu-close').click()
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.locator('#sound')).toHaveText('Game effects: On')
   await page.reload()
-  await page.locator('[data-action="progress"]').click()
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
   await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
 })

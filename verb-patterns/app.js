@@ -1,6 +1,6 @@
 import { verbs, validateVerbs, sentence } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
-import { createSpeechSettings } from '../petit-ancrage/speech-settings.js'
+import { createAppShell } from '../petit-ancrage/speech-settings.js'
 import { shuffle } from '../petit-ancrage/puzzle.js'
 
 const view = document.querySelector('#view')
@@ -31,10 +31,8 @@ function spellingPrefixes(form) {
 const progressKey = 'verb-patterns-recall-v1'
 let recalled = {}
 const notices = []
-let utterance = null
-let stopWaitingForVoice = null
-const speechSettings = createSpeechSettings({ stopSpeech, announce: (message) => {
-  document.querySelector('#speech-settings-announcement').textContent = message
+const { listen, stopSpeech, setAtHome } = createAppShell({ announce: (message) => {
+  document.querySelector('#announcement').textContent = message
 } })
 let storageAvailable = true
 function readSavedProgress() {
@@ -95,71 +93,9 @@ function notice() {
   status.textContent = [...notices, storageAvailable ? 'Recall checks save on this device.' : 'Progress saving unavailable. You can still practise.'].join(' ')
 }
 const speakerIcon = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-function stopSpeech() {
-  stopWaitingForVoice?.()
-  if (!utterance) return
-  utterance = null
-  window.speechSynthesis.cancel()
-}
-function frenchVoice() {
-  if (!window.speechSynthesis) return null
-  const voices = window.speechSynthesis.getVoices().filter((voice) =>
-    voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
-  return voices.find((voice) => /^fr[-_]CA$/i.test(voice.lang)) || voices[0]
-}
-function listen(text) {
-  stopSpeech()
-  const note = view.querySelector('#speech-note')
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    if (note) note.textContent = 'Text-to-speech is unavailable on this device.'
-    return
-  }
-  let voice = frenchVoice()
-  if (!voice) {
-    if (note) note.textContent = 'Loading on-device French voices…'
-    const synthesis = window.speechSynthesis
-    const checkVoice = (finished = false) => {
-      voice = frenchVoice()
-      if (voice) {
-        stopWaitingForVoice()
-        listen(text)
-      } else if (finished) {
-        stopWaitingForVoice()
-        if (note) note.textContent = synthesis.getVoices().length
-          ? 'No on-device French voice is ready. Enable or download a French voice in your phone’s speech settings.'
-          : 'Your browser has no speech voices. Check your phone’s French voice settings.'
-      }
-    }
-    const onVoicesChanged = () => checkVoice()
-    const timer = setTimeout(() => checkVoice(true), 2000)
-    stopWaitingForVoice = () => {
-      clearTimeout(timer)
-      synthesis.removeEventListener('voiceschanged', onVoicesChanged)
-      stopWaitingForVoice = null
-    }
-    synthesis.addEventListener('voiceschanged', onVoicesChanged)
-    return
-  }
-  try {
-    const sentence = new SpeechSynthesisUtterance(text)
-    sentence.voice = voice
-    sentence.lang = voice.lang
-    sentence.rate = speechSettings.getRate()
-    sentence.onend = () => { if (utterance === sentence) utterance = null }
-    sentence.onerror = () => {
-      if (utterance !== sentence) return
-      utterance = null
-      if (note) note.textContent = 'Could not play speech. You can still use the written model.'
-    }
-    if (note) note.textContent = ''
-    utterance = sentence
-    window.speechSynthesis.speak(sentence)
-  } catch {
-    if (note) note.textContent = 'Text-to-speech is unavailable right now.'
-  }
-}
 function render(focus = true) {
   stopSpeech()
+  setAtHome(phase === 'home')
   const button = (action, label, disabled = false) => `<button data-action="${action}" ${disabled ? 'disabled' : ''}>${label}</button>`
   if (phase === 'home') {
     view.innerHTML = `<h1 tabindex="-1">Choose a verb</h1><p>Talk about yourself, interests and everyday activities.</p>
@@ -233,7 +169,6 @@ function render(focus = true) {
   if (phase === 'study') view.querySelector('#speech-note').insertAdjacentHTML('beforebegin', `<div class="bank">${button('start-spelling', 'Spelling steps')}${button('reference', 'Forms & clues')}</div>`)
   if (phase === 'reference') view.classList.add('reference')
   else view.classList.remove('reference')
-  view.insertAdjacentHTML('afterbegin', `<button class="back" data-action="home">Verbs</button>`)
   if (focus) view.querySelector('h1').focus()
 }
 function act(action) {
@@ -327,6 +262,7 @@ function act(action) {
   }
   render()
 }
+document.querySelector('[data-app-home]').addEventListener('click', () => act('home'))
 actions.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]')
   if (button && !button.disabled) act(button.dataset.action)
@@ -375,8 +311,6 @@ view.addEventListener('keydown', (event) => {
     act(event.target.id === 'answer' ? 'check-transfer' : 'check-spelling')
   }
 })
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech() })
-window.addEventListener('pagehide', stopSpeech)
 async function boot() {
   try { validateVerbs(verbs); render(false); notice() }
   catch (error) { console.error(error); view.textContent = error.message; return }

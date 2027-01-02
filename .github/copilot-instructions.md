@@ -157,7 +157,9 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
   directory. Its worker caches only directory files, never app routes, and leaves
-  legacy `bc-french-anchor-` caches untouched. Existing anchor progress keeps its
+  legacy `bc-french-anchor-` caches untouched. Every app's shared shell also
+  registers this worker once its own worker is ready, so All French apps works
+  offline after a direct install. Existing anchor progress keeps its
   origin-wide storage keys.
 - `directory.webmanifest` and root PNGs give the directory its own install identity.
   Keep root `manifest.json` for legacy Ancrage installs; the directory's marked
@@ -169,11 +171,16 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 - `app.js` owns navigation, practice controllers, the single-recall loop,
   and localStorage chapter completions and sound preference.
   `views.js` renders home, chapter entry, practice, and the original sentence
-  after completion. `audio.js` owns on-device speech and the Web Audio synth;
+  after completion. `audio.js` owns the Web Audio synth; `speech.js` (on-device
+  speech) and `speech-settings.js` (`createAppShell`) are shared by all five apps;
   `content.js` validates chapter data; `puzzle.js` owns deterministic local-date
   seeds, shuffles, and sentence pieces; `dom.js` shares escaped button markup.
-  Home hides the header and offers How to play and Progress. The two-second
-  Show sentence reminder lives in the recall footer; Game effects lives in Progress.
+  Navigation is identical across apps via `createAppShell`: the top-left control
+  goes up one level (‹ Apps on an app's first screen) and ☰ Menu holds All French
+  apps, Speech speed and app extras (`[data-menu-extras]`). French Scroll opens
+  the Menu from its bottom bar to stay edge-to-edge. Do not add per-app settings
+  dialogs or speech code. Home offers How to play and Progress. The two-second
+  Show sentence reminder lives in the recall footer; Game effects lives in the Menu.
   Rule explains the current sentence first, with related clauses visible under
   More examples. Use plain, spaced instruction/example lines, larger examples
   and no bullet markers or panels, without relying on colour. French Scroll rules stay
@@ -188,7 +195,7 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   generic instruction verbs such as use/keep. Preserve original wording and
   speech text; do not infer languages or bypass reveal gates.
   Start chapter runs the guided builder → word slide → optional pattern practice →
-  proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
+  proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Menu
   in the same 48px header. Standalone recall and sentence sliding remain available.
 - `puzzles.json` is the curriculum source of truth. Eight chapters provide
   a plain-language learning goal, English meaning and concept explanation,

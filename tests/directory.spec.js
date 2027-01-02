@@ -99,6 +99,23 @@ test('directory reports precache failures after worker registration succeeds', a
   await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(5)
 })
 
+for (const app of apps) {
+  test(`All French apps works offline after visiting only ${app}`, async ({ page, context }) => {
+    await page.goto(`./${app}/`)
+    await expect.poll(() => page.evaluate(async () => {
+      const own = await navigator.serviceWorker.getRegistration()
+      const directory = await navigator.serviceWorker.getRegistration('../')
+      return [own?.scope === location.href && !!own.active, !!directory?.active]
+    })).toEqual([true, true])
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain(`/${app}/sw.js`)
+    await context.setOffline(true)
+    await page.getByRole('button', { name: 'Menu', exact: true }).click()
+    await page.getByRole('link', { name: 'All French apps' }).click()
+    await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
+    await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(5)
+  })
+}
+
 for (const width of [320, 480]) {
   test(`app directory links to five learning apps and fits ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
@@ -120,11 +137,18 @@ for (const width of [320, 480]) {
       await page.locator(`a[href="./${app}/"]`).click()
       await expect(page).toHaveURL(new RegExp(`/${app}/$`))
       await expect(page.locator('h1')).toBeVisible()
-      if (app === 'french-scroll') await page.getByRole('button', { name: 'Menu and topics' }).click()
-      if (app === 'word-garden') await page.getByRole('button', { name: 'Open menu' }).click()
+      // French Scroll keeps its edge-to-edge cards and bottom bar, so it has no header.
+      // French Paths opens inside a story, so its top-left control first goes up to Stories.
+      if (app === 'branching-stories') await page.getByRole('button', { name: 'Stories', exact: true }).click()
+      if (app !== 'french-scroll') await expect(page.locator('.app-bar [data-apps]')).toBeVisible()
+      if (['french-scroll', 'word-garden'].includes(app)) await page.getByRole('button', { name: 'Menu', exact: true }).click()
       await expect(page.getByText(/Saved for offline/)).toBeVisible()
       await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toContain(`/${app}/sw.js`)
-      await page.goto('./')
+      // Every app shares the same way back: ☰ Menu → All French apps.
+      if (!['french-scroll', 'word-garden'].includes(app)) await page.getByRole('button', { name: 'Menu', exact: true }).click()
+      await expect(page.getByRole('dialog', { name: 'Menu' }).getByLabel('Speech speed')).toBeVisible()
+      await page.getByRole('link', { name: 'All French apps' }).click()
+      await expect(page).toHaveURL(/\/KidsGames\/\?directory=1$/)
     }
     await context.setOffline(true)
     await page.reload()
@@ -152,7 +176,7 @@ test(`updating the old root worker preserves progress and caches in ${standalone
   const files = ['index.html', 'directory.css', 'directory.js', 'sw.js', 'manifest.json',
     'directory.webmanifest', 'icon-192.png', 'icon-512.png',
     ...['index.html', 'app.js', 'dom.js', 'content.js', 'puzzle.js', 'audio.js', 'views.js',
-      'progress.js', 'styles.css', 'explanations.css', 'speech-settings.js', 'speech-settings.css', 'puzzles.json', 'manifest.json',
+      'progress.js', 'styles.css', 'explanations.css', 'speech-settings.js', 'speech-settings.css', 'speech.js', 'puzzles.json', 'manifest.json',
       'icon-192.png', 'icon-512.png', 'sw.js', 'tools/make-icons.html'].map((file) => `petit-ancrage/${file}`)]
   const resources = new Map(await Promise.all(files.map(async (file) => [
     `/KidsGames/${file}`, await readFile(new URL(`../${file}`, import.meta.url)),

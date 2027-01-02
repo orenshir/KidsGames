@@ -5,7 +5,9 @@
 The app is vanilla HTML, CSS and ES modules. `index.html` owns the shell,
 header, view, thumb-zone footer and drawers. `app.js` owns session state,
 navigation and the action dispatcher. `views.js` renders screen HTML, `dom.js`
-provides safe markup helpers and `audio.js` isolates speech and effects.
+provides safe markup helpers and `audio.js` isolates synthesized effects.
+`speech.js` (on-device speech) and `speech-settings.js` (`createAppShell`:
+up-one-level control, Menu and speech speed) are shared by all five apps.
 
 `puzzles.json` is the only chapter curriculum source. `content.js` validates
 its schema and local rule references. `puzzle.js` provides deterministic seeds,

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'word-garden-v2'
+const CACHE_NAME = 'word-garden-v3'
 const CACHE_PREFIX = 'word-garden-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json',
-  './icon-192.png', './icon-512.png', '../petit-ancrage/audio.js', '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css',
+  './icon-192.png', './icon-512.png', '../petit-ancrage/speech.js', '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css',
   '../petit-ancrage/speech-settings.js', '../petit-ancrage/speech-settings.css']
 const coreURLs = new Set(CORE.map((path) => new URL(path, self.registration.scope).href))
 self.addEventListener('install', (event) => {

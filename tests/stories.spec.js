@@ -4,6 +4,11 @@ import { stories, story, unitKey } from '../branching-stories/content.js'
 const memoryKey = 'french-paths-memory-v1'
 const memory = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), memoryKey)
 
+async function openBank(page) {
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  await page.getByRole('button', { name: 'Memory bank', exact: true }).click()
+}
+
 async function fits(page) {
   const boxes = await page.evaluate(() => ({
     width: document.documentElement.scrollWidth,
@@ -55,7 +60,7 @@ for (const width of [320, 480]) {
     await page.keyboard.press('Enter')
     await expect(page.locator('#word-meaning')).toHaveText('renard — fox')
     await fits(page)
-    await page.getByRole('button', { name: 'Memory bank', exact: true }).click()
+    await openBank(page)
     await page.getByRole('button', { name: 'renard', exact: true }).click()
     await page.locator('#answer').fill('dog')
     await page.keyboard.press('Enter')
@@ -91,7 +96,7 @@ test('word views are automatic and repeated English is revealed only on request'
   await phrase.focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#translation')).toContainText('A fox')
-  await page.getByRole('button', { name: 'Memory bank', exact: true }).click()
+  await openBank(page)
   await expect(page.locator('.memory-words div').filter({ hasText: 'renard' })).toHaveText('renard2 views')
   await page.getByRole('button', { name: 'Back to reading' }).click()
   expect((await memory(page)).words.renard).toBe(2)
@@ -109,7 +114,7 @@ test('meaning recall shows French, accepts English, and separates help from inde
   await context.setOffline(true)
   const fox = unitKey(story.sentences[0].chunks[0].words[1])
   const openFox = async () => {
-    await page.getByRole('button', { name: 'Memory bank', exact: true }).click()
+    await openBank(page)
     await page.locator(`[data-check="${fox}"]`).click()
     await expect(page.locator('.recall-word')).toHaveText('renard')
     await expect(page.locator('#view')).not.toContainText('fox')
@@ -143,7 +148,7 @@ test('meaning recall shows French, accepts English, and separates help from inde
   await page.getByRole('button', { name: 'Another word' }).click()
   await expect(page.locator('#answer')).toHaveValue('')
   await expect(page.locator('#feedback')).toBeEmpty()
-  await page.getByRole('button', { name: 'Memory bank', exact: true }).click()
+  await openBank(page)
   await page.getByRole('button', { name: 'Reset memory', exact: true }).click()
   expect((await memory(page)).words.renard).toBeGreaterThan(0)
   await page.getByRole('button', { name: 'Keep memory', exact: true }).click()
@@ -159,7 +164,7 @@ test('storage failure is visible and does not block automatic memory or reading'
   })
   await page.goto('./branching-stories/')
   await expect(page.locator('#memory-note')).toContainText('Memory saving unavailable')
-  await page.getByRole('button', { name: 'Memory bank', exact: true }).click()
+  await openBank(page)
   await expect(page.locator('.memory-words div').filter({ hasText: 'renard' })).toContainText('1 view')
   await page.getByRole('button', { name: 'Back to reading' }).click()
   await page.getByRole('button', { name: 'Next sentence' }).click()

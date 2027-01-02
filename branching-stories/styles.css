@@ -2,9 +2,6 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 .app { max-width: 480px; height: 100dvh; margin: auto; display: flex; flex-direction: column; background: #fffdf6; }
-header { height: 48px; flex-shrink: 0; padding: 0 8px; background: #174d46; color: white; display: flex; align-items: center; justify-content: space-between; }
-header span, header button { font-size: 1rem; line-height: 1; }
-header button { width: auto; padding: 4px 8px; }
 main { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; overflow-wrap: anywhere; }
 h1 { font-size: 1.4rem; margin: 0 0 16px; }
 p { margin: 12px 0; }

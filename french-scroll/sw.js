@@ -1,7 +1,7 @@
-const CACHE_NAME = 'french-scroll-v26'
+const CACHE_NAME = 'french-scroll-v27'
 const CACHE_PREFIX = 'french-scroll-'
 const CORE = ['./', './index.html', './app.js', './content.js', './topics.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png',
-  '../petit-ancrage/puzzles.json', '../petit-ancrage/content.js', '../petit-ancrage/audio.js', '../petit-ancrage/dom.js',
+  '../petit-ancrage/puzzles.json', '../petit-ancrage/content.js', '../petit-ancrage/speech.js', '../petit-ancrage/dom.js',
   '../petit-ancrage/explanations.css', '../petit-ancrage/speech-settings.js', '../petit-ancrage/speech-settings.css']
 const coreURLs = new Set(CORE.map((path) => new URL(path, self.registration.scope).href))
 self.addEventListener('install', (event) => {

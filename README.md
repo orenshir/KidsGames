@@ -96,9 +96,17 @@ small screen sizes and enlarged fonts. Learning and enjoyment with
 representative learners are **unvalidated**.
 Pages currently stages the original four apps; adding `word-garden` requires
 authorization before the new app can be published.
-The French Paths worker's cache refresh was also blocked: existing offline
-installations can retain the earlier “all four apps” speech-settings wording
-until that refresh is authorized. Speech behaviour is unchanged.
+
+### Shared navigation and settings
+
+Every app works the same way. The top-left control goes up one level: **‹ Apps**
+(the directory) on an app's first screen, otherwise back to its Chapters, Verbs,
+Stories or Families. **☰ Menu** always holds **All French apps**, **Speech speed**
+and any app-specific items (Game effects, Memory bank, topics). French Scroll
+keeps its edge-to-edge cards and opens the same Menu from its bottom bar.
+French Paths opens inside a story, so its top-left control first reads **‹ Stories**.
+Each app also saves the directory for offline use, so **All French apps** works
+without a connection even after installing or visiting only that app.
 
 ### French Scroll: a little French is enough
 
@@ -347,8 +355,7 @@ meanings for words and expressions in the current sentence.
 Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
 after recall, on the locked-in builder sentence, and on validated Busted! notes.
-Open **Progress → Speech settings** in Petit Ancrage, **Menu → Speech settings**
-in French Scroll, or the sliders button in the other apps to choose
+Open **☰ Menu** in any app to choose
 **0.5×, 0.75× (default), 1× or 1.25×** speech.
 The setting applies to French and English readers across all five apps and saves
 locally in `kids-games-speech-rate-v1`, separately from learning progress.
@@ -511,13 +518,13 @@ keep the original recall activity without the grid.
 **Daily** is an optional chapter picker using the local `YYYY-MM-DD`, not a
 schedule or another exercise. Replaying on the same day uses the same shuffle.
 
-Home has no toolbar; **How to play** and **Progress** are beside the completion
-count. Standalone chapter screens have **Chapters** and **Rule** at the top.
-Guided exercises and Busted! use **Home**, **Rule**, **Anchor · 2s**, and **Sound**
-in the same 48px header.
+The home header has **‹ Apps** and **☰ Menu**; **How to play** and **Progress**
+are beside the completion count. Standalone chapter screens have **‹ Chapters**,
+**Rule** and **☰**. Guided exercises and Busted! use **Home**, **Rule**,
+**Anchor · 2s** and **☰** in the same 48px header.
 During recall, **Show sentence · 2s** sits beside **Check & reveal** and reveals
 the original sentence without counting or penalizing reminders.
-**Game effects** in Progress synthesizes taps, chimes, and a soft buzz using Web
+**Game effects** in the Menu synthesizes taps, chimes, and a soft buzz using Web
 Audio. Standalone recall has no scores, stars, streaks, or countdowns. Its mistakes show a
 memory-focused reminder; retry as often as you like. At the end, the original
 sentence is shown again instead of a scorecard.
@@ -721,7 +728,7 @@ and increment that app's service-worker cache version.
 2. Enable Airplane mode and turn Wi-Fi off.
 3. Reopen the installed app; all eight chapters should be present.
 4. Open Rule, use Show sentence · 2s during recall, and complete a chapter.
-   Toggle Game effects in Progress.
+   Toggle Game effects in the Menu.
 5. Try Daily, and reload after completing a recall.
    Also finish a guided journey offline, try EN / עב, both pattern sentences and Skip,
    punctuation repairs, and Skip from Memory Flip.
@@ -756,7 +763,8 @@ Playwright is **test-only tooling**, not a shipped application dependency.
 
 Keep edits in the module that owns the responsibility: `petit-ancrage/app.js`
 handles navigation, practice controllers, and persistence; `views.js` renders
-screens; `audio.js` handles speech and effects; `content.js` validates chapters;
+screens; `audio.js` synthesizes effects; `speech.js` and `speech-settings.js`
+provide the speech engine and navigation/Menu shared by all apps; `content.js` validates chapters;
 `puzzle.js` handles seeded shuffles and sentence pieces; `dom.js` provides shared
 DOM helpers. These are native ES modules, with no bundling step.
 

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'petit-ancrage-v47'
+const CACHE_NAME = 'petit-ancrage-v48'
 const CACHE_PREFIX = 'petit-ancrage-'
 const CORE = [
   './', './index.html', './styles.css', './explanations.css', './app.js', './puzzles.json',
   './dom.js', './content.js', './puzzle.js', './progress.js', './audio.js', './views.js',
-  './speech-settings.js', './speech-settings.css',
+  './speech-settings.js', './speech-settings.css', './speech.js',
   './manifest.json', './icon-192.png', './icon-512.png', './tools/make-icons.html',
 ]
 

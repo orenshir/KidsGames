@@ -1,9 +1,14 @@
+import { createSpeaker } from './speech.js'
+
 const STORAGE_KEY = 'kids-games-speech-rate-v1'
 const rates = [0.5, 0.75, 1, 1.25]
 
-export function createSpeechSettings({ stopSpeech, announce }) {
+// Navigation, the settings menu and speech shared by every app.
+export function createAppShell({ announce = () => {} } = {}) {
   let rate = 0.75
   let notice = ''
+  const { stopSpeech, listen } = createSpeaker({ announce, getRate: () => rate })
+
   function load() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
@@ -18,9 +23,12 @@ export function createSpeechSettings({ stopSpeech, announce }) {
   }
   load()
   const dialog = document.createElement('dialog')
-  dialog.className = 'speech-settings'
-  dialog.setAttribute('aria-labelledby', 'speech-settings-title')
-  dialog.innerHTML = `<h2 id="speech-settings-title">Speech settings</h2>
+  dialog.id = 'menu'
+  dialog.className = 'app-menu'
+  dialog.setAttribute('aria-labelledby', 'app-menu-title')
+  // The marker keeps installed (standalone) launches on the directory.
+  dialog.innerHTML = `<h2 id="app-menu-title">Menu</h2>
+    <a class="app-menu-link" href="../?directory=1">All French apps</a>
     <label for="speech-rate">Speech speed</label>
     <select id="speech-rate">
       <option value="0.5">0.5× · Very slow</option>
@@ -28,14 +36,21 @@ export function createSpeechSettings({ stopSpeech, announce }) {
       <option value="1">1× · Normal</option>
       <option value="1.25">1.25× · Faster</option>
     </select>
-    <p>Applies to French and English speech in all French apps. The exact pace depends on your device's voice.</p>
-    <p class="speech-settings-notice" role="status"></p>
-    <button type="button" class="speech-settings-close">Back to practice</button>`
+    <p>Applies to speech in all French apps. The exact pace depends on your device's voice.</p>
+    <p class="app-menu-notice" role="status"></p>
+    <div class="app-menu-extras"></div>
+    <button type="button" class="app-menu-close">Back to practice</button>`
   document.body.append(dialog)
   const select = dialog.querySelector('select')
-  const status = dialog.querySelector('[role="status"]')
+  const status = dialog.querySelector('.app-menu-notice')
+  const extras = document.querySelector('[data-menu-extras]')
+  if (extras) {
+    dialog.querySelector('.app-menu-extras').append(...extras.children)
+    extras.remove()
+  }
+  const closeMenu = () => { if (dialog.open) dialog.close() }
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('[data-speech-settings]')) return
+    if (!event.target.closest('[data-app-menu]')) return
     stopSpeech()
     select.value = String(rate)
     status.textContent = notice
@@ -61,7 +76,7 @@ export function createSpeechSettings({ stopSpeech, announce }) {
     status.textContent = notice
     announce(notice)
   })
-  dialog.querySelector('button').addEventListener('click', () => dialog.close())
+  dialog.querySelector('.app-menu-close').addEventListener('click', closeMenu)
   dialog.addEventListener('cancel', stopSpeech)
   dialog.addEventListener('close', stopSpeech)
   window.addEventListener('storage', (event) => {
@@ -70,5 +85,20 @@ export function createSpeechSettings({ stopSpeech, announce }) {
     select.value = String(rate)
     status.textContent = notice
   })
-  return { getRate: () => rate }
+  window.addEventListener('popstate', closeMenu)
+  window.addEventListener('pagehide', stopSpeech)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech() })
+
+  // A directly installed app has never visited the directory, so save it for offline "All French apps".
+  // Waiting for the app's own worker keeps `ready` and page control with the app.
+  navigator.serviceWorker?.ready.then(() => navigator.serviceWorker.register('../sw.js', { scope: '../' }))
+    .catch((error) => console.warn('App directory offline saving failed', error))
+
+  // The top-left control goes up one level: to the app directory from an app's first screen.
+  function setAtHome(atHome) {
+    document.querySelector('[data-apps]').hidden = !atHome
+    document.querySelector('[data-app-home]').hidden = atHome
+  }
+
+  return { listen, stopSpeech, closeMenu, setAtHome }
 }

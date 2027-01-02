@@ -1,12 +1,11 @@
 import { families, validateFamilies, normalize, shuffle } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
-import { createAudio } from '../petit-ancrage/audio.js'
+import { createAppShell } from '../petit-ancrage/speech-settings.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
-const menu = document.querySelector('#menu')
 const announce = (text) => { document.querySelector('#announcement').textContent = text }
-const audio = createAudio({ announce, isSoundEnabled: () => false })
+const audio = createAppShell({ announce })
 const modes = ['meaning', 'pairs', 'recall', 'context']
 const names = { meaning: 'Meaning hunt', pairs: 'Pair garden', recall: 'Word recall', context: 'Use it in a sentence' }
 let phase = 'home'
@@ -61,6 +60,7 @@ function start(mode) {
 function render(focus = true) {
   audio.stopSpeech()
   actions.innerHTML = ''
+  audio.setAtHome(phase === 'home')
   let html = ''
   if (phase === 'home') {
     html = `<h1>Grow your French words</h1><p>Choose a family. Study, play and recall at your own pace.</p>
@@ -188,8 +188,6 @@ document.addEventListener('click', (event) => {
   if (!control || control.disabled) return
   const action = control.dataset.action
   if (action === 'speak') { audio.listen(control.dataset.text); return }
-  if (action === 'menu') { audio.stopSpeech(); menu.showModal(); return }
-  if (action === 'close-menu') { menu.close(); return }
   if (action === 'family') {
     group = families[Number(control.dataset.index)]
     phase = 'study'
@@ -228,11 +226,6 @@ document.addEventListener('click', (event) => {
   }
   render()
 })
-
-menu.addEventListener('close', () => audio.stopSpeech())
-menu.addEventListener('cancel', () => audio.stopSpeech())
-document.addEventListener('visibilitychange', () => { if (document.hidden) audio.stopSpeech() })
-window.addEventListener('pagehide', () => audio.stopSpeech())
 
 async function saveOffline() {
   if (!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable.')

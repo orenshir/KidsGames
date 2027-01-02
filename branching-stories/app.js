@@ -1,6 +1,6 @@
 import { stories, validateStory, wordPattern, normalize, unitKey, sentenceUnits } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
-import { createSpeechSettings } from '../petit-ancrage/speech-settings.js'
+import { createAppShell } from '../petit-ancrage/speech-settings.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
@@ -8,9 +8,7 @@ const status = document.querySelector('#status')
 let session = crypto.randomUUID()
 let position = 0
 let story = stories[0]
-let utterance = null
-let stopWaitingForVoice = null
-const speechSettings = createSpeechSettings({ stopSpeech, announce: (message) => {
+const { listen, stopSpeech, closeMenu, setAtHome } = createAppShell({ announce: (message) => {
   document.querySelector('#announcement').textContent = message
 } })
 const MEMORY_KEY = 'french-paths-memory-v1'
@@ -127,76 +125,13 @@ const speakerIcon = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden
 function speaker(text) {
   return `<button class="speaker" data-speak="${escape(text)}" aria-label="Hear ${escape(text)}" title="Hear ${escape(text)}">${speakerIcon}</button>`
 }
-function stopSpeech() {
-  stopWaitingForVoice?.()
-  if (!utterance) return
-  utterance = null
-  window.speechSynthesis.cancel()
-}
-function listen(text) {
-  stopSpeech()
-  const note = document.querySelector('#speech-note')
-  const report = (message) => { note.textContent = message; note.hidden = !message }
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-    report('Text-to-speech is unavailable on this device. You can still read the French.')
-    return
-  }
-  try {
-    const synthesis = window.speechSynthesis
-    const voices = synthesis.getVoices().filter((voice) =>
-      voice.localService && /^fr(?:[-_]|$)/i.test(voice.lang))
-    const voice = voices.find((entry) => /^fr[-_]CA$/i.test(entry.lang)) || voices[0]
-    if (!voice) {
-      report('Loading on-device French voices…')
-      const checkVoice = (finished = false) => {
-        try {
-          if (synthesis.getVoices().some((entry) => entry.localService && /^fr(?:[-_]|$)/i.test(entry.lang))) {
-            stopWaitingForVoice()
-            listen(text)
-          } else if (finished) {
-            stopWaitingForVoice()
-            report('No on-device French voice is ready. Check your device speech settings and try again.')
-          }
-        } catch {
-          stopSpeech()
-          report('Text-to-speech is unavailable right now. Check your device speech settings and try again.')
-        }
-      }
-      const onVoicesChanged = () => checkVoice()
-      const timer = setTimeout(() => checkVoice(true), 2000)
-      stopWaitingForVoice = () => {
-        clearTimeout(timer)
-        synthesis.removeEventListener('voiceschanged', onVoicesChanged)
-        stopWaitingForVoice = null
-      }
-      synthesis.addEventListener('voiceschanged', onVoicesChanged)
-      return
-    }
-    const sentence = new SpeechSynthesisUtterance(text)
-    sentence.voice = voice
-    sentence.lang = voice.lang
-    sentence.rate = speechSettings.getRate()
-    sentence.onend = () => { if (utterance === sentence) utterance = null }
-    sentence.onerror = () => {
-      if (utterance !== sentence) return
-      utterance = null
-      report('Could not play speech. Check your device speech settings and try again.')
-    }
-    report('')
-    utterance = sentence
-    synthesis.speak(sentence)
-  } catch {
-    stopSpeech()
-    report('Text-to-speech is unavailable right now. Check your device speech settings and try again.')
-  }
-}
 function save(replace = false) {
   history[replace ? 'replaceState' : 'pushState']({ storySession: session, storyId: story.id, position }, '')
 }
 function render(focus = true) {
   stopSpeech()
   document.querySelector('#speech-note').hidden = true
-  document.querySelector('#leave').hidden = position < 0 && screen === 'read'
+  setAtHome(position < 0 && screen === 'read')
   if (screen === 'bank') {
     view.innerHTML = memoryBank()
     actions.innerHTML = '<button data-action="return-reading">Back to reading</button>'
@@ -279,7 +214,7 @@ document.addEventListener('click', (event) => {
   if (button.dataset.action === 'back') history.back()
   if (button.dataset.action === 'replay') replay()
   if (button.id === 'leave') { position = -1; screen = 'read'; save(); render() }
-  if (button.id === 'memory-bank') { screen = 'bank'; resetPending = false; render() }
+  if (button.id === 'memory-bank') { closeMenu(); screen = 'bank'; resetPending = false; render() }
   if (button.dataset.action === 'return-reading') { screen = 'read'; render() }
   if (button.dataset.action === 'check-memory') startCheck()
   if (button.dataset.action === 'retry-check') {
@@ -340,7 +275,6 @@ window.addEventListener('popstate', (event) => {
   enterSentence()
   render()
 })
-window.addEventListener('pagehide', stopSpeech)
 async function boot() {
   try { stories.forEach(validateStory); loadMemory(); enterSentence(); save(true); render() }
   catch (error) { view.textContent = error.message; return }

@@ -169,7 +169,7 @@ for (const app of ['verb-patterns']) {
     await page.evaluate(() => window.speechTest.spoken[0].onerror())
     await expect(page.locator('#speech-note')).toBeEmpty()
     await page.evaluate(() => window.speechTest.spoken[1].onerror())
-    await expect(page.locator('#speech-note')).toContainText('Could not play speech')
+    await expect(page.locator('#speech-note')).toContainText('could not be spoken')
 
     await page.getByRole('button', { name: 'Hear jouer', exact: true }).click()
     await page.evaluate(() => {
@@ -544,7 +544,7 @@ test('French Paths speaks visible French independently of reading and answers', 
     text: story.title, voice: 'French', lang: 'fr-FR',
   })
   await page.evaluate(() => window.speechTest.last.onerror())
-  await expect(page.locator('#speech-note')).toContainText('Could not play speech')
+  await expect(page.locator('#speech-note')).toContainText('could not be spoken')
   await page.getByRole('button', { name: `Hear ${start.fr}` }).click()
   await page.getByRole('button', { name: 'Stories', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Read story' })).toBeVisible()
@@ -702,7 +702,7 @@ for (const width of [320, 480]) {
     await page.getByRole('button', { name: 'Previous sentence' }).click()
     await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[0].fr)
     const storiesButton = page.getByRole('button', { name: 'Stories', exact: true })
-    await expect(storiesButton).toHaveText('Stories')
+    await expect(storiesButton).toHaveText('‹ Stories')
     await storiesButton.focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'Read story' })).toBeVisible()
