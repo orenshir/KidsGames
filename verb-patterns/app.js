@@ -1,5 +1,6 @@
 import { verbs, validateVerbs, sentence } from './content.js'
 import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
+import { createSpeechSettings } from '../petit-ancrage/speech-settings.js'
 
 const view = document.querySelector('#view')
 const actions = document.querySelector('#actions')
@@ -19,6 +20,9 @@ let recalled = {}
 const notices = []
 let utterance = null
 let stopWaitingForVoice = null
+const speechSettings = createSpeechSettings({ stopSpeech, announce: (message) => {
+  document.querySelector('#speech-settings-announcement').textContent = message
+} })
 let storageAvailable = true
 function readSavedProgress() {
   const saved = JSON.parse(localStorage.getItem(progressKey) || '{}')
@@ -127,6 +131,7 @@ function listen(text) {
     const sentence = new SpeechSynthesisUtterance(text)
     sentence.voice = voice
     sentence.lang = voice.lang
+    sentence.rate = speechSettings.getRate()
     sentence.onend = () => { if (utterance === sentence) utterance = null }
     sentence.onerror = () => {
       if (utterance !== sentence) return

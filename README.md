@@ -252,9 +252,23 @@ meanings for words and expressions in the current sentence.
 Tap the small **speaker icon** beside the chapter heading to hear its exact
 key sentence using your phone's built-in text-to-speech. It is also available
 after recall, on the locked-in builder sentence, and on validated Busted! notes.
+Open **Progress → Speech settings** in Petit Ancrage, or the sliders button
+in the other apps, to choose **0.5×, 0.75× (default), 1× or 1.25×** speech.
+The setting applies to French and English readers across all four apps and saves
+locally in `kids-games-speech-rate-v1`, separately from learning progress.
+It works offline; if saving is unavailable, the choice still applies for the
+current session. The exact pace depends on the on-device voice.
 In **Rule**, speakers beside sentence chunks and vocabulary let you practise
 just that French text. **Read explanation** reads a visible rule aloud with a
 local English voice (Canadian English preferred), including **More examples**.
+Within explanations, explicitly authored French words and models switch to the
+on-device French voice; English instructions and meanings stay in English.
+The reader waits for both local voices rather than pronouncing French in English.
+Authors declare exact French substrings in each chapter's `micro_rule_french`
+and keyed `rule_french` arrays, or in the supplemental topic's model arrays.
+Use an empty array for English-only explanations. Validation rejects missing
+chapter annotations or substrings absent from the original explanation; no
+language is guessed from the prose and the original wording stays unchanged.
 French Scroll shows the rule and its reader without a flip. Rules use spaced
 bullets: the instruction comes first, a larger blue example follows when one
 is introduced with a colon, and parenthesized meanings appear on their own

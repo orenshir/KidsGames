@@ -1,3 +1,5 @@
+import { explanationSpeech } from './dom.js'
+
 export function validateChapters(items) {
   const require = (valid, path, message) => {
     if (!valid) throw new Error(`${path}: ${message}`)
@@ -17,7 +19,11 @@ export function validateChapters(items) {
       `${path}.rule_clauses`, 'provide keyed rule explanations')
     for (const [tag, clause] of Object.entries(item.rule_clauses)) {
       require(text(tag) && text(clause), `${path}.rule_clauses`, 'provide non-empty tags and explanations')
+      try { explanationSpeech(clause, item.rule_french?.[tag]) }
+      catch { throw new Error(`${path}.rule_french.${tag}: provide exact French substrings, or an empty array for English-only text`) }
     }
+    try { explanationSpeech(item.micro_rule, item.micro_rule_french) }
+    catch { throw new Error(`${path}.micro_rule_french: provide exact French substrings`) }
     const rule = (value, location) => require(text(value) && Object.hasOwn(item.rule_clauses, value),
       location, 'rule_tag must name a rule_clauses entry')
     require(Array.isArray(item.anchor_chunks) && item.anchor_chunks.length === 4,

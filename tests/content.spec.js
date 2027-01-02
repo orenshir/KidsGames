@@ -1,9 +1,36 @@
 import { expect, test } from '@playwright/test'
 import { anchorURL, chapters, fitsPhone, finishSession, solveGrid } from './helpers.js'
-import { explanationMarkup } from '../petit-ancrage/dom.js'
+import { explanationMarkup, explanationSpeech } from '../petit-ancrage/dom.js'
 import { topics } from '../french-scroll/topics.js'
 
 test.use({ baseURL: anchorURL })
+
+test('explanation speech preserves exact text and uses only authored French spans', () => {
+  const text = 'Use je joue (I play) or nous jouons (we play). Keep the spelling.'
+  expect(explanationSpeech(text, ['je joue', 'nous jouons'])).toEqual([
+    { text: 'Use ', language: 'en' },
+    { text: 'je joue', language: 'fr' },
+    { text: ' (I play) or ', language: 'en' },
+    { text: 'nous jouons', language: 'fr' },
+    { text: ' (we play). Keep the spelling.', language: 'en' },
+  ])
+  expect(explanationSpeech('Allons: nous allons, vous allez.', ['Allons', 'nous allons', 'vous allez']))
+    .toEqual([{ text: 'Allons: nous allons, vous allez.', language: 'fr' }])
+  expect(explanationSpeech('Sometimes actions change.', ['on']))
+    .toEqual([{ text: 'Sometimes actions change.', language: 'en' }])
+  expect(() => explanationSpeech(text, ['missing'])).toThrow('exact French substrings')
+  for (const chapter of chapters) {
+    for (const [tag, clause] of Object.entries(chapter.rule_clauses)) {
+      expect(explanationSpeech(clause, chapter.rule_french[tag]).map((part) => part.text).join('')).toBe(clause)
+    }
+    expect(explanationSpeech(chapter.micro_rule, chapter.micro_rule_french).map((part) => part.text).join('')).toBe(chapter.micro_rule)
+  }
+  for (const topic of topics) {
+    for (const entry of topic.models) {
+      expect(explanationSpeech(entry.rule, entry.rule_french).map((part) => part.text).join('')).toBe(entry.rule)
+    }
+  }
+})
 
 test('explanations preserve wording, distinguish continued models, and escape authored markup', async ({ page }) => {
   const text = 'Keep <img src=x onerror=alert(1)> unchanged. Use the model: je joue (I play); nous jouons (we play).'

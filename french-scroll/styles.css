@@ -6,7 +6,7 @@ header { display: flex; align-items: center; gap: 8px; height: 48px; flex-shrink
 h1 { font-size: 1.125rem; line-height: 1; white-space: nowrap; margin: 0; }
 header a { color: white; min-height: 48px; display: flex; align-items: center; }
 a { color: #155d54; }
-.intro { padding: 8px 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+.intro { padding: 8px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) 48px; gap: 4px 10px; align-items: center; }
 .intro p { grid-column: 1 / -1; margin: 0 0 4px; font-size: 1rem; }
 select, input { min-height: 48px; min-width: 0; width: 100%; font: inherit; border: 1px solid #6b8580; border-radius: 10px; padding: 8px; background: white; color: inherit; }
 #feed { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior-y: contain; }

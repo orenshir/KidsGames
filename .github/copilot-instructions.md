@@ -249,6 +249,10 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   optional on-device English reader, preferring Canadian English. Keep it out
   of hidden recall; retain separate French model pronunciation controls.
   Speech stays independent of the synthesized Sound effects preference.
+  Speech settings offer 0.5×, 0.75× (default), 1× and 1.25× for French and English
+  across all four apps. Save only this playback preference in the separate
+  `kids-games-speech-rate-v1` key; do not add it to learner progress. Settings
+  remain usable offline and for the session when storage fails.
   Sliding word/phrase cards also speak on tap using the same on-device French
   voices; only outlined cards beside the empty cell move. Never use isolated letters.
 - Target beginner learners around age 12: at most fourteen space-separated words

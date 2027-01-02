@@ -1,6 +1,6 @@
 import { validateChapters } from '../petit-ancrage/content.js'
 import { createAudio } from '../petit-ancrage/audio.js'
-import { escape, explanationMarkup } from '../petit-ancrage/dom.js'
+import { escape, explanationMarkup, explanationSpeech } from '../petit-ancrage/dom.js'
 import { createCards, createTopicCards } from './content.js'
 import { topics, validateTopics } from './topics.js'
 
@@ -91,7 +91,11 @@ function render() {
   setActive(0)
   observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting && entry.intersectionRatio >= .6) setActive(Number(entry.target.dataset.index))
+      if (!entry.isIntersecting || entry.intersectionRatio < .6) continue
+      const card = entry.target.getBoundingClientRect()
+      const viewport = feed.getBoundingClientRect()
+      const visible = Math.min(card.bottom, viewport.bottom) - Math.max(card.top, viewport.top)
+      if (visible >= card.height * .6) setActive(Number(entry.target.dataset.index))
     }
   }, { root: feed, threshold: .6 })
   for (const card of feed.children) observer.observe(card)
@@ -172,7 +176,7 @@ feed.addEventListener('click', (event) => {
       : card.context || card.french
     audio.listen(text, article.querySelector('.speech-note'))
   }
-  if (action === 'read-explanation') audio.listen(card.rule, article.querySelector('.speech-note'), 'en')
+  if (action === 'read-explanation') audio.listen(explanationSpeech(card.rule, card.rule_french), article.querySelector('.speech-note'), 'en')
 })
 
 previous.addEventListener('click', () => move(active - 1))
