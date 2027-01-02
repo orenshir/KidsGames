@@ -11,7 +11,7 @@ test('app styles use scalable text sizes', () => {
 const apps = [
   { path: './', text: 'nav strong', ready: 'nav a', action: 'nav a' },
   { path: './petit-ancrage/', text: '.chapter', ready: '.chapter', action: '#thumb-zone button', status: '#status-line' },
-  { path: './french-scroll/', text: '.eyebrow', ready: '#feed article', action: '#next', status: '#offline' },
+  { path: './french-scroll/', text: '#feed .rule', ready: '#feed article', action: '#next', status: '#offline' },
   { path: './verb-patterns/', text: '.verb-grid small', ready: '[data-verb="0"]', action: '[data-verb="0"]', status: '#status' },
   { path: './branching-stories/', text: '#view p', ready: '#view p[lang="fr"]', action: '[data-toggle]', status: '#status' },
 ]
@@ -87,7 +87,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
           && parseFloat(getComputedStyle(element).fontSize) < 18)
           .map((element) => element.textContent))
       expect(smallText).toEqual([])
-      expect(await page.locator('#feed h2').first().evaluate((element) =>
+      expect(await page.locator('#feed h2, #feed .prompt').first().evaluate((element) =>
         parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(28)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
     }
@@ -98,8 +98,10 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await readable()
     await page.getByRole('button', { name: 'Close meaning' }).click()
     await expect(first.getByRole('button', { name: 'Read explanation' })).toBeVisible()
-    const practice = page.locator('#feed article').filter({ has: page.locator('input') }).first()
-    await practice.scrollIntoViewIfNeeded()
+    while (await page.locator('#feed input').count() === 0) {
+      await page.getByRole('button', { name: 'Next', exact: true }).click()
+    }
+    const practice = page.locator('#feed article')
     await practice.locator('input').fill('wrong')
     await practice.getByRole('button', { name: 'Check word' }).click()
     await expect(practice.locator('.feedback')).toContainText('Not quite')

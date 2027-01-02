@@ -40,6 +40,8 @@ const iconButton = (name, label, attributes) => `<button class="icon" aria-label
   <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg></button>`
 
 function setActive(index) {
+  const cached = cardCache.get(index)
+  cardCache.delete(index)
   const oldArticle = articleAt()
   if (oldArticle && Number(oldArticle.dataset.index) !== index) {
     const previousIndex = Number(oldArticle.dataset.index)
@@ -56,9 +58,7 @@ function setActive(index) {
   previous.disabled = index === 0
   next.disabled = false
   nextTopic.disabled = false
-  const cached = cardCache.get(index)
   if (cached) {
-    cardCache.delete(index)
     feed.replaceChildren(cached)
   } else {
     feed.innerHTML = cardMarkup(card, index)

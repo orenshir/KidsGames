@@ -306,6 +306,36 @@ test('offers supported practice, explanatory retry, independent retrieval and an
 })
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`preserves practice when reversing a full cache at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await open(page)
+    const cards = createCards([chapters[0]])
+    const index = cards.findIndex((card) => card.sentence)
+    const article = await view(page, index)
+    const valid = cards[index].sentence.valid_choice
+    const answer = Array.isArray(valid) ? valid[0] : valid
+    await article.locator('input').fill(answer)
+    await article.getByRole('button', { name: 'Check word' }).click()
+    await expect(article.locator('.feedback')).toContainText('Yes')
+    await page.evaluate(() => {
+      for (let step = 0; step < 64; step++) document.querySelector('#next').click()
+      for (let step = 0; step < 64; step++) document.querySelector('#previous').click()
+    })
+    await expect(article).toHaveAttribute('data-index', String(index))
+    await expect(article.locator('.answer-slot')).toHaveText(answer)
+    await expect(article.locator('.feedback')).toContainText('Yes')
+    await expect(article.getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(page.locator('#feed article')).toHaveCount(1)
+    await page.evaluate(() => {
+      for (let step = 0; step < 65; step++) document.querySelector('#next').click()
+      for (let step = 0; step < 65; step++) document.querySelector('#previous').click()
+    })
+    await expect(article).toHaveAttribute('data-index', String(index))
+    await expect(article.locator('.answer-slot')).toHaveText('___')
+    await expect(article.locator('input')).toHaveValue('')
+    await expect(article.locator('.feedback')).toBeEmpty()
+  })
+
   test(`bounds long offline sessions and recreates earlier topics at ${viewport.width}px`, async ({ page, context }) => {
     test.setTimeout(60000)
     await page.setViewportSize(viewport)
