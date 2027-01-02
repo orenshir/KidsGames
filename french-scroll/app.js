@@ -163,7 +163,7 @@ function check(article, word) {
     feedback.innerHTML = explanationMarkup('Yes — that fits.')
   } else {
     audio.stopSpeech()
-    feedback.innerHTML = explanationMarkup(`${word.trim() ? 'Not quite.' : 'Enter a word or use Word choices.'} ${card.sentence.why} Retry as often as you like.`)
+    feedback.innerHTML = explanationMarkup(`${word.trim() ? 'Not quite.' : 'Enter a word or use Word choices.'} ${card.sentence.why} Compare the model, then retry.`)
   }
 }
 

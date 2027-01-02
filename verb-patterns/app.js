@@ -216,7 +216,7 @@ function act(action) {
   if (action === 'check') {
     if (selected.length !== 4) return
     if (!selected.every((slot, index) => slot === index)) {
-      feedback = 'Not quite. Order: subject, verb, expression, full stop. Undo and retry.'
+      feedback = 'Not quite. Model: subject, verb, expression, full stop. Undo a chunk, compare, then retry.'
       render(false)
       view.querySelector('#feedback').focus()
       return

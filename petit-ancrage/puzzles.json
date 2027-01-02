@@ -10,19 +10,19 @@
     "learning_goal": "Remember past, present, and near-future forms of jouer.",
     "bc_strand": "Grade 8: past, present, and future time frames",
     "culture_note": "Les Franco-Colombiens vivent en C.-B.",
-    "micro_rule": "Use j'ai joué for \"I played,\" je joue for \"I play,\" and je vais jouer for \"I'm going to play.\"",
+    "micro_rule": "Choose the time frame first: j'ai joué means \"I played,\" je joue means \"I play,\" and je vais jouer means \"I'm going to play.\"",
     "micro_rule_french": ["j'ai joué", "je joue", "je vais jouer"],
     "rule_french": {
-      "past": ["ai", "je", "joué", "j'ai joué", "avons", "nous avons joué"],
+      "past": ["j'ai joué", "avons", "nous avons joué"],
       "present": ["je joue", "nous jouons"],
       "future": ["je vais", "jouer", "je vais jouer"],
       "etre": ["être", "Paul est allé", "Marie est allée"],
       "subject": ["j'ai", "nous avons", "je vais", "nous allons"]
     },
     "rule_clauses": {
-      "past": "To say you played, use ai with je, then joué: j'ai joué (I played). For we, use avons: nous avons joué (we played).",
-      "present": "To say you play now, use je joue (I play) or nous jouons (we play). The ending changes with who is playing.",
-      "future": "For a plan, use je vais (I am going to) and jouer (to play): je vais jouer. Keep jouer just as it is.",
+      "past": "For yesterday, use j'ai joué (I played). For we, keep the past helper avons: nous avons joué (we played).",
+      "present": "For now, use je joue (I play) or nous jouons (we play). Change the ending to match je or nous.",
+      "future": "For tomorrow, use je vais jouer (I am going to play). After vais, keep jouer just as it is.",
       "etre": "For some past actions, use a form of être (to be) instead: Paul est allé (Paul went); Marie est allée (Marie went).",
       "subject": "The word for I or we changes the next word: j'ai (I have), nous avons (we have); je vais (I go), nous allons (we go)."
     },
@@ -117,10 +117,10 @@
     "id": "phonics_liaison",
     "micro_rule_french": ["les", "des"],
     "rule_french": {
-      "liaison": ["les amis", "lez-amis", "les enfants", "lez-enfants", "des idées", "dez-idées", "des envies", "dez-envies", "liaison"],
+      "liaison": ["les amis", "lez-amis", "des idées", "dez-idées", "z"],
       "silent": ["les vélos", "les"],
       "practice": [],
-      "spelling": ["les amis", "des idées", "Liaison"]
+      "spelling": ["les amis", "des idées", "zamis", "zidées"]
     },
     "vocabulary": [
       { "id": "friends", "surface": "Les amis", "meaning": "The friends", "chunk_index": 0 },
@@ -130,12 +130,12 @@
     "learning_goal": "Link les and des to the next word with a z sound.",
     "bc_strand": "Grades 6–8: French letter patterns and pronunciation",
     "culture_note": "Au Québec, on parle français au parc.",
-    "micro_rule": "When les or des comes before a vowel sound, say its s like z and join the words.",
+    "micro_rule": "Before a vowel sound, link les or des to the next word and pronounce the s as z.",
     "rule_clauses": {
-      "liaison": "Say les amis like lez-amis and les enfants like lez-enfants. Say des idées like dez-idées and des envies like dez-envies. The z sound joins the words; keep the spelling unchanged. This joining is called liaison.",
-      "silent": "Before a consonant sound, do not add z: in les vélos (the bikes), the s in les is silent.",
-      "practice": "Use the speaker beside the sentence to hear French if your device has a French voice. Say it aloud, then rebuild it. The activity checks word order, not your pronunciation.",
-      "spelling": "Write les amis and des idées. Liaison adds a z sound, not a written z."
+      "liaison": "For les amis, join the words and hear lez-amis. For des idées, hear dez-idées. The z is pronunciation only.",
+      "silent": "Before a consonant sound, keep the s silent: les vélos (the bikes). Do not add z.",
+      "practice": "Use the speaker for French if it is available. First say the whole phrase, then rebuild it. The written check is for word order.",
+      "spelling": "Write les amis and des idées with their normal s letters. Do not write zamis or zidées."
     },
     "contrast_example": "Les‿amis / les‿enfants / des‿idées / des‿envies : /z/",
     "anchor_chunks": [
@@ -226,12 +226,12 @@
   },
   {
     "id": "avoir_vs_etre_states",
-    "micro_rule_french": ["J'ai faim", "j'ai soif", "ai", "suis"],
+    "micro_rule_french": ["j'ai faim", "je suis content", "avoir", "être"],
     "rule_french": {
-      "avoir": ["avoir", "j'ai faim", "j'ai soif", "j'ai froid", "Faim", "soif", "froid", "nous"],
+      "avoir": ["avoir", "j'ai faim", "j'ai soif", "j'ai froid"],
       "etre": ["être", "il est fatigué", "elle est fatiguée", "elles sont fatiguées"],
       "subject": ["j'ai", "nous avons", "je suis", "nous sommes"],
-      "reason": ["parce que", "parce que je marche beaucoup"]
+      "reason": ["parce que", "je marche beaucoup", "je suis en forme"]
     },
     "vocabulary": [
       { "id": "hungry", "surface": "J'ai faim", "meaning": "I'm hungry", "chunk_index": 0 },
@@ -242,12 +242,12 @@
     "learning_goal": "Remember how to say you are hungry, thirsty, or happy.",
     "bc_strand": "Grade 6: emotions and physical states; Grade 8: reasons for states",
     "culture_note": "Le Festival du Bois fête la francophonie.",
-    "micro_rule": "J'ai faim and j'ai soif mean \"I'm hungry\" and \"I'm thirsty.\" French uses ai (have) here, but suis (am) for \"I'm happy.\"",
+    "micro_rule": "Use avoir for hunger or thirst: j'ai faim means \"I'm hungry.\" Use être for a state: je suis content means \"I'm happy.\"",
     "rule_clauses": {
-      "avoir": "Use avoir (to have) to say you are hungry, thirsty, or cold: j'ai faim, j'ai soif, j'ai froid. Faim, soif, and froid stay the same with nous.",
+      "avoir": "Use avoir for hunger, thirst, or cold: j'ai faim (I'm hungry), j'ai soif (I'm thirsty), j'ai froid (I'm cold).",
       "etre": "Use être (to be) with a describing word: il est fatigué (he is tired), elle est fatiguée (she is tired), elles sont fatiguées (they are tired).",
       "subject": "The word for who changes the next word: j'ai (I have), nous avons (we have); je suis (I am), nous sommes (we are).",
-      "reason": "Use parce que (because) to give a reason: parce que je marche beaucoup (because I walk a lot)."
+      "reason": "Use parce que to give a reason: je marche beaucoup parce que je suis en forme (I walk a lot because I am fit)."
     },
     "contrast_example": "J'ai faim, j'ai soif. / Je suis content.",
     "anchor_chunks": [
@@ -347,9 +347,9 @@
     "micro_rule_french": ["ne", "pas", "jamais", "ai", "n'"],
     "rule_french": {
       "negative": ["ne", "joue", "pas", "je ne joue pas", "je joue"],
-      "elision": ["Ne", "n'", "je n'ai pas", "je ne ai"],
+      "elision": ["n'", "je n'ai pas", "je ne ai"],
       "article": ["un", "une", "des", "de", "j'ai un vélo", "je n'ai pas de vélo"],
-      "never": ["Ne…jamais", "Jamais", "pas", "je ne joue jamais", "je ne joue pas jamais"],
+      "never": ["jamais", "pas", "je ne joue jamais"],
       "subject": ["joue", "je joue", "nous jouons", "ils jouent", "ne", "pas"]
     },
     "vocabulary": [
@@ -360,13 +360,13 @@
     "learning_goal": "Remember how to say not and never.",
     "bc_strand": "Grades 6–8: common sentence structures and negation",
     "culture_note": "En C.-B., discutons avec respect.",
-    "micro_rule": "Put ne before the verb and pas (not) or jamais (never) after it. Before ai, shorten ne to n'.",
+    "micro_rule": "Build negation around the verb: ne … pas means \"not,\" ne … jamais means \"never,\" and ne becomes n' before a vowel sound.",
     "rule_clauses": {
-      "negative": "Put ne before joue (play) and pas after it: je ne joue pas means I do not play. Without ne and pas, je joue means I play.",
-      "elision": "Ne becomes n' before a vowel sound: je n'ai pas. Do not write je ne ai.",
-      "article": "When saying you do not have something, un, une, or des usually changes to de: j'ai un vélo (I have a bike) → je n'ai pas de vélo (I don't have a bike).",
-      "never": "Ne…jamais means never. Jamais replaces pas: je ne joue jamais, not je ne joue pas jamais.",
-      "subject": "The word for who changes joue: je joue (I play), nous jouons (we play), ils jouent (they play). Put ne and pas around that play word."
+      "negative": "Put ne and pas around the verb: je ne joue pas (I do not play). Without ne and pas, je joue means I play.",
+      "elision": "Shorten ne to n' before a vowel sound: je n'ai pas. Do not write je ne ai.",
+      "article": "When negating an indefinite item, usually change un, une, or des to de: j'ai un vélo; je n'ai pas de vélo.",
+      "never": "Use jamais instead of pas for never: je ne joue jamais. Do not add pas after jamais.",
+      "subject": "Match the verb to the subject: je joue, nous jouons, ils jouent. Put ne and pas around that verb."
     },
     "contrast_example": "Pas = not. / Jamais = never. / Un vélo → pas de vélo.",
     "anchor_chunks": [
@@ -457,11 +457,11 @@
   },
   {
     "id": "questions",
-    "micro_rule_french": ["Où", "quand", "Est-ce qu'on", "on", "va", "part"],
+    "micro_rule_french": ["où", "quand", "est-ce qu'on", "on"],
     "rule_french": {
       "question": ["Pourquoi", "quand", "où", "comment"],
-      "elision": ["Est-ce que", "est-ce qu'", "on", "il", "elle", "ils", "elles", "tu", "vous", "que"],
-      "order": ["est-ce que", "Comment est-ce que tu vas au parc ?"],
+      "elision": ["est-ce qu'", "est-ce qu'on", "est-ce que tu", "qu'", "que"],
+      "order": ["est-ce que", "Est-ce que tu vas au parc ?"],
       "subject": ["il joue", "ils jouent", "tu vas", "vous allez"],
       "response": ["pourquoi", "parce que…", "quand", "après l'école", "où", "au parc", "comment", "à vélo"],
       "spacing": []
@@ -475,14 +475,14 @@
     "learning_goal": "Remember how to ask where and when.",
     "bc_strand": "Grades 6–8: common questions and reciprocal interactions",
     "culture_note": "À Victoria, la francophonie se fête.",
-    "micro_rule": "Où means \"where\"; quand means \"when.\" Est-ce qu'on starts a question about \"we\": keep on before va (go) or part (leave).",
+    "micro_rule": "Choose a question word for the information: où asks \"where,\" quand asks \"when,\" and est-ce qu'on asks a yes/no question about \"we.\"",
     "rule_clauses": {
       "question": "Pourquoi asks why, quand asks when, où asks where, and comment asks how. Choose the word to match the answer.",
-      "elision": "Est-ce que becomes est-ce qu' before on, il, elle, ils, or elles. Before tu or vous, keep que.",
-      "order": "After est-ce que, put the person before the action: Comment est-ce que tu vas au parc ? (How do you go to the park?)",
-      "subject": "The word for who changes the action word: il joue (he plays), ils jouent (they play); tu vas (you go), vous allez (you go).",
+      "elision": "Before on, il, elle, ils, or elles, use qu': est-ce qu'on. Before tu or vous, keep que: est-ce que tu.",
+      "order": "After est-ce que, name the person before the action: Est-ce que tu vas au parc ?",
+      "subject": "Change the action to match the subject: il joue/ils jouent, tu vas/vous allez.",
       "response": "Match answers to questions: pourquoi → parce que…, quand → après l'école, où → au parc, comment → à vélo.",
-      "spacing": "In these notes, put a space before ? ! : ; and inside « ». The ␠ symbol makes spaces visible."
+      "spacing": "In these notes, show spacing before ? ! : ; and inside « ». The ␠ symbol makes a space visible."
     },
     "contrast_example": "Où ? → Au parc. / Quand ? → Demain. / Comment ? → À vélo.",
     "anchor_chunks": [
@@ -573,12 +573,12 @@
   },
   {
     "id": "preferences_reasons",
-    "micro_rule_french": ["J'aime", "je préfère", "Marcher", "danser", "Parce que"],
+    "micro_rule_french": ["j'aime", "je préfère", "parce que"],
     "rule_french": {
-      "reason": ["Parce que", "parce que c'est rapide", "Pourquoi"],
-      "preference": ["Aimer", "préférer", "à", "je préfère la danse à la marche"],
-      "elision": ["Parce que", "parce qu'", "il", "elle", "on", "parce qu'il est rapide"],
-      "dislike": ["Je n'aime pas", "le", "je n'aime pas le bus"],
+      "reason": ["parce que", "je marche", "c'est rapide"],
+      "preference": ["préférer", "à", "je préfère la danse à la marche"],
+      "elision": ["parce qu'", "il", "elle", "on", "parce qu'il est rapide"],
+      "dislike": ["je n'aime pas", "le", "je n'aime pas le bus"],
       "subject": ["je préfère", "nous préférons", "marcher", "danser"]
     },
     "vocabulary": [
@@ -590,13 +590,13 @@
     "learning_goal": "Remember how to express a like, a preference, and a reason.",
     "bc_strand": "Grades 6–8: reasons for likes, dislikes, and preferences",
     "culture_note": "À vélo, découvrez les Franco-Colombiens.",
-    "micro_rule": "J'aime means \"I like\"; je préfère means \"I like better.\" Marcher means \"to walk\"; danser means \"to dance.\" Parce que explains why.",
+    "micro_rule": "Express the preference, then explain it: j'aime means \"I like,\" je préfère means \"I prefer,\" and parce que means \"because.\"",
     "rule_clauses": {
-      "reason": "Parce que introduces a complete reason: parce que c'est rapide. Pourquoi asks a question instead.",
-      "preference": "Aimer says you like something; préférer says you like it better. Name an alternative with à: je préfère la danse à la marche.",
-      "elision": "Parce que becomes parce qu' before il, elle, on, or a vowel: parce qu'il est rapide.",
-      "dislike": "Je n'aime pas means I don't like. Keep le when talking about buses in general: je n'aime pas le bus.",
-      "subject": "The word for who changes the liking word: je préfère (I prefer), nous préférons (we prefer). After it, keep marcher (to walk) or danser (to dance) just as it is."
+      "reason": "Use parce que before a complete reason: je marche parce que c'est rapide.",
+      "preference": "Use préférer for a choice: je préfère la danse à la marche (I prefer dancing to walking).",
+      "elision": "Before il, elle, on, or a vowel sound, use parce qu': parce qu'il est rapide.",
+      "dislike": "Use je n'aime pas to say you do not like something: je n'aime pas le bus.",
+      "subject": "Match the preference verb to the subject: je préfère, nous préférons. After it, keep marcher or danser unchanged."
     },
     "contrast_example": "J'aime marcher. / Je préfère danser. / Pourquoi ? Ça fait du bien.",
     "anchor_chunks": [
@@ -687,12 +687,12 @@
   },
   {
     "id": "comparisons",
-    "micro_rule_french": ["Plus grande que Paul", "grand", "grande"],
+    "micro_rule_french": ["plus grande que", "grande", "Marie"],
     "rule_french": {
       "comparison": ["plus", "moins", "aussi", "que", "plus grande que"],
       "agreement": ["Paul est grand", "Marie est grande", "elles sont grandes"],
       "subject": ["est", "sont", "Marie est", "Marie et Léa sont"],
-      "irregular": ["bon", "meilleur", "plus bon", "Paul est meilleur en français que Marc", "Marie est meilleure"]
+      "irregular": ["bon", "meilleur", "meilleure", "plus bon", "Paul est meilleur", "Marie est meilleure"]
     },
     "vocabulary": [
       { "id": "tall", "surface": "grand", "meaning": "Tall", "chunk_index": 0 },
@@ -702,12 +702,12 @@
     "learning_goal": "Remember how to compare people using grand and grande.",
     "bc_strand": "Grade 7: simple comparisons; Grade 8: comparisons and contrasts",
     "culture_note": "En C.-B., comparons nos sentiers.",
-    "micro_rule": "Plus grande que Paul means \"taller than Paul.\" Add e to grand because grande describes Marie, not Paul.",
+    "micro_rule": "Use plus grande que for \"taller than\": add e to grande because it describes Marie.",
     "rule_clauses": {
       "comparison": "Put plus, moins, or aussi before a describing word and que after it: plus grande que means taller than.",
-      "agreement": "The describing word matches the person or group it describes: Paul est grand (Paul is tall), Marie est grande (Marie is tall), elles sont grandes (they are tall).",
-      "subject": "Use est for one person and sont for several: Marie est, Marie et Léa sont.",
-      "irregular": "For bon, use meilleur rather than plus bon: Paul est meilleur en français que Marc; Marie est meilleure."
+      "agreement": "Match the describing word to the person: Paul est grand, Marie est grande, elles sont grandes.",
+      "subject": "Use est for one person and sont for several: Marie est grande; Marie et Léa sont grandes.",
+      "irregular": "Do not use plus bon; use meilleur or meilleure: Paul est meilleur, Marie est meilleure."
     },
     "contrast_example": "Plus grande que… / Moins grande que… / Aussi grande que…",
     "anchor_chunks": [
@@ -798,7 +798,7 @@
   },
   {
     "id": "pronoun_order",
-    "micro_rule_french": ["Lui", "parle", "je lui parle", "vais", "parler"],
+    "micro_rule_french": ["lui", "je lui parle", "vais", "parler"],
     "rule_french": {
       "order": ["lui", "parle", "je lui parle", "vais", "parler", "je vais lui parler"],
       "number": ["lui", "lui parler", "leur", "leur parler"],
@@ -817,7 +817,7 @@
     "learning_goal": "Remember where to put lui when talking to someone.",
     "bc_strand": "Grades 6–8: sentence structures; supported single-object-pronoun extension",
     "culture_note": "Au Québec, les amis se voient au parc.",
-    "micro_rule": "Lui means \"to him\" or \"to her.\" Put it before parle (speak): je lui parle. With vais, put it before parler (to speak).",
+    "micro_rule": "Place lui before the verb: je lui parle means \"I speak to him or her.\" After vais, place lui before parler.",
     "rule_clauses": {
       "order": "Put lui before parle: je lui parle (I speak to him or her). With vais, put lui before parler: je vais lui parler (I am going to speak to him or her).",
       "number": "Use lui for to Paul or to Marie: lui parler (to speak to him or her). Use leur for to my friends: leur parler (to speak to them). Do not add s to leur.",
