@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { chapters, finishSession } from './helpers.js'
 
-const apps = ['petit-ancrage', 'french-scroll', 'verb-patterns', 'branching-stories']
+const apps = ['petit-ancrage', 'french-scroll', 'verb-patterns', 'branching-stories', 'word-garden']
 
 test('the retired Word Families route is not published', async ({ request }) => {
   for (const path of ['word-families/', 'word-families/index.html', 'word-families/manifest.json', 'word-families/sw.js']) {
@@ -44,6 +44,7 @@ test('app installations preserve distinct identities and PNG artwork', async ({ 
     ['french-scroll/', 'French Scroll'],
     ['verb-patterns/', 'Verb Memory'],
     ['branching-stories/', 'French Paths'],
+    ['word-garden/', 'Word Garden · French vocabulary'],
   ]) {
     await page.goto(`./${path}`)
     const { manifest, errors } = await cdp.send('Page.getAppManifest')
@@ -68,10 +69,10 @@ test('app installations preserve distinct identities and PNG artwork', async ({ 
         .toBe(new URL(smallIcon.src, manifestURL).href)
     }
   }
-  expect(identities.size).toBe(5)
-  expect(names.size).toBe(5)
-  expect(shortNames.size).toBe(5)
-  for (const hashes of artwork.values()) expect(hashes.size).toBe(5)
+  expect(identities.size).toBe(6)
+  expect(names.size).toBe(6)
+  expect(shortNames.size).toBe(6)
+  for (const hashes of artwork.values()) expect(hashes.size).toBe(6)
 })
 
 test('installed directory opens its own start URL online and offline without the legacy redirect', async ({ page, context, request }) => {
@@ -88,22 +89,22 @@ test('installed directory opens its own start URL online and offline without the
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(5)
 })
 
 test('directory reports precache failures after worker registration succeeds', async ({ page, context }) => {
   await context.route('**/directory.css', (route) => route.abort())
   await page.goto('./')
   await expect(page.getByRole('status')).toHaveText('Directory offline saving unavailable. You can still open each app online.')
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(5)
 })
 
 for (const width of [320, 480]) {
-  test(`app directory links to four published learning apps and fits ${width}px offline`, async ({ page, context }) => {
+  test(`app directory links to five learning apps and fits ${width}px offline`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
     await page.goto('./')
     await expect(page.getByRole('heading', { name: 'French learning apps' })).toBeVisible()
-    await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
+    await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(5)
     await page.evaluate(() => navigator.serviceWorker.ready)
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     for (const app of apps) {
@@ -120,6 +121,7 @@ for (const width of [320, 480]) {
       await expect(page).toHaveURL(new RegExp(`/${app}/$`))
       await expect(page.locator('h1')).toBeVisible()
       if (app === 'french-scroll') await page.getByRole('button', { name: 'Menu and topics' }).click()
+      if (app === 'word-garden') await page.getByRole('button', { name: 'Open menu' }).click()
       await expect(page.getByText(/Saved for offline/)).toBeVisible()
       await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toContain(`/${app}/sw.js`)
       await page.goto('./')

@@ -32,5 +32,5 @@ span { line-height: 1.35; }
   p { margin: 10px 0; }
   h1 { font-size: 1.4rem; }
   nav { gap: 6px; }
-  a { padding: 8px 10px; gap: 4px; }
+  a { padding: 6px 10px; gap: 4px; }
 }
