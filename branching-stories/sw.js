@@ -1,4 +1,4 @@
-const CACHE_NAME = 'french-paths-v12'
+const CACHE_NAME = 'french-paths-v13'
 const CACHE_PREFIX = 'french-paths-'
 const CORE = ['./', './index.html', './app.js', './content.js', './styles.css', './manifest.json', './icon-192.png', './icon-512.png',
   '../petit-ancrage/dom.js', '../petit-ancrage/explanations.css']
