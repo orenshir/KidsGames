@@ -28,7 +28,7 @@ export function createSpeechSettings({ stopSpeech, announce }) {
       <option value="1">1× · Normal</option>
       <option value="1.25">1.25× · Faster</option>
     </select>
-    <p>Applies to French and English speech in all four apps. The exact pace depends on your device's voice.</p>
+    <p>Applies to French and English speech in all French apps. The exact pace depends on your device's voice.</p>
     <p class="speech-settings-notice" role="status"></p>
     <button type="button" class="speech-settings-close">Back to practice</button>`
   document.body.append(dialog)

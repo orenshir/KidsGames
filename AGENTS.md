@@ -22,7 +22,7 @@ with visible primary actions, no horizontal overflow, and thumb-friendly control
 ## Cross-app consistency
 
 Apply shared style and UX changes to Petit Ancrage, French Scroll, Verb Memory,
-and French Paths—not just the first app touched. Reuse shared UI mechanisms
+French Paths, and Word Garden—not just the first app touched. Reuse shared UI mechanisms
 where practical. Keep teaching principles consistent (explicit models,
 form-to-meaning links, supported practice, explanatory feedback, retry, and
 independent retrieval), but adapt the interaction to each app's purpose. If an
@@ -77,6 +77,11 @@ learning gains from completion alone.
   Optional supported/typed pattern checks never
   save progress. Its `french-scroll-` worker caches shared assets too. Pages
   stages it alongside Petit Ancrage.
+- `word-garden/`: thematic vocabulary with bilingual study, meaning choices,
+  three-pair matching, typed recall and sentence transfer. `content.js` validates
+  curriculum-linked models. It shares explanation and speech helpers, stores no
+  learner state and prunes only `word-garden-` caches. The retired
+  `word-families/` route stays retired. Pages staging awaits authorization.
 
 ## Commands
 
@@ -181,7 +186,7 @@ the existing CI browser setup is unchanged.
   rule_tag/clause_index references and no chapter-ID mappings.
   Preserve repeatable daily seeds and two-second anchor reminders.
   Speech settings share 0.5×, 0.75× (default), 1× and 1.25× playback across all
-  four apps in the separate `kids-games-speech-rate-v1` key, never learner progress.
+  five apps in the separate `kids-games-speech-rate-v1` key, never learner progress.
   Keep settings available offline and usable for the session when storage fails.
   Memory check is an optional no-tile full-sentence check from the English
   meaning. Preserve words, accents and punctuation while accepting case,
@@ -194,7 +199,7 @@ the existing CI browser setup is unchanged.
   related examples. Use spaced instruction/example bullets with larger,
   contrasting example text; French Scroll rules stay visible without flipping.
   Apply `explanationMarkup` from `petit-ancrage/dom.js` and the shared
-  `petit-ancrage/explanations.css` to learning explanations across all four apps,
+  `petit-ancrage/explanations.css` to learning explanations across all five apps,
   including concepts, instructions and feedback. Keep original speech text and
   the existing model-reveal gates; do not infer languages from prose.
   Guided exercises and Busted! use the same-height Home/Rule/Anchor/Sound header.

@@ -20,6 +20,7 @@ Every app has its own directory, manifest, and offline worker.
 | French Scroll | <https://orenshir.github.io/KidsGames/french-scroll/> |
 | Verb Memory | <https://orenshir.github.io/KidsGames/verb-patterns/> |
 | French Paths | <https://orenshir.github.io/KidsGames/branching-stories/> |
+| Word Garden (local; Pages staging pending) | `word-garden/` |
 
 Petit Ancrage's runtime files live in `petit-ancrage/`. Curriculum and
 anchor runtime filenames below are relative to that directory. Existing local
@@ -40,6 +41,64 @@ Each companion therefore has its own explicit ID; Petit Ancrage keeps its
 original `./` ID so existing installations retain their identity.
 
 ## Companion experiences
+
+### Word Garden: words with a purpose
+
+Open `http://127.0.0.1:4173/KidsGames/word-garden/` with the local server.
+`word-garden/` adds vocabulary in 12 **thematic families**, not etymological or
+phonics families: colours, all twelve months, body parts, days/seasons,
+food/drinks, clothing, family/people, animals, school things, places/directions,
+activities and weather/feelings. The B.C. curriculum specifies communication
+categories, **not a required list of these words**. These are locally authored,
+illustrative beginner selections.
+
+The objective is to connect French words to meaning, retrieve them without a
+bank and use them to communicate in a short sentence. Study includes articles,
+an explicit small pattern and bilingual sentence models. The practice path is
+**Meaning hunt** (three meanings), **Pair garden** (up to three bilingual pairs),
+**Word recall** (typed French from English), then **Use it in a sentence** (two
+translated gaps). Choose any game separately, review any time and retry without
+limits. Games revisit the family's words; sentence gaps apply them in context.
+Errors explain a contrast or show the accurate model; after a miss or review,
+typed success is labelled “Recalled with review.” Case, whitespace, apostrophe
+typography and Unicode-equivalent accents are accepted; correct accents,
+articles and punctuation remain part of the target.
+
+| Families | B.C. Core French connection | Communication purpose |
+| --- | --- | --- |
+| Colours, clothing, school things | Grades 6 & 8: descriptions of items | Identify and describe familiar objects |
+| Months, days/seasons | Grade 6: basic event information; Grade 8: time | Say when an event or activity happens |
+| Body, weather/feelings | Grades 6 & 8: physical states/emotions; Grade 6: events | Name body parts, express hunger and describe rain |
+| Food/drinks | Grades 6–8: preferences and reasons | Express a preference (reason-giving is a later extension) |
+| Family/people | Grades 6–8: descriptions of people/others | Identify people without assuming a family structure |
+| Animals, activities | Grades 6 & 8: interests/hobbies | Name an animal or express an activity interest |
+| Places/directions | Grade 7: locations/directions | Give a left/right or straight-ahead direction |
+
+Sources: [Grade 6](https://curriculum.gov.bc.ca/curriculum/languages/6/core-french),
+[Grade 7](https://curriculum.gov.bc.ca/curriculum/languages/7/core-french),
+[Grade 8](https://curriculum.gov.bc.ca/curriculum/languages/8/core-french), and the
+[official content overview](https://curriculum.gov.bc.ca/sites/curriculum.gov.bc.ca/files/curriculum/continuous-views/en_second-languages_5-12_core-french_content.pdf).
+This supports vocabulary and sentence use, not every curricular competency.
+Initial colour forms match masculine singular nouns; the note models feminine
+changes. Food preferences use general definite articles; weather expressions
+are contrasted with personal states. Models, translations and feedback have
+been checked during authoring, not independently reviewed by a French teacher.
+
+The approach is OG-informed explicit, structured, cumulative practice adapted
+to French, not individualized OG instruction. Text and optional on-device
+Canadian French speech offer independent routes. No game requires colour,
+audio, speech input or dragging; there are no scores or timers. Keyboard and
+touch controls support each game. Speech speed is the only saved preference;
+no learner answers or progress are stored. The isolated worker caches all
+families and shared assets on a successful online visit, without touching other
+apps' or retired caches. Content scrolls while footer actions stay visible at
+small screen sizes and enlarged fonts. Learning and enjoyment with
+representative learners are **unvalidated**.
+Pages currently stages the original four apps; adding `word-garden` requires
+authorization before the new app can be published.
+The French Paths worker's cache refresh was also blocked: existing offline
+installations can retain the earlier “all four apps” speech-settings wording
+until that refresh is authorized. Speech behaviour is unchanged.
 
 ### French Scroll: a little French is enough
 
@@ -268,7 +327,7 @@ after recall, on the locked-in builder sentence, and on validated Busted! notes.
 Open **Progress → Speech settings** in Petit Ancrage, **Menu → Speech settings**
 in French Scroll, or the sliders button in the other apps to choose
 **0.5×, 0.75× (default), 1× or 1.25×** speech.
-The setting applies to French and English readers across all four apps and saves
+The setting applies to French and English readers across all five apps and saves
 locally in `kids-games-speech-rate-v1`, separately from learning progress.
 It works offline; if saving is unavailable, the choice still applies for the
 current session. The exact pace depends on the on-device voice.
@@ -311,10 +370,10 @@ Study explanations and feedback may scroll instead of shrinking their panels.
 
 ### Consistent explanation presentation
 
-All four apps use `petit-ancrage/dom.js`'s `explanationMarkup` and the shared
+All five apps use `petit-ancrage/dom.js`'s `explanationMarkup` and the shared
 `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
 feedback, including word-family clues and the story's introductory model.
-Shared style and UX changes apply across all four apps; keep the teaching
+Shared style and UX changes apply across all five apps; keep the teaching
 principles consistent while adapting interactions to each app's purpose.
 Navigation labels, progress metadata, French sentences and their standalone
 translations retain their own layouts.

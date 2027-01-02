@@ -13,8 +13,8 @@ keep primary actions visible, and use thumb-friendly controls.
 ## Cross-app consistency
 
 Apply every shared style or UX change across Petit Ancrage, French Scroll,
-Verb Memory, and French Paths; do not stop after updating one app. Reuse shared
-presentation and interaction code when the same treatment fits all four. Keep
+Verb Memory, French Paths, and Word Garden; do not stop after updating one app. Reuse shared
+presentation and interaction code when the same treatment fits all five. Keep
 the teaching approach consistent—explicit small models, form-to-meaning links,
 supported practice, explanatory feedback, retry, and independent retrieval—
 while adapting activities to each app's purpose rather than forcing identical
@@ -114,6 +114,14 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 
 ## Architecture
 
+- `word-garden/` adds thematic vocabulary, not the retired `word-families/`
+  route. Its validated content owns bilingual words, objectives, B.C. Grades
+  6–8 connections and sentence models. Study → meaning choices → three-pair
+  matching → typed recall → sentence transfer is retryable; games are also
+  selectable separately. It shares explanation and speech helpers, saves no
+  learner state and uses only `word-garden-` caches. Pages staging awaits
+  authorization.
+
 - `french-scroll/` offers an endless, low-pressure one-card-at-a-time flip journey
   (topics follow each other and wrap, with a next-topic button) with
   optional listening and supported/typed pattern checks. It imports chapter
@@ -160,7 +168,7 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   More examples. Use spaced instruction/example bullets, larger examples and
   contrasting panels without relying on colour. French Scroll rules stay
   visible without flipping; meanings may still be flipped.
-  All four apps use `explanationMarkup` from `petit-ancrage/dom.js` and
+  All five apps use `explanationMarkup` from `petit-ancrage/dom.js` and
   `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
   feedback. Sentence/semicolon boundaries form bullets, colon-introduced details
   use larger bold examples, and parenthesized meanings get separate italic lines.
@@ -276,7 +284,7 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   of hidden recall; retain separate French model pronunciation controls.
   Speech stays independent of the synthesized Sound effects preference.
   Speech settings offer 0.5×, 0.75× (default), 1× and 1.25× for French and English
-  across all four apps. Save only this playback preference in the separate
+  across all five apps. Save only this playback preference in the separate
   `kids-games-speech-rate-v1` key; do not add it to learner progress. Settings
   remain usable offline and for the session when storage fails.
   Sliding word/phrase cards also speak on tap using the same on-device French
