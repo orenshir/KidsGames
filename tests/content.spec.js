@@ -50,6 +50,19 @@ test('explanations preserve wording, distinguish continued models, and escape au
   await expect(page.locator('.explanation-example')).toHaveCount(0)
 })
 
+test('explanation emphasis marks grammar cues by role, not generic directions', () => {
+  const markup = explanationMarkup('Use the model: je joue (I play). Before now, not never; person and action. Keep practising.')
+  expect(markup).toMatch(/class="explanation-cue explanation-sequence">before<\/strong>/i)
+  expect(markup).toContain('class="explanation-cue explanation-sequence">now</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-negation">not</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-negation">never</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-person">person</strong>')
+  expect(markup).toContain('class="explanation-cue explanation-action">action</strong>')
+  expect(markup).not.toContain('explanation-cue">Use</strong>')
+  expect(markup).not.toContain('explanation-cue">Keep</strong>')
+  expect(markup).toContain('<span class="explanation-meaning">(I play)</span>')
+})
+
 test('explanations reset model continuation at accented sentence initials', async ({ page }) => {
   const text = topics.find((topic) => topic.id === 'topic-hobbies').models[0].rule
   await page.setContent(explanationMarkup(text))

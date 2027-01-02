@@ -18,18 +18,23 @@
   background: #e5f0fa;
   color: #174b70;
   font-size: 1.25rem;
+  font-weight: 700;
 }
 .explanation-meaning {
   display: block;
   color: #183a38;
   font-size: 1rem;
   font-weight: 400;
+  font-style: italic;
 }
 .explanation-cue {
   font-size: 1.125em;
-  border-bottom: 2px solid currentColor;
-  color: #683d12;
-  background: #fff0cd;
+  font-weight: 750;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 .explanation-person { color: #58358a; background: #eee3fb; }
 .explanation-action { color: #8c3716; background: #ffe8dc; }
+.explanation-sequence { color: #174b70; background: #e5f0fa; }
+.explanation-negation { color: #873529; background: #fff1e9; }

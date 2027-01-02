@@ -152,8 +152,12 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   All four apps use `explanationMarkup` from `petit-ancrage/dom.js` and
   `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
   feedback. Sentence/semicolon boundaries form bullets, colon-introduced details
-  use larger panels, and parenthesized meanings get separate lines. Preserve
-  original wording and speech text; do not infer languages or bypass reveal gates.
+  use larger bold examples, and parenthesized meanings get separate italic lines.
+  Use the inherited system font throughout. Color only meaningful English cues:
+  person (purple), action (orange), before/after/now (blue), and not/never
+  (warm red); all cues are also bold, larger and underlined. Do not highlight
+  generic instruction verbs such as use/keep. Preserve original wording and
+  speech text; do not infer languages or bypass reveal gates.
   Start chapter runs the guided builder → word slide → optional pattern practice →
   proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
   in the same 48px header. Standalone recall and sentence sliding remain available.
