@@ -183,6 +183,97 @@ test('offers supported practice, explanatory retry, independent retrieval and an
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
 })
 
+for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`bounds long offline sessions and recreates earlier topics at ${viewport.width}px`, async ({ page, context }) => {
+    test.setTimeout(60000)
+    await page.setViewportSize(viewport)
+    await open(page)
+    await expect(page.locator('#offline')).toContainText('Saved for offline')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await context.setOffline(true)
+    await page.reload()
+    const groups = [
+      ...chapters.map((chapter) => createCards([chapter])),
+      ...topics.map((topic) => createTopicCards([topic])),
+    ]
+    const limit = 3 * Math.max(...groups.map((group) => group.length))
+    let index = 0
+    for (let skip = 0; skip < 100; skip++) {
+      index += groups[skip % groups.length].length
+      await page.getByRole('button', { name: 'Next topic' }).click()
+      await expect(page.locator('#feed article:focus')).toHaveAttribute('data-index', String(index))
+      await expect(page.locator('#topic')).toHaveValue(groups[(skip + 1) % groups.length][0].chapter.id)
+      expect(await page.locator('#feed article').count()).toBeLessThanOrEqual(limit)
+    }
+    expect(await page.locator('#feed *').count()).toBeLessThan(2500)
+    const first = page.locator('#feed article').first()
+    const earlier = Number(await first.getAttribute('data-index'))
+    expect(earlier).toBeGreaterThan(0)
+    await first.evaluate((card) => { card.parentElement.scrollTop = card.offsetTop })
+    await expect(page.locator('#topic')).toHaveValue(groups[99 % groups.length][0].chapter.id)
+    await expect.poll(() => page.locator('#feed article').first().getAttribute('data-index'))
+      .not.toBe(String(earlier))
+    const anchor = page.locator(`#feed article[data-index="${earlier}"]`)
+    expect(Math.abs((await anchor.boundingBox()).y - (await page.locator('#feed').boundingBox()).y)).toBeLessThanOrEqual(1)
+    expect(await page.locator('#feed').evaluate((feed) => feed.scrollTop)).toBeGreaterThan(0)
+    await page.evaluate((steps) => {
+      for (let step = 0; step < steps; step++) document.querySelector('#previous').click()
+    }, earlier)
+    await expect(page.locator('#feed article:focus')).toHaveAttribute('data-index', '0')
+    await expect(page.locator('#previous')).toBeDisabled()
+    await expect(page.locator('#topic')).toHaveValue(chapters[0].id)
+    await expect(page.locator('#feed article').first().locator('h2')).toHaveText(groups[0][0].french)
+    expect(await page.locator('#feed article').count()).toBeLessThanOrEqual(limit)
+    expect(await page.locator('#feed *').count()).toBeLessThan(2500)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+    await expect(page.locator('#next-topic')).toBeInViewport()
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+  })
+
+  test(`keeps nearby practice and keyboard navigation through topic boundaries at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await open(page)
+    const cards = createCards([chapters[0]])
+    const index = cards.length - 1
+    const article = await view(page, index)
+    await article.locator('input').fill('wrong')
+    await article.getByRole('button', { name: 'Check word' }).click()
+    await expect(article.locator('.feedback')).toContainText('Not quite.')
+    await article.locator('input').fill(cards[index].sentence.valid_choice)
+    await article.getByRole('button', { name: 'Check word' }).click()
+    await expect(article.locator('.feedback')).toContainText('Yes')
+    await page.getByRole('button', { name: 'Next topic' }).click()
+    await page.keyboard.press('ArrowLeft')
+    await expect(article).toBeFocused()
+    await expect(article.locator('.answer-slot')).toHaveText(cards[index].sentence.valid_choice)
+    await article.getByRole('button', { name: 'Try again' }).click()
+    await expect(article.locator('.answer-slot')).toHaveText('___')
+    await expect(article.locator('.feedback')).toBeEmpty()
+    await expect(article.locator('input')).toBeFocused()
+  })
+}
+
+test('keeps scroll position and keyboard focus when a focused old topic is pruned', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await open(page)
+  const original = page.locator('#feed article[data-index="0"]')
+  await original.evaluate((card) => card.focus({ preventScroll: true }))
+  let index
+  for (const chapter of chapters.slice(0, 3)) {
+    const last = page.locator('#feed article').last()
+    index = Number(await last.getAttribute('data-index'))
+    await last.evaluate((card) => { card.parentElement.scrollTop = card.offsetTop })
+    const size = createCards([chapter]).length
+    await expect(page.locator('#position')).toHaveText(`${size} / ${size}`)
+  }
+  await expect(original).toHaveCount(0)
+  const current = page.locator(`#feed article[data-index="${index}"]`)
+  await expect(current).toBeFocused()
+  expect(Math.abs((await current.boundingBox()).y - (await page.locator('#feed').boundingBox()).y)).toBeLessThanOrEqual(1)
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('#feed article:focus')).toHaveAttribute('data-index', String(index - 1))
+})
+
 test('accepts every authored valid candidate and explains incorrect candidates', async ({ page }) => {
   await open(page)
   for (const chapter of chapters) {
@@ -311,7 +402,7 @@ test('reaches the toolbar from a card by keyboard even when more topics are appe
   await page.getByRole('button', { name: 'Next topic' }).click()
   const active = page.locator('#feed article:focus')
   await expect(active).toBeFocused()
-  const card = page.locator('#feed article').nth(Number(await active.getAttribute('data-index')))
+  const card = page.locator(`#feed article[data-index="${await active.getAttribute('data-index')}"]`)
   await card.getByRole('button', { name: 'Listen', exact: true }).focus()
   await page.keyboard.press('Tab')
   const skip = card.getByRole('link', { name: 'Skip to toolbar' })

@@ -16,7 +16,9 @@ let chapters = []
 let groups = []
 let cards = []
 let active = 0
-let nextGroup = 0
+let renderedEnd = 0
+const cardAt = (index) => cards[index % cards.length]
+const articleAt = (index) => feed.querySelector(`article[data-index="${index}"]`)
 
 const icons = {
   flip: '<path d="M4 8h13l-4-4M20 16H7l4 4"/>',
@@ -31,9 +33,8 @@ const iconButton = (name, label, attributes) => `<button class="icon" aria-label
 function setActive(index) {
   if (index !== active) audio.stopSpeech()
   active = index
-  // Keep cards ready ahead of the reader so the feed never ends.
-  while (cards.length - active < 5) appendGroup()
-  const card = cards[index]
+  updateWindow()
+  const card = cardAt(index)
   topic.value = card.chapter.id
   document.querySelector('#position').textContent = `${card.step + 1} / ${card.steps}`
   previous.disabled = index === 0
@@ -42,9 +43,9 @@ function setActive(index) {
 }
 
 function move(index) {
-  const card = feed.children[index]
-  if (!card) return
+  if (index < 0) return
   setActive(index)
+  const card = articleAt(index)
   card.scrollIntoView({ block: 'start', behavior: 'instant' })
   card.focus({ preventScroll: true })
 }
@@ -96,17 +97,38 @@ function cardMarkup(card, index) {
   </article>`
 }
 
-function appendGroup() {
-  const group = groups[nextGroup++ % groups.length]
-  const start = cards.length
-  cards.push(...group.map((card, step) => ({ ...card, step, steps: group.length })))
-  feed.insertAdjacentHTML('beforeend', cards.slice(start).map((card, index) => cardMarkup(card, start + index)).join(''))
+function updateWindow() {
+  const card = cardAt(active)
+  const groupStart = active - card.step
+  const start = groupStart > 0 ? groupStart - cardAt(groupStart - 1).steps : 0
+  let end = groupStart + card.steps
+  if (end - active < 5 || renderedEnd > end) end += cardAt(end).steps
+
+  const anchor = articleAt(active)
+  const top = anchor?.getBoundingClientRect().top
+  const focused = document.activeElement
+  const hadFocus = feed.contains(focused)
+  while (feed.firstElementChild && Number(feed.firstElementChild.dataset.index) < start) feed.firstElementChild.remove()
+  while (feed.lastElementChild && Number(feed.lastElementChild.dataset.index) >= end) feed.lastElementChild.remove()
+  const markup = (from, to) => Array.from({ length: to - from }, (_, offset) =>
+    cardMarkup(cardAt(from + offset), from + offset)).join('')
+  const first = feed.firstElementChild ? Number(feed.firstElementChild.dataset.index) : end
+  feed.insertAdjacentHTML('afterbegin', markup(start, first))
+  const last = Number(feed.lastElementChild.dataset.index) + 1
+  feed.insertAdjacentHTML('beforeend', markup(last, end))
+  renderedEnd = end
+
+  // Keep the visible content steady when offscreen topics are added or removed.
+  if (anchor?.isConnected) feed.scrollTop += anchor.getBoundingClientRect().top - top
+  if (hadFocus && !focused.isConnected) articleAt(active).focus({ preventScroll: true })
 }
 
 function render() {
   audio.stopSpeech()
-  nextGroup = groups.findIndex((group) => group[0].chapter.id === topic.value)
-  cards = []
+  const start = groups.findIndex((group) => group[0].chapter.id === topic.value)
+  cards = [...groups.slice(start), ...groups.slice(0, start)].flatMap((group) =>
+    group.map((card, step) => ({ ...card, step, steps: group.length })))
+  renderedEnd = 0
   active = 0
   feed.innerHTML = ''
   setActive(0)
@@ -114,15 +136,13 @@ function render() {
 }
 
 function skipTopic() {
-  let index = active + 1
-  while (index < cards.length && cards[index].step !== 0) index += 1
-  if (index === cards.length) appendGroup()
-  move(index)
+  const card = cardAt(active)
+  move(active + card.steps - card.step)
 }
 
 feed.addEventListener('scroll', () => {
-  const index = Array.from(feed.children).findLastIndex((card) => card.offsetTop <= feed.scrollTop + 1)
-  if (index >= 0 && index !== active) setActive(index)
+  const card = Array.from(feed.children).findLast((entry) => entry.offsetTop <= feed.scrollTop + 1)
+  if (card && Number(card.dataset.index) !== active) setActive(Number(card.dataset.index))
 }, { passive: true })
 
 function answers(card) {
@@ -143,7 +163,7 @@ function showModel(article, word) {
 }
 
 function check(article, word) {
-  const card = cards[Number(article.dataset.index)]
+  const card = cardAt(Number(article.dataset.index))
   const normalize = (value) => value.trim().normalize('NFC').replace(/’/g, "'").toLocaleLowerCase('fr')
   const correct = answers(card).find((answer) => normalize(answer) === normalize(word))
   const feedback = article.querySelector('.feedback')
@@ -165,7 +185,7 @@ feed.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]')
   if (!button) return
   const article = button.closest('article')
-  const card = cards[Number(article.dataset.index)]
+  const card = cardAt(Number(article.dataset.index))
   const action = button.dataset.action
   if (action === 'flip') {
     audio.stopSpeech()

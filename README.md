@@ -57,6 +57,10 @@ sentence, rule, controls and following cards stay in place. There are 28 topics
 rolls into the next and wraps around; the ⏭ button jumps to the next topic, and the
 bar shows the position within the current topic. There is no autoplay, timer, score, streak,
 account or saved reading history. Stop anytime.
+Only the current topic and its neighbours remain rendered, so long sessions do not
+grow the feed's DOM or card data indefinitely. Previous navigation and scrolling can
+recreate earlier topics; flips and practice answers stay available in nearby rendered
+cards, but reset when a distant topic is recreated. Nothing is saved.
 
 The learner objective is to connect familiar French expressions to meaning,
 notice one small grammar pattern, and retrieve that pattern in a new sentence.
@@ -144,7 +148,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
-| [French Scroll](./french-scroll/index.html) | `french-scroll/` | Finite French reading feed with optional listening and pattern checks |
+| [French Scroll](./french-scroll/index.html) | `french-scroll/` | Endless, bounded French reading feed with optional listening and pattern checks |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Compact verb picker, sentence games and independent six-subject recall for jouer, être, aller, avoir, aimer and faire |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | A French fable and two branching stories with English support and optional on-device French speakers |
 
