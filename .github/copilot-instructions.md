@@ -10,6 +10,17 @@ The app is offline-first and designed for small portrait phones, including
 3-inch screens: support 320 × 640 through 480 × 854, prevent horizontal overflow,
 keep primary actions visible, and use thumb-friendly controls.
 
+## Cross-app consistency
+
+Apply every shared style or UX change across Petit Ancrage, French Scroll,
+Verb Memory, and French Paths; do not stop after updating one app. Reuse shared
+presentation and interaction code when the same treatment fits all four. Keep
+the teaching approach consistent—explicit small models, form-to-meaning links,
+supported practice, explanatory feedback, retry, and independent retrieval—
+while adapting activities to each app's purpose rather than forcing identical
+screens. If an app needs a different treatment, preserve those principles and
+document the reason. Include every affected app in focused validation.
+
 ## Learning design and definition of done
 
 For every new or changed learning activity, start with a specific learner

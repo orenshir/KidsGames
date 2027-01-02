@@ -319,6 +319,8 @@ Study explanations and feedback may scroll instead of shrinking their panels.
 All four apps use `petit-ancrage/dom.js`'s `explanationMarkup` and the shared
 `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
 feedback, including word-family clues and the story's introductory model.
+Shared style and UX changes apply across all four apps; keep the teaching
+principles consistent while adapting interactions to each app's purpose.
 Navigation labels, progress metadata, French sentences and their standalone
 translations retain their own layouts.
 
