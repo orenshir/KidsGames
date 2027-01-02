@@ -180,6 +180,12 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 
 ## Coupled invariants
 
+- Across the directory and every app (including compatibility routes), use
+  system fonts and font sizes relative to the browser's default font size.
+  Do not disable zoom or text scaling. Larger text must remain readable and
+  usable on supported phones: allow content to scroll, prevent horizontal
+  overflow, and keep primary actions accessible. Cover typography changes
+  with cross-app browser-size, keyboard, small-screen and offline checks.
 - Treat 320 × 640 through 480 × 854 portrait as the primary screen budget.
   Use `100dvh`, a header no taller than 48px, tap targets at least 48px, and
   primary footer actions at least 52px. Never bury a CTA or allow horizontal

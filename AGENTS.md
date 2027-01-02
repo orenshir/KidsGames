@@ -107,6 +107,11 @@ the existing CI browser setup is unchanged.
 
 ## Change safeguards
 
+- All apps and the directory must use system fonts and respect browser default
+  font size and zoom. Use scalable font sizes, allow content to scroll when
+  enlarged, prevent horizontal overflow, and keep primary actions accessible
+  on supported phones. Test the affected routes, including offline and keyboard
+  use; `tests/typography.spec.js` covers the shared requirement.
 - Keep effort proportional to the request. For small fixes, inspect only the
   relevant files, implement directly, and run the smallest applicable checks.
   Do not launch subagents, broad audits, or unrelated refactors by default.

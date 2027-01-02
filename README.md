@@ -22,9 +22,9 @@ Every app has its own directory, manifest, and offline worker.
 Petit Ancrage's runtime files live in `petit-ancrage/`. Curriculum and
 anchor runtime filenames below are relative to that directory. Existing local
 progress is preserved because the origin and storage keys have not changed.
-Petit Ancrage uses the device's system font and follows the browser's default
-font-size setting. With larger text, scroll the content while the main actions
-remain available at the bottom.
+The directory and every app use the device's system font and follow the
+browser's default font-size setting. With larger text, scroll the content as
+needed; primary actions remain accessible on small screens, including offline.
 The root worker now caches only the directory, never app routes. Legacy root
 anchor caches are retained but are not used by the new directory or app workers.
 The directory links to `directory.webmanifest`, with its own KidsGames name,
