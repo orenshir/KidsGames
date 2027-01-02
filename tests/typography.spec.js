@@ -13,7 +13,6 @@ const apps = [
   { path: './petit-ancrage/', text: '.chapter', ready: '.chapter', action: '#thumb-zone button', status: '#status-line' },
   { path: './french-scroll/', text: '.intro p', ready: '#feed article', action: '#next', status: '#offline' },
   { path: './verb-patterns/', text: '.verb-grid small', ready: '[data-verb="0"]', action: '[data-verb="0"]', status: '#status' },
-  { path: './word-families/', text: '.verb-grid small', ready: '[data-verb="0"]', action: '[data-verb="0"]', status: '#status' },
   { path: './branching-stories/', text: '#view p', ready: '#view p[lang="fr"]', action: '[data-toggle]', status: '#status' },
 ]
 
@@ -73,7 +72,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       await action.focus()
       await page.keyboard.press('Enter')
       if (app.path === './french-scroll/') await expect(page.locator('#position')).toContainText('2 /')
-      if (app.path === './verb-patterns/' || app.path === './word-families/') await expect(page.getByRole('button', { name: 'Play memory games' })).toBeVisible()
+      if (app.path === './verb-patterns/') await expect(page.getByRole('button', { name: 'Play memory games' })).toBeVisible()
       if (app.path === './branching-stories/') await expect(page.locator('#translation')).toBeVisible()
     })
   }

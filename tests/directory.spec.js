@@ -6,6 +6,12 @@ import { chapters, finishSession } from './helpers.js'
 
 const apps = ['petit-ancrage', 'french-scroll', 'verb-patterns', 'branching-stories']
 
+test('the retired Word Families route is not published', async ({ request }) => {
+  for (const path of ['word-families/', 'word-families/index.html', 'word-families/manifest.json', 'word-families/sw.js']) {
+    expect((await request.get(`./${path}`)).status()).toBe(404)
+  }
+})
+
 test('legacy and relocated manifests preserve the original installed app identity', async ({ page, request }) => {
   await page.goto('./')
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './directory.webmanifest')
@@ -26,7 +32,7 @@ test('legacy and relocated manifests preserve the original installed app identit
   }
 })
 
-test('app installations and the legacy verb shell preserve distinct identities and PNG artwork', async ({ page, context, request }) => {
+test('app installations preserve distinct identities and PNG artwork', async ({ page, context, request }) => {
   const cdp = await context.newCDPSession(page)
   const identities = new Set()
   const names = new Set()
@@ -36,7 +42,6 @@ test('app installations and the legacy verb shell preserve distinct identities a
     ['', 'KidsGames · French learning apps'],
     ['petit-ancrage/', 'Petit Ancrage · B.C. Core French'],
     ['french-scroll/', 'French Scroll'],
-    ['word-families/', 'Verb Memory · legacy'],
     ['verb-patterns/', 'Verb Memory'],
     ['branching-stories/', 'French Paths'],
   ]) {
@@ -63,10 +68,10 @@ test('app installations and the legacy verb shell preserve distinct identities a
         .toBe(new URL(smallIcon.src, manifestURL).href)
     }
   }
-  expect(identities.size).toBe(6)
-  expect(names.size).toBe(6)
-  expect(shortNames.size).toBe(6)
-  for (const hashes of artwork.values()) expect(hashes.size).toBe(6)
+  expect(identities.size).toBe(5)
+  expect(names.size).toBe(5)
+  expect(shortNames.size).toBe(5)
+  for (const hashes of artwork.values()) expect(hashes.size).toBe(5)
 })
 
 test('installed directory opens its own start URL online and offline without the legacy redirect', async ({ page, context, request }) => {

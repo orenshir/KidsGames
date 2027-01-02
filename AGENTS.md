@@ -56,9 +56,8 @@ learning gains from completion alone.
 - `tests/screenshots.spec.js`: opt-in documentation screenshot capture.
 - `tools/serve.mjs`: local static server that exercises subpath hosting.
 - `verb-patterns/`: Verb Memory, merging verb forms and word-family clues into
-  translated sentence games. `word-families/` is a compatibility shell importing
-  this same runtime, with its old install identity and a scoped worker caching
-  the shared assets. `branching-stories/` remains independent. They save no
+  translated sentence games. The retired `word-families/` route is not staged.
+  `branching-stories/` remains independent. They save no
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
@@ -141,7 +140,7 @@ the existing CI browser setup is unchanged.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
   Each app uses its own worker version and cache prefix. Pages staging includes
-  all five app directories alongside the root directory files. Petit Ancrage uses
+  all four app directories alongside the root directory files. Petit Ancrage uses
   `petit-ancrage-` caches; legacy `bc-french-anchor-` caches remain untouched.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.

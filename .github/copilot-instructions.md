@@ -121,10 +121,9 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   snapshots, not mastery claims. Only recalled subject IDs per verb persist in
   `verb-patterns-recall-v1`; reset takes two taps and storage failure never blocks play.
   Its `content.js` owns verb forms, sentences, translations and word-family clues.
-  `word-families/` is a compatibility shell sharing that runtime while preserving
-  its old install identity and scoped cache prefix; its worker caches the shared
-  assets too. `branching-stories/` stays independent. They persist no answers
-  and must not change anchor storage. Pages still stages all four directories.
+  `branching-stories/` stays independent. They persist no answers
+  and must not change anchor storage. The retired `word-families/` route is not
+  staged; its old caches must not be deleted by other apps.
 
 - Root `index.html`, `directory.css`, `directory.js`, and `sw.js` provide the app
   directory. Its worker caches only directory files, never app routes, and leaves
@@ -174,13 +173,13 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
   pattern ordering and memory decks use that seed.
 - `sw.js` owns cache-first offline delivery with the `petit-ancrage-` cache
-  prefix. The Pages workflow stages root directory files and all five app
+  prefix. The Pages workflow stages root directory files and all four app
   directories into `_site`, without compiling. The icon maker at
   `petit-ancrage/tools/make-icons.html` generates that app's PNGs using Canvas.
 
 ## Coupled invariants
 
-- Across the directory and every app (including compatibility routes), use
+- Across the directory and every app, use
   system fonts and font sizes relative to the browser's default font size.
   Do not disable zoom or text scaling. Larger text must remain readable and
   usable on supported phones: allow content to scroll, prevent horizontal

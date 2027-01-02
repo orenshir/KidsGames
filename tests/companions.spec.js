@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { verbs, validateVerbs } from '../verb-patterns/content.js'
 import { story, parkStory, stories, validateStory } from '../branching-stories/content.js'
 
-const apps = ['word-families', 'verb-patterns', 'branching-stories']
+const apps = ['verb-patterns', 'branching-stories']
 const clone = (data) => JSON.parse(JSON.stringify(data))
 
 async function fits(page) {
@@ -129,7 +129,7 @@ test('Verb Memory speaks models with local French voices, not unfinished exercis
   expect(await page.evaluate(() => window.speechTest.spoken)).toHaveLength(2)
 })
 
-for (const app of ['verb-patterns', 'word-families']) {
+for (const app of ['verb-patterns']) {
   test(`Verb Memory stops speech and pending voices on lifecycle changes through ${app}`, async ({ page }) => {
     await page.addInitScript(() => {
       const listeners = new Set()
@@ -287,10 +287,10 @@ test('Verb Memory records only independent recall, allows review, and resets wit
   await expect(page.locator('[data-verb] small')).toHaveText(verbs.map(() => 'Not checked yet'))
 })
 
-test('Verb Memory merges recall changes across open verb and compatibility instances', async ({ page, context }) => {
+test('Verb Memory merges recall changes across open instances', async ({ page, context }) => {
   const other = await context.newPage()
   await page.goto('./verb-patterns/')
-  await other.goto('./word-families/')
+  await other.goto('./verb-patterns/')
   await page.locator('[data-verb="1"]').click()
   await page.getByRole('button', { name: 'Check my memory' }).click()
   await page.locator('#answer').fill('sommes')
@@ -432,7 +432,7 @@ test('French Paths speaks visible French independently of reading and answers', 
 })
 
 for (const width of [320, 480]) {
-  for (const app of ['verb-patterns', 'word-families']) {
+  for (const app of ['verb-patterns']) {
     test(`Verb Memory complete learning loop through ${app} fits ${width}px offline`, async ({ page, context }) => {
       await page.setViewportSize({ width, height: width === 320 ? 640 : 854 })
       await page.goto(`./${app}/`)
@@ -709,9 +709,9 @@ test('companion identities, caches and storage are isolated from the anchor', as
     const { manifest: installedManifest } = await cdp.send('Page.getAppManifest')
     identities.add(installedManifest.id)
   }
-  expect(identities.size).toBe(4)
+  expect(identities.size).toBe(3)
   const keys = await page.evaluate(() => caches.keys())
-  for (const prefix of ['petit-ancrage-', 'word-families-', 'verb-patterns-', 'french-paths-']) {
+  for (const prefix of ['petit-ancrage-', 'verb-patterns-', 'french-paths-']) {
     expect(keys.some((key) => key.startsWith(prefix))).toBe(true)
   }
   await context.setOffline(true)
@@ -733,7 +733,7 @@ for (const app of apps) {
     if (app === 'branching-stories') {
       await page.getByRole('button', { name: 'Next sentence' }).click()
       await expect(page.locator('#view p[lang="fr"]')).toHaveText(story.sentences[1].fr)
-    } else if (app === 'verb-patterns' || app === 'word-families') {
+    } else if (app === 'verb-patterns') {
       await expect(page.locator('#status')).toContainText('Progress saving unavailable')
     } else {
       await expect(page.locator('#status')).toContainText('session-only')
