@@ -43,31 +43,26 @@ original `./` ID so existing installations retain their identity.
 
 ### French Scroll: a little French is enough
 
-`french-scroll/` is a quiet, endless feed for low-energy reading. Scroll vertically
-or use the up/down icon buttons; tap underlined French to open its meaning, read rules directly, and
-use **Listen to French** for optional on-device speech (Canadian French preferred). Cards grow with their
-content inside one continuous feed scroll, snapping to each card's start while allowing
-taller cards to scroll fully without nested scrolling.
-Up/Down and Page Up/Down scroll naturally; Left/Right move between cards.
-Cards use only the height their content needs, so the next card follows without an
-empty screen-sized gap. One bottom bar stays visible; its ☰ menu holds the topic
+`french-scroll/` is a quiet, endless sequence of cards for low-energy reading. See one
+card at a time and flip with the previous/next buttons or Left/Right arrow keys; tap
+underlined French to open its meaning, read rules directly, and use **Listen to French**
+for optional on-device speech (Canadian French preferred). A card scrolls only when its
+own content is taller than the available screen.
+One bottom bar stays visible; its ☰ menu holds the topic
 picker, current learning goal, offline status and Apps. Sentence cards start with
 the French rather than repeating the topic title and goal.
 Explanations keep their panels without a redundant outer bar, bullet dots or list indentation.
 The meaning toggle sits by the French, and **Read explanation** sits alongside
 the rule rather than taking a separate row.
-Speech loading and voice notices appear beside the reader that was tapped,
-scrolling into view when needed.
-Flipping reserves both the toggle label width and the meaning's space so the
-sentence, rule, controls and following cards stay in place. There are 28 topics
+Speech loading and voice notices appear beside the reader that was tapped.
+Meaning flips reserve both the toggle label width and the meaning's space so the
+sentence, rule and controls stay in place. There are 28 topics
 (eight original chapters and 20 supplements). The feed starts with the chosen topic,
 rolls into the next and wraps around; the ⏭ button jumps to the next topic, and the
 bar shows the position within the current topic. There is no autoplay, timer, score, streak,
 account or saved reading history. Stop anytime.
-Only the current topic and its neighbours remain rendered, so long sessions do not
-grow the feed's DOM or card data indefinitely. Previous navigation and scrolling can
-recreate earlier topics; flips and practice answers stay available in nearby rendered
-cards, but reset when a distant topic is recreated. Nothing is saved.
+Only one card is rendered at a time. Recent card flips preserve that session's practice
+state in a bounded in-memory cache; changing topics resets that cache. Nothing is saved.
 
 The learner objective is to connect familiar French expressions to meaning,
 notice one small grammar pattern, and retrieve that pattern in a new sentence.
@@ -140,7 +135,7 @@ work without speech; listening requires an already available local French voice.
 Missing voices and loading/cache failures display explicit messages. The
 standalone manifest has its own identity and card artwork, with PNG install icons
 generated from `french-scroll/icon.svg`. Keyboard users
-can Tab to controls, use each card's Skip to toolbar link, or use arrow/Page keys while the feed or a card is focused;
+can Tab to controls, use each card's Skip to toolbar link, or use Left/Right arrows while the card is focused;
 native touch scrolling works without requiring gestures.
 
 Open French Scroll from the app directory or directly at
@@ -155,7 +150,7 @@ hidden recall. Word Families and Verb Patterns now form one game, **Verb Memory*
 
 | App | Local URL suffix after `/KidsGames/` | Baseline |
 | --- | --- | --- |
-| [French Scroll](./french-scroll/index.html) | `french-scroll/` | Endless, bounded French reading feed with optional listening and pattern checks |
+| [French Scroll](./french-scroll/index.html) | `french-scroll/` | Endless, one-card-at-a-time French flip journey with optional listening and pattern checks |
 | [Verb Memory](./verb-patterns/index.html) | `verb-patterns/` | Compact verb picker, sentence games and independent six-subject recall for jouer, être, aller, avoir, aimer and faire |
 | [French Paths](./branching-stories/index.html) | `branching-stories/` | A French fable and two branching stories with English support and optional on-device French speakers |
 

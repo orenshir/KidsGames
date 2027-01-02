@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#163b39" />
-    <meta name="description" content="A quiet French feed. Scroll, reveal meanings, and listen to little sentences, words, and rules." />
+    <meta name="description" content="A quiet French card journey. Flip between little sentences, reveal meanings, and listen to words and rules." />
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -16,7 +16,7 @@
   <body>
     <main>
       <h1 class="sr-only">French Scroll</h1>
-      <div id="feed" aria-label="French learning cards" tabindex="0"><p class="notice">Loading your French feed…</p></div>
+      <div id="feed" aria-label="French learning cards" tabindex="0"><p class="notice">Loading your French cards…</p></div>
       <p id="offline-error" role="alert" hidden></p>
       <footer>
         <button id="menu-button" class="icon" type="button" aria-label="Menu and topics" title="Menu and topics" aria-haspopup="dialog">
@@ -40,7 +40,7 @@
         <select id="topic" disabled></select>
         <p>Tap underlined French for its meaning.</p>
         <div id="topic-goal"></div>
-        <p id="offline" role="status">Loading your French feed…</p>
+        <p id="offline" role="status">Loading your French cards…</p>
         <div class="menu-actions">
           <a href="../">Apps</a>
           <button type="button" data-speech-settings aria-haspopup="dialog">Speech settings</button>

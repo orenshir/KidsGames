@@ -15,12 +15,18 @@ async function choose(page, id) {
 }
 
 async function view(page, index) {
-  await page.locator('#feed article').nth(index).evaluate((card) => {
-    card.scrollIntoView({ block: 'start', behavior: 'instant' })
-    card.focus({ preventScroll: true })
-  })
+  const article = page.locator('#feed article')
+  let active = Number(await article.getAttribute('data-index'))
+  while (active < index) {
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+    active++
+  }
+  while (active > index) {
+    await page.getByRole('button', { name: 'Previous', exact: true }).click()
+    active--
+  }
   await expect(page.locator('#position')).toHaveText(new RegExp(`^${index + 1} /`))
-  return page.locator('#feed article').nth(index)
+  return article
 }
 
 async function showMeaning(article) {
@@ -92,11 +98,10 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }
       headingTop: element.querySelector('h2').getBoundingClientRect().top,
       bottom: element.getBoundingClientRect().bottom,
       contentBottom: element.querySelector('.rule-block').getBoundingClientRect().bottom,
-      nextTop: element.nextElementSibling.getBoundingClientRect().top,
     }))
     expect(bounds.headingTop - bounds.top).toBe(12)
     expect(bounds.bottom - bounds.contentBottom).toBe(16)
-    expect(bounds.nextTop).toBe(bounds.bottom)
+    await expect(page.locator('#feed article')).toHaveCount(1)
     expect((await heading.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))).toBeGreaterThanOrEqual(31.5)
     expect((await rule.boundingBox()).y).toBe((await reader.boundingBox()).y)
     const layout = await article.evaluate((element) => {
@@ -127,7 +132,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }
     await expect(reader).toBeInViewport()
     await expect(page.locator('#next')).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
-    const word = page.locator('#feed article').nth(1)
+    const word = await view(page, 1)
     const wordLayout = await word.evaluate((element) => {
       const heading = element.querySelector('h2').getBoundingClientRect()
       const context = element.querySelector('.context').getBoundingClientRect()
@@ -143,7 +148,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }
 }
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
-  test(`snaps cards and reveals meanings at ${viewport.width}px`, async ({ page }) => {
+  test(`flips through cards and reveals meanings at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await open(page)
     await choose(page, 'questions')
@@ -176,7 +181,6 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       await meaning.focus()
       const geometry = () => article.evaluate((element) => ({
         height: element.getBoundingClientRect().height,
-        next: element.nextElementSibling.offsetTop,
         scroll: element.parentElement.scrollTop,
         content: [...element.querySelectorAll('h2, .study-actions, .rule')].map((item) =>
           item.getBoundingClientRect().toJSON()),
@@ -200,13 +204,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       await expect(article.getByRole('button', { name: 'Read explanation' })).toBeVisible()
     }
     await view(page, 0)
-    const feed = page.locator('#feed')
-    const target = await feed.evaluate((element) => {
-      const card = element.children[1]
-      element.scrollTop = card.offsetTop
-      return element.children[1].offsetTop
-    })
-    await expect.poll(() => feed.evaluate((element) => element.scrollTop)).toBeCloseTo(target, 0)
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
     await expect(page.locator('#position')).toHaveText(/^2 \//)
     await expect(page.locator('#next')).toBeInViewport()
   })
@@ -258,7 +256,7 @@ test('shares exact models, vocabulary context and local rules across every chapt
   for (const chapter of chapters) {
     await choose(page, chapter.id)
     const cards = createCards([chapter])
-    await expect(page.locator('#feed article')).toHaveCount(cards.length)
+    await expect(page.locator('#feed article')).toHaveCount(1)
     for (const [index, card] of cards.entries()) {
       const article = await view(page, index)
       if (card.sentence) continue
@@ -320,34 +318,23 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
       ...chapters.map((chapter) => createCards([chapter])),
       ...topics.map((topic) => createTopicCards([topic])),
     ]
-    const limit = 3 * Math.max(...groups.map((group) => group.length))
     let index = 0
     for (let skip = 0; skip < 100; skip++) {
       index += groups[skip % groups.length].length
       await page.getByRole('button', { name: 'Next topic' }).click()
       await expect(page.locator('#feed article:focus')).toHaveAttribute('data-index', String(index))
       await expect(page.locator('#topic')).toHaveValue(groups[(skip + 1) % groups.length][0].chapter.id)
-      expect(await page.locator('#feed article').count()).toBeLessThanOrEqual(limit)
+      await expect(page.locator('#feed article')).toHaveCount(1)
     }
     expect(await page.locator('#feed *').count()).toBeLessThan(2500)
-    const first = page.locator('#feed article').first()
-    const earlier = Number(await first.getAttribute('data-index'))
-    expect(earlier).toBeGreaterThan(0)
-    await first.evaluate((card) => { card.parentElement.scrollTop = card.offsetTop })
-    await expect(page.locator('#topic')).toHaveValue(groups[99 % groups.length][0].chapter.id)
-    await expect.poll(() => page.locator('#feed article').first().getAttribute('data-index'))
-      .not.toBe(String(earlier))
-    const anchor = page.locator(`#feed article[data-index="${earlier}"]`)
-    expect(Math.abs((await anchor.boundingBox()).y - (await page.locator('#feed').boundingBox()).y)).toBeLessThanOrEqual(1)
-    expect(await page.locator('#feed').evaluate((feed) => feed.scrollTop)).toBeGreaterThan(0)
     await page.evaluate((steps) => {
       for (let step = 0; step < steps; step++) document.querySelector('#previous').click()
-    }, earlier)
+    }, index)
     await expect(page.locator('#feed article:focus')).toHaveAttribute('data-index', '0')
     await expect(page.locator('#previous')).toBeDisabled()
     await expect(page.locator('#topic')).toHaveValue(chapters[0].id)
     await expect(page.locator('#feed article').first().locator('h2')).toHaveText(groups[0][0].french)
-    expect(await page.locator('#feed article').count()).toBeLessThanOrEqual(limit)
+    await expect(page.locator('#feed article')).toHaveCount(1)
     expect(await page.locator('#feed *').count()).toBeLessThan(2500)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
     await expect(page.locator('#next-topic')).toBeInViewport()
@@ -377,25 +364,16 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
   })
 }
 
-test('keeps scroll position and keyboard focus when a focused old topic is pruned', async ({ page }) => {
+test('flips back through topics while keeping only the active card rendered', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await open(page)
-  const original = page.locator('#feed article[data-index="0"]')
-  await original.evaluate((card) => card.focus({ preventScroll: true }))
-  let index
-  for (const chapter of chapters.slice(0, 3)) {
-    const last = page.locator('#feed article').last()
-    index = Number(await last.getAttribute('data-index'))
-    await last.evaluate((card) => { card.parentElement.scrollTop = card.offsetTop })
-    const size = createCards([chapter]).length
-    await expect(page.locator('#position')).toHaveText(`${size} / ${size}`)
-  }
-  await expect(original).toHaveCount(0)
-  const current = page.locator(`#feed article[data-index="${index}"]`)
-  await expect(current).toBeFocused()
-  expect(Math.abs((await current.boundingBox()).y - (await page.locator('#feed').boundingBox()).y)).toBeLessThanOrEqual(1)
-  await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('#feed article:focus')).toHaveAttribute('data-index', String(index - 1))
+  for (const chapter of chapters.slice(0, 3)) await page.getByRole('button', { name: 'Next topic' }).click()
+  await expect(page.locator('#feed article')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Previous', exact: true }).click()
+  await expect(page.locator('#topic')).toHaveValue(chapters[2].id)
+  await expect(page.locator('#feed article:focus')).toHaveAttribute('data-index', String(
+    createCards([chapters[0]]).length + createCards([chapters[1]]).length +
+    createCards([chapters[2]]).length - 1))
 })
 
 test('accepts every authored valid candidate and explains incorrect candidates', async ({ page }) => {
@@ -431,7 +409,7 @@ for (const [topicIndex, topic] of topics.entries()) {
     await open(page)
     await choose(page, topic.id)
     const cards = createTopicCards([topic])
-    await expect(page.locator('#feed article')).toHaveCount(cards.length)
+    await expect(page.locator('#feed article')).toHaveCount(1)
     const first = await view(page, 0)
     await showMeaning(first)
     await expect(page.locator('#meaning-text')).toHaveText(topic.models[0].meaning)
@@ -485,7 +463,7 @@ for (const [width, height] of [[320, 640], [480, 854]]) {
 }
 
 for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
-  test(`scrolls and reveals meanings by keyboard with visible navigation at ${width}x${height}`, async ({ page }) => {
+  test(`flips and reveals meanings by keyboard with visible navigation at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await open(page)
     await choose(page, chapters[0].id)
@@ -504,7 +482,7 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     await expect(page.locator('#position')).toHaveText(/^2 \//)
     await page.keyboard.press('ArrowLeft')
     await expect(page.locator('#position')).toHaveText(/^1 \//)
-    const count = await page.locator('#feed article').count()
+    const count = createCards([chapters[0]]).length
     for (let index = 0; index < count; index++) {
       await view(page, index)
       for (const name of ['Menu and topics', 'Previous', 'Next', 'Next topic']) {
@@ -519,7 +497,7 @@ for (const [width, height] of [[320, 640], [375, 667], [480, 854]]) {
     const box = await page.locator('#feed').boundingBox()
     await page.mouse.move(box.x + 2, box.y + box.height / 2)
     await page.mouse.wheel(0, height * 2)
-    await expect(page.locator('#position')).not.toHaveText(/^1 \//)
+    await expect(page.locator('#position')).toHaveText(/^1 \//)
   })
 }
 
@@ -549,12 +527,10 @@ test('keeps compact controls and layout when showing meanings across phone width
   const geometry = () => article.evaluate((element) => ({
     content: [...element.querySelectorAll('h2, .study-actions, [data-action="meaning"], .rule')].map((item) =>
       item.getBoundingClientRect().toJSON()),
-    next: element.nextElementSibling.offsetTop,
     scroll: element.parentElement.scrollTop,
   }))
   for (let width = 320; width <= 480; width += 4) {
     await page.setViewportSize({ width, height: 854 })
-    await article.evaluate((element) => element.scrollIntoView({ block: 'start', behavior: 'instant' }))
     const before = await geometry()
     await meaning.click()
     await expect(page.getByRole('dialog', { name: 'Meaning' })).toBeVisible()
@@ -610,7 +586,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
   })
 }
 
-test('listens on demand with local Canadian French and cancels on scroll, meaning and topic changes', async ({ page }) => {
+test('listens on demand with local Canadian French and cancels on card, meaning and topic changes', async ({ page }) => {
   await page.addInitScript(() => {
     window.spoken = []
     window.cancelled = 0

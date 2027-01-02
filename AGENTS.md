@@ -61,7 +61,7 @@ learning gains from completion alone.
   answers or anchor progress; Verb Memory saves only recalled subject IDs per verb
   in `verb-patterns-recall-v1`. Cache prefixes remain isolated.
 - `.github/workflows/deploy-pages.yml`: tests and stages the static Pages site.
-- `french-scroll/`: endless topic-by-topic scroll/flip feed sharing Petit Ancrage chapter data,
+- `french-scroll/`: endless topic-by-topic card-flip journey sharing Petit Ancrage chapter data,
   validators and on-device speech. `topics.js` adds validated bilingual models
   and vocabulary for all B.C. Grades 6–8 content categories; README maps them.
   Optional supported/typed pattern checks never
