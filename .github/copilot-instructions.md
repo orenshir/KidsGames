@@ -114,8 +114,8 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
 
 ## Architecture
 
-- `french-scroll/` offers an endless, low-pressure scrolling/flipping feed (topics
-  follow each other and wrap, with a next-topic button) with
+- `french-scroll/` offers an endless, low-pressure one-card-at-a-time flip journey
+  (topics follow each other and wrap, with a next-topic button) with
   optional listening and supported/typed pattern checks. It imports chapter
   validation, speech and DOM helpers and loads `petit-ancrage/puzzles.json`
   directly; do not duplicate its curriculum. It saves no reading or learner

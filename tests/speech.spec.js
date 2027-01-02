@@ -388,8 +388,9 @@ test.describe('native sentence speech', () => {
     test(`French Scroll reads visible explanations and stops on meaning and navigation at ${viewport.width}px`, async ({ page }) => {
       await page.setViewportSize(viewport)
       await page.goto('../french-scroll/')
-      const article = page.locator('#feed article').nth(1)
-      await article.scrollIntoViewIfNeeded()
+      await page.getByRole('button', { name: 'Next', exact: true }).click()
+      const article = page.locator('#feed article')
+      await expect(article).toHaveAttribute('data-index', '1')
       const reader = article.getByRole('button', { name: 'Read explanation', exact: true })
       await expect(reader).toBeVisible()
       await reader.focus()

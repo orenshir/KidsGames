@@ -26,9 +26,9 @@ let chapters = []
 let groups = []
 let cards = []
 let active = 0
-let renderedEnd = 0
+const cardCache = new Map()
 const cardAt = (index) => cards[index % cards.length]
-const articleAt = (index) => feed.querySelector(`article[data-index="${index}"]`)
+const articleAt = () => feed.querySelector('article')
 
 const icons = {
   listen: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
@@ -40,9 +40,17 @@ const iconButton = (name, label, attributes) => `<button class="icon" aria-label
   <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg></button>`
 
 function setActive(index) {
+  const cached = cardCache.get(index)
+  cardCache.delete(index)
+  const oldArticle = articleAt()
+  if (oldArticle && Number(oldArticle.dataset.index) !== index) {
+    const previousIndex = Number(oldArticle.dataset.index)
+    cardCache.delete(previousIndex)
+    cardCache.set(previousIndex, oldArticle)
+    if (cardCache.size > 64) cardCache.delete(cardCache.keys().next().value)
+  }
   if (index !== active) audio.stopSpeech()
   active = index
-  updateWindow()
   const card = cardAt(index)
   topic.value = card.chapter.id
   document.querySelector('#topic-goal').innerHTML = explanationMarkup(card.chapter.learning_goal)
@@ -50,14 +58,20 @@ function setActive(index) {
   previous.disabled = index === 0
   next.disabled = false
   nextTopic.disabled = false
+  if (cached) {
+    feed.replaceChildren(cached)
+  } else {
+    feed.innerHTML = cardMarkup(card, index)
+  }
+  feed.scrollTop = 0
 }
 
 function move(index) {
   if (index < 0) return
   setActive(index)
-  const card = articleAt(index)
-  card.scrollIntoView({ block: 'start', behavior: 'instant' })
+  const card = articleAt()
   card.focus({ preventScroll: true })
+  feed.scrollTop = 0
 }
 
 function studyCard(card) {
@@ -106,53 +120,21 @@ function cardMarkup(card, index) {
   </article>`
 }
 
-function updateWindow() {
-  const card = cardAt(active)
-  const groupStart = active - card.step
-  const start = groupStart > 0 ? groupStart - cardAt(groupStart - 1).steps : 0
-  let end = groupStart + card.steps
-  if (end - active < 5 || renderedEnd > end) end += cardAt(end).steps
-
-  const anchor = articleAt(active)
-  const top = anchor?.getBoundingClientRect().top
-  const focused = document.activeElement
-  const hadFocus = feed.contains(focused)
-  while (feed.firstElementChild && Number(feed.firstElementChild.dataset.index) < start) feed.firstElementChild.remove()
-  while (feed.lastElementChild && Number(feed.lastElementChild.dataset.index) >= end) feed.lastElementChild.remove()
-  const markup = (from, to) => Array.from({ length: to - from }, (_, offset) =>
-    cardMarkup(cardAt(from + offset), from + offset)).join('')
-  const first = feed.firstElementChild ? Number(feed.firstElementChild.dataset.index) : end
-  feed.insertAdjacentHTML('afterbegin', markup(start, first))
-  const last = Number(feed.lastElementChild.dataset.index) + 1
-  feed.insertAdjacentHTML('beforeend', markup(last, end))
-  renderedEnd = end
-
-  // Keep the visible content steady when offscreen topics are added or removed.
-  if (anchor?.isConnected) feed.scrollTop += anchor.getBoundingClientRect().top - top
-  if (hadFocus && !focused.isConnected) articleAt(active).focus({ preventScroll: true })
-}
-
 function render() {
   audio.stopSpeech()
+  cardCache.clear()
+  feed.replaceChildren()
   const start = groups.findIndex((group) => group[0].chapter.id === topic.value)
   cards = [...groups.slice(start), ...groups.slice(0, start)].flatMap((group) =>
     group.map((card, step) => ({ ...card, step, steps: group.length })))
-  renderedEnd = 0
   active = 0
-  feed.innerHTML = ''
   setActive(0)
-  feed.scrollTop = 0
 }
 
 function skipTopic() {
   const card = cardAt(active)
   move(active + card.steps - card.step)
 }
-
-feed.addEventListener('scroll', () => {
-  const card = Array.from(feed.children).findLast((entry) => entry.offsetTop <= feed.scrollTop + 1)
-  if (card && Number(card.dataset.index) !== active) setActive(Number(card.dataset.index))
-}, { passive: true })
 
 function answers(card) {
   const value = card.sentence.valid_choice
