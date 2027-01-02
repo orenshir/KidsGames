@@ -11,7 +11,7 @@ test('app styles use scalable text sizes', () => {
 const apps = [
   { path: './', text: 'nav strong', ready: 'nav a', action: 'nav a' },
   { path: './petit-ancrage/', text: '.chapter', ready: '.chapter', action: '#thumb-zone button', status: '#status-line' },
-  { path: './french-scroll/', text: '.intro p', ready: '#feed article', action: '#next', status: '#offline' },
+  { path: './french-scroll/', text: '.eyebrow', ready: '#feed article', action: '#next', status: '#offline' },
   { path: './verb-patterns/', text: '.verb-grid small', ready: '[data-verb="0"]', action: '[data-verb="0"]', status: '#status' },
   { path: './branching-stories/', text: '#view p', ready: '#view p[lang="fr"]', action: '[data-toggle]', status: '#status' },
 ]

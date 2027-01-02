@@ -9,19 +9,36 @@ const topic = document.querySelector('#topic')
 const offline = document.querySelector('#offline')
 const previous = document.querySelector('#previous')
 const next = document.querySelector('#next')
+const nextTopic = document.querySelector('#next-topic')
 const announce = (message) => { document.querySelector('#announcement').textContent = message }
 const audio = createAudio({ announce, isSoundEnabled: () => false })
 let chapters = []
+let groups = []
 let cards = []
 let active = 0
-let observer
+let nextGroup = 0
+
+const icons = {
+  flip: '<path d="M4 8h13l-4-4M20 16H7l4 4"/>',
+  listen: '<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
+  check: '<path d="M4 13l5 5L20 6"/>',
+  reveal: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  retry: '<path d="M20 12a8 8 0 11-2.5-5.8M20 3v5h-5"/>',
+}
+const iconButton = (name, label, attributes) => `<button class="icon" aria-label="${label}" title="${label}" ${attributes}>
+  <svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg></button>`
 
 function setActive(index) {
   if (index !== active) audio.stopSpeech()
   active = index
-  document.querySelector('#position').textContent = `${index + 1} / ${cards.length + 1}`
+  // Keep cards ready ahead of the reader so the feed never ends.
+  while (cards.length - active < 5) appendGroup()
+  const card = cards[index]
+  topic.value = card.chapter.id
+  document.querySelector('#position').textContent = `${card.step + 1} / ${card.steps}`
   previous.disabled = index === 0
-  next.disabled = index === cards.length
+  next.disabled = false
+  nextTopic.disabled = false
 }
 
 function move(index) {
@@ -36,24 +53,23 @@ function studyCard(card, index) {
   return `<h2 lang="fr">${escape(card.french)}</h2>
     ${card.context ? `<p class="context" lang="fr">${escape(card.context)}</p>` : ''}
     ${card.rule ? `<div class="rule">${explanationMarkup(card.rule)}
-      <button type="button" data-action="read-explanation">Read explanation</button></div>` : ''}
+      ${iconButton('listen', 'Read explanation', 'type="button" data-action="read-explanation"')}</div>` : ''}
     <div id="back-${index}" class="back" hidden>
       <p>${escape(card.meaning)}</p>
     </div>
     <div class="card-actions">
-      <button type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}">Flip for meaning</button>
-      <button type="button" data-action="listen">Listen</button>
+      ${iconButton('flip', 'Flip for meaning', `type="button" data-action="flip" aria-expanded="false" aria-controls="back-${index}"`)}
+      ${iconButton('listen', 'Listen', 'type="button" data-action="listen"')}
     </div>`
 }
 
 function practiceCard(card, index) {
   const { before, after } = card.sentence
-  return `<h2>One tiny try. Or just read.</h2>
-    <p class="prompt" lang="fr">${escape(before)}<strong class="answer-slot">___</strong>${escape(after)}</p>
+  return `<p class="prompt" lang="fr">${escape(before)}<strong class="answer-slot">___</strong>${escape(after)}</p>
     <form>
-      <label for="answer-${index}">Remember the missing French word or phrase</label>
-      <input id="answer-${index}" name="answer" autocomplete="off" autocapitalize="none" spellcheck="false" />
-      <button type="submit">Check word</button>
+      <label class="sr-only" for="answer-${index}">Remember the missing French word or phrase</label>
+      <input id="answer-${index}" name="answer" placeholder="Missing word" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      ${iconButton('check', 'Check word', 'type="submit"')}
     </form>
     <details ${card.kind === 'Try with support' ? 'open' : ''}>
       <summary>Word choices</summary>
@@ -62,40 +78,52 @@ function practiceCard(card, index) {
     <div class="feedback" role="status"></div>
     <div class="model" hidden><div class="rule">${explanationMarkup(card.sentence.why)}</div></div>
     <div class="card-actions">
-      <button type="button" data-action="reveal">Show model</button>
-      <button type="button" data-action="retry" hidden>Try again</button>
-      <button type="button" data-action="listen" hidden>Listen</button>
+      ${iconButton('reveal', 'Show model', 'type="button" data-action="reveal"')}
+      ${iconButton('retry', 'Try again', 'type="button" data-action="retry" hidden')}
+      ${iconButton('listen', 'Listen', 'type="button" data-action="listen" hidden')}
     </div>`
+}
+
+function cardMarkup(card, index) {
+  return `<article tabindex="-1" data-index="${index}" aria-label="${escape(card.kind)}: ${escape(card.chapter.title)}">
+    <div class="card-body">
+      <p class="eyebrow">${escape(card.kind)} · ${escape(card.chapter.title)}</p>
+      ${card.step === 0 || card.kind === 'Sentence' ? `<div class="goal">${explanationMarkup(card.chapter.learning_goal)}</div>` : ''}
+      ${card.sentence ? practiceCard(card, index) : studyCard(card, index)}
+      <p class="speech-note" hidden></p>
+      <a class="skip-toolbar" href="#menu-button">Skip to toolbar</a>
+    </div>
+  </article>`
+}
+
+function appendGroup() {
+  const group = groups[nextGroup++ % groups.length]
+  const start = cards.length
+  cards.push(...group.map((card, step) => ({ ...card, step, steps: group.length })))
+  feed.insertAdjacentHTML('beforeend', cards.slice(start).map((card, index) => cardMarkup(card, start + index)).join(''))
 }
 
 function render() {
   audio.stopSpeech()
-  observer?.disconnect()
-  cards = [
-    ...createCards(topic.value ? chapters.filter((chapter) => chapter.id === topic.value) : chapters),
-    ...createTopicCards(topic.value ? topics.filter((entry) => entry.id === topic.value) : topics),
-  ]
-  feed.innerHTML = cards.map((card, index) => `<article tabindex="-1" data-index="${index}" aria-label="${escape(card.kind)}: ${escape(card.chapter.title)}">
-    <div class="card-body">
-      <p class="eyebrow">${escape(card.kind)} · ${escape(card.chapter.title)}</p>
-      ${index === 0 || card.kind === 'Sentence' ? `<div class="goal">${explanationMarkup(card.chapter.learning_goal)}</div>` : ''}
-      ${card.sentence ? practiceCard(card, index) : studyCard(card, index)}
-      <p class="speech-note" hidden></p>
-    </div>
-  </article>`).join('') + `<article tabindex="-1" data-index="${cards.length}" aria-label="A good place to pause">
-    <div class="card-body end"><p class="eyebrow">A good place to pause</p><h2>That’s enough for now.</h2>
-    <p>Scrolling is a way to meet the French, not a test of learning. Come back to a sentence whenever you like.</p>
-    <button type="button" data-action="restart">Read again</button><a href="../petit-ancrage/">Want to rebuild a sentence?</a></div>
-  </article>`
-  feed.scrollTop = 0
+  nextGroup = groups.findIndex((group) => group[0].chapter.id === topic.value)
+  cards = []
+  active = 0
+  feed.innerHTML = ''
   setActive(0)
-  observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.isIntersecting && entry.intersectionRatio >= .6) setActive(Number(entry.target.dataset.index))
-    }
-  }, { root: feed, threshold: .6 })
-  for (const card of feed.children) observer.observe(card)
+  feed.scrollTop = 0
 }
+
+function skipTopic() {
+  let index = active + 1
+  while (index < cards.length && cards[index].step !== 0) index += 1
+  if (index === cards.length) appendGroup()
+  move(index)
+}
+
+feed.addEventListener('scroll', () => {
+  const index = Array.from(feed.children).findLastIndex((card) => card.offsetTop <= feed.scrollTop + 1)
+  if (index >= 0 && index !== active) setActive(index)
+}, { passive: true })
 
 function answers(card) {
   const value = card.sentence.valid_choice
@@ -139,13 +167,13 @@ feed.addEventListener('click', (event) => {
   const article = button.closest('article')
   const card = cards[Number(article.dataset.index)]
   const action = button.dataset.action
-  if (action === 'restart') { render(); feed.children[0].focus(); return }
   if (action === 'flip') {
     audio.stopSpeech()
     const back = article.querySelector('.back')
     back.hidden = !back.hidden
     button.setAttribute('aria-expanded', String(!back.hidden))
-    button.textContent = back.hidden ? 'Flip for meaning' : 'Flip to French'
+    button.setAttribute('aria-label', back.hidden ? 'Flip for meaning' : 'Flip to French')
+    button.title = button.getAttribute('aria-label')
   }
   if (action === 'choose') check(article, button.dataset.word)
   if (action === 'reveal') {
@@ -177,12 +205,21 @@ feed.addEventListener('click', (event) => {
 
 previous.addEventListener('click', () => move(active - 1))
 next.addEventListener('click', () => move(active + 1))
-topic.addEventListener('change', render)
+nextTopic.addEventListener('click', skipTopic)
+const menu = document.querySelector('#menu')
+document.querySelector('#menu-button').addEventListener('click', () => {
+  audio.stopSpeech()
+  menu.showModal()
+})
+topic.addEventListener('change', () => {
+  render()
+  menu.close()
+})
 feed.addEventListener('keydown', (event) => {
   if (event.target !== feed && event.target.tagName !== 'ARTICLE') return
-  if (['ArrowDown', 'ArrowRight', 'PageDown', 'ArrowUp', 'ArrowLeft', 'PageUp'].includes(event.key)) {
+  if (['ArrowRight', 'ArrowLeft'].includes(event.key)) {
     event.preventDefault()
-    move(active + (['ArrowDown', 'ArrowRight', 'PageDown'].includes(event.key) ? 1 : -1))
+    move(active + (event.key === 'ArrowRight' ? 1 : -1))
   }
 })
 document.addEventListener('visibilitychange', () => { if (document.hidden) audio.stopSpeech() })
@@ -223,17 +260,26 @@ async function start() {
     topic.insertAdjacentHTML('beforeend',
       `<optgroup label="Original grammar chapters">${chapters.map((chapter) => `<option value="${escape(chapter.id)}">${escape(chapter.title)}</option>`).join('')}</optgroup>
       <optgroup label="More B.C. Grades 6–8 topics">${topics.map((entry) => `<option value="${escape(entry.id)}">${escape(entry.title)}</option>`).join('')}</optgroup>`)
+    groups = [
+      ...chapters.map((chapter) => createCards([chapter])),
+      ...topics.map((entry) => createTopicCards([entry])),
+    ]
     topic.value = chapters[0].id
     topic.disabled = false
     render()
   } catch (error) {
     offline.textContent = `Could not load the French feed: ${error.message} Reconnect and reload to retry.`
+    feed.innerHTML = `<p class="notice">${escape(offline.textContent)}</p>`
+    announce(offline.textContent)
     previous.disabled = true
     next.disabled = true
     return
   }
   try { await saveOffline() } catch (error) {
     offline.textContent = `Offline saving unavailable: ${error.message} You can still read online.`
+    const warning = document.querySelector('#offline-error')
+    warning.textContent = offline.textContent
+    warning.hidden = false
   }
 }
 void start()

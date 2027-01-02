@@ -286,6 +286,7 @@ test.describe('native sentence speech', () => {
       await expect(reader).toBeVisible()
       expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(1)
       await reader.click()
+      await page.getByRole('button', { name: 'Menu and topics' }).click()
       await page.selectOption('#topic', 'questions')
       expect(await page.evaluate(() => window.speechTest.cancellations)).toBe(2)
     })
