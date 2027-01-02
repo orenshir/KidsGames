@@ -8,10 +8,15 @@ import {
   saveProofreaderQueue as persistProofreaderQueue, recordProofreaderReview,
 } from './progress.js'
 
-const loadedProgress = loadProgress(localStorage)
+const storage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+}
+
+const loadedProgress = loadProgress(storage)
 let progress = loadedProgress.progress
 let storageAvailable = loadedProgress.available
-const loadedProofreader = loadProofreaderQueue(localStorage)
+const loadedProofreader = loadProofreaderQueue(storage)
 let proofreaderQueue = loadedProofreader.queue
 let proofreaderStorageAvailable = loadedProofreader.available
 
@@ -68,7 +73,7 @@ function restoreNavigation(event) {
 
 const completionCount = () => chapters.filter((item) => progress.completed.includes(item.id)).length
 function persist() {
-  const result = saveProgress(localStorage, progress)
+  const result = saveProgress(storage, progress)
   progress = result.progress
   storageAvailable = result.available
 }
@@ -265,7 +270,7 @@ function openExerciseRule(tag) {
 }
 const proofCard = () => session.proofreader.cards[round.index]
 function saveProofreaderQueue() {
-  const result = persistProofreaderQueue(localStorage, proofreaderQueue)
+  const result = persistProofreaderQueue(storage, proofreaderQueue)
   proofreaderQueue = result.queue
   proofreaderStorageAvailable = result.available
   if (!proofreaderStorageAvailable) {
