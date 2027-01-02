@@ -87,7 +87,8 @@ learning gains from completion alone.
   three-pair matching, typed recall and sentence transfer. `content.js` validates
   curriculum-linked models. It shares explanation and speech helpers, stores no
   learner state and prunes only `word-garden-` caches. The retired
-  `word-families/` route stays retired. Pages staging awaits authorization.
+  `word-families/` route stays retired. Pages stages Word Garden alongside
+  its shared Petit Ancrage resources.
 
 ## Commands
 
@@ -166,7 +167,7 @@ the existing CI browser setup is unchanged.
   The offline test reads the current cache name from `sw.js`; do not hard-code
   release numbers in tests or documentation.
   Each app uses its own worker version and cache prefix. Pages staging includes
-  all four app directories alongside the root directory files. Petit Ancrage uses
+  all five app directories alongside the root directory files. Petit Ancrage uses
   `petit-ancrage-` caches; legacy `bc-french-anchor-` caches remain untouched.
 - Preserve French accents, punctuation, elision, agreement, and
   the chapter data constraints in the detailed repository guidance.

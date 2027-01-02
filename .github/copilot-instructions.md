@@ -119,8 +119,8 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   6–8 connections and sentence models. Study → meaning choices → three-pair
   matching → typed recall → sentence transfer is retryable; games are also
   selectable separately. It shares explanation and speech helpers, saves no
-  learner state and uses only `word-garden-` caches. Pages staging awaits
-  authorization.
+  learner state and uses only `word-garden-` caches. Pages stages it alongside
+  its shared Petit Ancrage resources.
 
 - `french-scroll/` offers an endless, low-pressure one-card-at-a-time flip journey
   (topics follow each other and wrap, with a next-topic button) with
@@ -215,7 +215,7 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   Detailed rules and culture stay in the drawer. Guided word banks, slides,
   pattern ordering and memory decks use that seed.
 - `sw.js` owns cache-first offline delivery with the `petit-ancrage-` cache
-  prefix. The Pages workflow stages root directory files and all four app
+  prefix. The Pages workflow stages root directory files and all five app
   directories into `_site`, without compiling. The icon maker at
   `petit-ancrage/tools/make-icons.html` generates that app's PNGs using Canvas.
 
