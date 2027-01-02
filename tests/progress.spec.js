@@ -19,6 +19,30 @@ test('storage denial still allows play and synthesized sound toggling', async ({
   await solveStep(page, chapters[0])
 })
 
+for (const denial of ['startup', 'after startup']) {
+  test(`storage getter denial ${denial} keeps progress session-only`, async ({ page }) => {
+    const denyStorage = () => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get: () => { throw new DOMException('Blocked', 'SecurityError') },
+      })
+    }
+    if (denial === 'startup') await page.addInitScript(denyStorage)
+    await page.goto('./')
+    if (denial === 'after startup') await page.evaluate(denyStorage)
+    await page.locator('[data-action="progress"]').click()
+    await page.locator('#sound').click()
+    await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('#close-drawer').click()
+    await page.locator('[data-id="time_frames"]').click()
+    await page.locator('[data-action="start"]').click()
+    await solveStep(page, chapters[0])
+    await page.locator('[data-action="home"]').click()
+    await expect(page.getByText('Progress is session-only', { exact: true })).toBeVisible()
+    await expect(page.locator('[data-id="time_frames"] small')).toHaveText('✓ Completed')
+  })
+}
+
 test('memory checks work with blocked storage and do not save answers', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError') }

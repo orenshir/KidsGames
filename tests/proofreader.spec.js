@@ -245,6 +245,26 @@ test('proofreader still plays with denied storage and reports session-only rule 
   await expect(page.locator('[data-action="proof-next"]')).toBeVisible()
 })
 
+for (const denial of ['startup', 'after startup']) {
+  test(`proofreader handles storage getter denial ${denial}`, async ({ page }) => {
+    const denyStorage = () => {
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get: () => { throw new DOMException('Blocked', 'SecurityError') },
+      })
+    }
+    if (denial === 'startup') await page.addInitScript(denyStorage)
+    await page.goto('./')
+    if (denial === 'after startup') await page.evaluate(denyStorage)
+    await openProofreader(page)
+    await token(page, 0).click()
+    await expect(page.locator('.proof-score')).toContainText('Reviews session-only')
+    await repair(page, chapters[0].proofreader_cards[0].errors[0])
+    await page.locator('[data-action="proof-check"]').click()
+    await expect(page.locator('[data-action="proof-next"]')).toBeVisible()
+  })
+}
+
 test('proofreader rule reviews reset only after two separate confirmation taps', async ({ page }) => {
   await page.goto('./')
   await openProofreader(page)

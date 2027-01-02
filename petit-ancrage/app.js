@@ -3,29 +3,22 @@ import { validateChapters } from './content.js'
 import { today, hash, shuffle, sentenceBits as splitSentence, adjacentCells } from './puzzle.js'
 import { createAudio } from './audio.js'
 import { createViews } from './views.js'
+import {
+  emptyProgress, loadProgress, saveProgress, loadProofreaderQueue,
+  saveProofreaderQueue as persistProofreaderQueue, recordProofreaderReview,
+} from './progress.js'
 
-const STORAGE_KEY = 'bc-french-anchor-progress-v1'
-const PROOFREADER_KEY = 'bc-french-proofreader-v1'
-let proofreaderQueue = []
-let proofreaderStorageAvailable = true
-try {
-  const saved = JSON.parse(localStorage.getItem(PROOFREADER_KEY))
-  if (saved && Array.isArray(saved.queue)) {
-    proofreaderQueue = saved.queue.filter((item) => item &&
-      typeof item.chapter_id === 'string' && typeof item.rule_tag === 'string' &&
-      Number.isInteger(item.box) && item.box >= 0 && item.box <= 5 &&
-      Number.isFinite(item.due) && item.due >= 0)
-  }
-} catch { proofreaderStorageAvailable = false }
-const emptyProgress = () => ({ completed: [], sound: false })
-let progress = emptyProgress()
-let storageAvailable = true
-try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-  if (saved && Array.isArray(saved.completed)) {
-    progress = normalizeProgress(saved)
-  }
-} catch { storageAvailable = false }
+const storage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+}
+
+const loadedProgress = loadProgress(storage)
+let progress = loadedProgress.progress
+let storageAvailable = loadedProgress.available
+const loadedProofreader = loadProofreaderQueue(storage)
+let proofreaderQueue = loadedProofreader.queue
+let proofreaderStorageAvailable = loadedProofreader.available
 
 let chapters = []
 let screen = 'home'
@@ -79,19 +72,10 @@ function restoreNavigation(event) {
 }
 
 const completionCount = () => chapters.filter((item) => progress.completed.includes(item.id)).length
-function normalizeProgress(saved) {
-  return {
-    completed: [...new Set(saved.completed.filter((id) => typeof id === 'string'))],
-    sound: saved.sound === true,
-  }
-}
 function persist() {
-  try {
-    progress = normalizeProgress(progress)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
-    storageAvailable = true
-  }
-  catch { storageAvailable = false }
+  const result = saveProgress(storage, progress)
+  progress = result.progress
+  storageAvailable = result.available
 }
 function announce(text) { $('#announcement').textContent = text }
 const keySentence = () => chapter.anchor_chunks.map((chunk) => chunk.text).join(' ')
@@ -286,11 +270,10 @@ function openExerciseRule(tag) {
 }
 const proofCard = () => session.proofreader.cards[round.index]
 function saveProofreaderQueue() {
-  try {
-    localStorage.setItem(PROOFREADER_KEY, JSON.stringify({ queue: proofreaderQueue }))
-    proofreaderStorageAvailable = true
-  } catch {
-    proofreaderStorageAvailable = false
+  const result = persistProofreaderQueue(storage, proofreaderQueue)
+  proofreaderQueue = result.queue
+  proofreaderStorageAvailable = result.available
+  if (!proofreaderStorageAvailable) {
     announce('Rule reviews are session-only. Practice still works.')
   }
 }
@@ -298,20 +281,7 @@ function reviewProofreaderRule(missed) {
   reviewRule(proofCard().rule_tag, missed)
 }
 function reviewRule(tag, missed) {
-  let review = proofreaderQueue.find((item) =>
-    item.chapter_id === chapter.id && item.rule_tag === tag)
-  if (missed) {
-    if (!review) {
-      review = { chapter_id: chapter.id, rule_tag: tag, box: 0, due: Date.now() }
-      proofreaderQueue.push(review)
-    }
-    review.box = 0
-    review.due = Date.now()
-  } else {
-    if (!review || review.due > Date.now()) return
-    review.box = Math.min(5, review.box + 1)
-    review.due = Date.now() + [0, 1, 3, 7, 14, 30][review.box] * 86400000
-  }
+  proofreaderQueue = recordProofreaderReview(proofreaderQueue, chapter.id, tag, missed)
   saveProofreaderQueue()
 }
 function beginProofreader() {

@@ -5,6 +5,9 @@ The runtime is vanilla HTML, CSS, and JavaScript: no framework, build step,
 CDN, fonts, external audio, accounts, or analytics. All app resources are
 relative to the repository subpath.
 
+For product scope and engineering contracts, see
+[Requirements](docs/requirements.md) and [Design](docs/design.md).
+
 ## Apps and URLs
 
 The root is an app directory: <https://orenshir.github.io/KidsGames/>.

@@ -149,7 +149,7 @@ test(`updating the old root worker preserves progress and caches in ${standalone
   const files = ['index.html', 'directory.css', 'directory.js', 'sw.js', 'manifest.json',
     'directory.webmanifest', 'icon-192.png', 'icon-512.png',
     ...['index.html', 'app.js', 'dom.js', 'content.js', 'puzzle.js', 'audio.js', 'views.js',
-      'styles.css', 'puzzles.json', 'manifest.json',
+      'progress.js', 'styles.css', 'puzzles.json', 'manifest.json',
       'icon-192.png', 'icon-512.png', 'sw.js', 'tools/make-icons.html'].map((file) => `petit-ancrage/${file}`)]
   const resources = new Map(await Promise.all(files.map(async (file) => [
     `/KidsGames/${file}`, await readFile(new URL(`../${file}`, import.meta.url)),
