@@ -49,9 +49,13 @@ use **Listen to French** for optional on-device speech (Canadian French preferre
 content inside one continuous feed scroll, snapping to each card's start while allowing
 taller cards to scroll fully without nested scrolling.
 Up/Down and Page Up/Down scroll naturally; Left/Right move between cards.
-Cards fill the screen above one bottom bar; its ☰ menu holds the topic picker, offline status and Apps.
+Cards use only the height their content needs, so the next card follows without an
+empty screen-sized gap. One bottom bar stays visible; its ☰ menu holds the topic
+picker, current learning goal, offline status and Apps. Sentence cards start with
+the French rather than repeating the topic title and goal.
 Explanations keep their panels without a redundant outer bar, bullet dots or list indentation.
-The meaning toggle sits by the French, and **Read explanation** sits by the rule.
+The meaning toggle sits by the French, and **Read explanation** sits alongside
+the rule rather than taking a separate row.
 Speech loading and voice notices appear beside the reader that was tapped,
 scrolling into view when needed.
 Flipping reserves both the toggle label width and the meaning's space so the

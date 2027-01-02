@@ -45,6 +45,7 @@ function setActive(index) {
   updateWindow()
   const card = cardAt(index)
   topic.value = card.chapter.id
+  document.querySelector('#topic-goal').innerHTML = explanationMarkup(card.chapter.learning_goal)
   document.querySelector('#position').textContent = `${card.step + 1} / ${card.steps}`
   previous.disabled = index === 0
   next.disabled = false
@@ -69,8 +70,10 @@ function studyCard(card, index) {
     <div id="back-${index}" class="back" hidden>
       <p>${escape(card.meaning)}</p>
     </div>
-    ${card.rule ? `<div class="rule">${explanationMarkup(card.rule)}</div>
-      ${iconButton('listen', 'Read explanation', 'type="button" data-action="read-explanation"')}` : ''}`
+    ${card.rule ? `<div class="rule-block">
+      <div class="rule">${explanationMarkup(card.rule)}</div>
+      ${iconButton('listen', 'Read explanation', 'type="button" data-action="read-explanation"')}
+    </div>` : ''}`
 }
 
 function practiceCard(card, index) {
@@ -97,8 +100,7 @@ function practiceCard(card, index) {
 function cardMarkup(card, index) {
   return `<article tabindex="-1" data-index="${index}" aria-label="${escape(card.kind)}: ${escape(card.chapter.title)}">
     <div class="card-body">
-      <p class="eyebrow">${escape(card.kind)} · ${escape(card.chapter.title)}</p>
-      ${card.step === 0 || card.kind === 'Sentence' ? `<div class="goal">${explanationMarkup(card.chapter.learning_goal)}</div>` : ''}
+      ${card.kind !== 'Sentence' ? `<p class="eyebrow">${escape(card.kind)}</p>` : ''}
       ${card.sentence ? practiceCard(card, index) : studyCard(card, index)}
       <p class="speech-note" hidden></p>
       <a class="skip-toolbar" href="#menu-button">Skip to toolbar</a>
@@ -226,7 +228,7 @@ feed.addEventListener('click', (event) => {
   }
   if (action === 'listen' || action === 'read-explanation') {
     const note = article.querySelector('.speech-note')
-    const controls = button.closest('.study-actions, .card-actions') || button
+    const controls = button.closest('.study-actions, .card-actions, .rule-block') || button
     controls.insertAdjacentElement('beforebegin', note)
     speechNote = note
   }

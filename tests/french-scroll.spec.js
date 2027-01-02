@@ -45,6 +45,40 @@ test('time models explain yesterday, today and tomorrow in familiar words', asyn
   await expect(article.locator('.rule')).not.toContainText(/participle|infinitive|conjugat/i)
 })
 
+for (const viewport of [{ width: 320, height: 640 }, { width: 375, height: 667 }, { width: 480, height: 854 }]) {
+  test(`uses content-height cards with compact study controls at ${viewport.width}px offline`, async ({ page, context }) => {
+    await page.setViewportSize(viewport)
+    await open(page)
+    await expect(page.locator('#offline')).toContainText('Saved for offline')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await context.setOffline(true)
+    await page.reload()
+    const article = page.locator('#feed article').first()
+    const heading = article.locator('h2')
+    const rule = article.locator('.rule')
+    const reader = article.getByRole('button', { name: 'Read explanation' })
+    await expect(article.locator('.eyebrow, .goal')).toHaveCount(0)
+    const bounds = await article.evaluate((element) => ({
+      top: element.getBoundingClientRect().top,
+      headingTop: element.querySelector('h2').getBoundingClientRect().top,
+      bottom: element.getBoundingClientRect().bottom,
+      contentBottom: element.querySelector('.rule-block').getBoundingClientRect().bottom,
+      nextTop: element.nextElementSibling.getBoundingClientRect().top,
+    }))
+    expect(bounds.headingTop - bounds.top).toBe(12)
+    expect(bounds.bottom - bounds.contentBottom).toBe(16)
+    expect(bounds.nextTop).toBe(bounds.bottom)
+    expect((await heading.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))).toBeGreaterThanOrEqual(31.5)
+    expect((await rule.boundingBox()).y).toBe((await reader.boundingBox()).y)
+    await reader.focus()
+    await expect(reader).toBeInViewport()
+    await expect(page.locator('#next')).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+    await page.getByRole('button', { name: 'Menu and topics' }).click()
+    await expect(page.locator('#topic-goal')).toHaveText(chapters[0].learning_goal)
+  })
+}
+
 for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
   test(`snaps cards and reveals meanings without moving content at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
@@ -65,7 +99,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
         const actions = element.querySelector('.study-actions')
         return actions.previousElementSibling.matches('h2, .context') &&
           actions.nextElementSibling.matches('.back') &&
-          actions.nextElementSibling.nextElementSibling.matches('.rule') &&
+          actions.nextElementSibling.nextElementSibling.matches('.rule-block') &&
           element.querySelector('.rule').nextElementSibling.matches('[data-action="read-explanation"]')
       })).toBe(true)
       for (const button of [frenchReader, flip, explanationReader]) {
@@ -99,7 +133,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     const feed = page.locator('#feed')
     const target = await feed.evaluate((element) => {
       const card = element.children[1]
-      element.scrollTop = card.offsetTop + (card.offsetHeight <= element.clientHeight ? 20 : 0)
+      element.scrollTop = card.offsetTop
       return element.children[1].offsetTop
     })
     await expect.poll(() => feed.evaluate((element) => element.scrollTop)).toBeCloseTo(target, 0)
@@ -494,7 +528,7 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }
     await english.click()
     await expect(note).toContainText('Loading on-device English voices')
     expect(await note.evaluate((element) =>
-      element.nextElementSibling.matches('[data-action="read-explanation"]'))).toBe(true)
+      element.nextElementSibling.matches('.rule-block'))).toBe(true)
     await expect(note).toBeInViewport({ ratio: 1 })
     await expect(note).toContainText('No on-device English voice is ready')
     await expect(note).toBeInViewport({ ratio: 1 })
