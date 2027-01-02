@@ -3,6 +3,31 @@ import { anchorURL, chapters, fitsPhone, finishSession } from './helpers.js'
 
 test.use({ baseURL: anchorURL })
 
+for (const viewport of [{ width: 320, height: 640 }, { width: 480, height: 854 }]) {
+  test(`supports enlarged browser text at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('./')
+    const chapter = page.locator('[data-id="comparisons"]')
+    const normalSize = await chapter.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))
+    await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+    await expect.poll(() => chapter.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))
+      .toBe(normalSize * 1.5)
+    await chapter.click()
+    await expect(page.locator('.role-slot').first()).toHaveCSS('font-size', '30px')
+    await page.locator('#rule').click()
+    await expect(page.locator('#close-drawer')).toBeInViewport()
+    await page.locator('#close-drawer').click()
+    await page.locator('[data-action="start"]').click()
+    await expect(page.locator('#thumb-zone [data-action="check"]')).toBeInViewport()
+    for (let index = 0; index < 4; index++) {
+      await page.locator(`[data-action="place"][data-index="${index}"]`).click()
+    }
+    await page.locator('[data-action="check"]').click()
+    await expect(page.locator('.results')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+  })
+}
+
 test('uses contextual controls and explains liaison in the sentence before related examples', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('./')
