@@ -319,6 +319,8 @@ Study explanations and feedback may scroll instead of shrinking their panels.
 All four apps use `petit-ancrage/dom.js`'s `explanationMarkup` and the shared
 `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
 feedback, including word-family clues and the story's introductory model.
+Shared style and UX changes apply across all four apps; keep the teaching
+principles consistent while adapting interactions to each app's purpose.
 Navigation labels, progress metadata, French sentences and their standalone
 translations retain their own layouts.
 
@@ -329,10 +331,15 @@ translations retain their own layouts.
   Do not infer the language from the text.
 - Put parenthesized meanings on their own line. Preserve accents, punctuation,
   translations and the original text passed to the speech reader.
-- Make instruction cues (`before`, `after`, `use`, `keep`, `not`, `never`, `now`)
-  larger and underlined on a warm panel. Highlight `person` in purple and
-  `action` in warm orange, matching French Paths' action-word colour. These are explicit English cue words, not inferred French
-  grammar tags; wording and emphasis remain meaningful without colour.
+- Emphasize only grammar cues: `person` is purple, `action` is warm orange,
+  `before`/`after`/`now` share blue for order or time, and `not`/`never` share
+  warm red for negation. Every cue is bold, slightly larger and underlined, so
+  colour is never the only signal. Do not emphasize generic instruction verbs
+  such as `use` or `keep`.
+- Keep one inherited system font throughout. Model examples are larger and bold;
+  parenthesized translations are separate, normal-size italic lines. This gives
+  the model and its meaning distinct, repeatable shapes without adding a font
+  that could distract or vary unpredictably by device.
 - Keep study explanations visible: French Scroll needs no meaning dialog to read a rule,
   and Rule's related examples are expanded. Do not reveal an exercise's model
   before its existing check/review step or add hints to hidden retrieval.

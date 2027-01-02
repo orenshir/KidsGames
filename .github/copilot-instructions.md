@@ -10,6 +10,17 @@ The app is offline-first and designed for small portrait phones, including
 3-inch screens: support 320 × 640 through 480 × 854, prevent horizontal overflow,
 keep primary actions visible, and use thumb-friendly controls.
 
+## Cross-app consistency
+
+Apply every shared style or UX change across Petit Ancrage, French Scroll,
+Verb Memory, and French Paths; do not stop after updating one app. Reuse shared
+presentation and interaction code when the same treatment fits all four. Keep
+the teaching approach consistent—explicit small models, form-to-meaning links,
+supported practice, explanatory feedback, retry, and independent retrieval—
+while adapting activities to each app's purpose rather than forcing identical
+screens. If an app needs a different treatment, preserve those principles and
+document the reason. Include every affected app in focused validation.
+
 ## Learning design and definition of done
 
 For every new or changed learning activity, start with a specific learner
@@ -152,8 +163,12 @@ See the [OG Academy's description of the approach](https://www.ortonacademy.org/
   All four apps use `explanationMarkup` from `petit-ancrage/dom.js` and
   `petit-ancrage/explanations.css` for learning rules, concepts, instructions and
   feedback. Sentence/semicolon boundaries form bullets, colon-introduced details
-  use larger panels, and parenthesized meanings get separate lines. Preserve
-  original wording and speech text; do not infer languages or bypass reveal gates.
+  use larger bold examples, and parenthesized meanings get separate italic lines.
+  Use the inherited system font throughout. Color only meaningful English cues:
+  person (purple), action (orange), before/after/now (blue), and not/never
+  (warm red); all cues are also bold, larger and underlined. Do not highlight
+  generic instruction verbs such as use/keep. Preserve original wording and
+  speech text; do not infer languages or bypass reveal gates.
   Start chapter runs the guided builder → word slide → optional pattern practice →
   proofreader → optional memory journey. Guided screens use Home/Rule/Anchor/Sound
   in the same 48px header. Standalone recall and sentence sliding remain available.
